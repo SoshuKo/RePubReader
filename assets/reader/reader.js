@@ -118,6 +118,25 @@
     if(!confirm('全作品の読書位置と既読を削除します。しおりは残ります。'))return;
     progress={};save(keys.progress,progress);renderCatalogProgress();refreshButtons();refreshNavigation();announce('読書位置と既読を削除しました。');
   });
+  $('#export-data')?.addEventListener('click',()=>{
+    const data={};for(const key of Object.values(keys)){const raw=localStorage.getItem(key);if(raw!=null){try{data[key]=JSON.parse(raw);}catch{}}}
+    const url=URL.createObjectURL(new Blob([JSON.stringify({app:'repub-reader',version:1,exported:new Date().toISOString(),data},null,2)],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download='repubs-records.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);
+    announce('記録をファイルに書き出しました。');
+  });
+  const importFile=$('#import-file');
+  $('#import-data')?.addEventListener('click',()=>importFile?.click());
+  importFile?.addEventListener('change',()=>{
+    const file=importFile.files?.[0];if(!file)return;
+    file.text().then(text=>{
+      const parsed=JSON.parse(text);const data=parsed?.data;
+      if(!data||typeof data!=='object')throw new Error('invalid');
+      let applied=0;for(const key of Object.values(keys)){if(data[key]&&typeof data[key]==='object'){localStorage.setItem(key,JSON.stringify(data[key]));applied++;}}
+      if(!applied)throw new Error('empty');
+      announce('記録を読み込みました。再読み込みします。');setTimeout(()=>location.reload(),800);
+    }).catch(()=>announce('記録ファイルを読み込めませんでした。書き出したファイルを選んでください。'));
+    importFile.value='';
+  });
   function renderCatalogProgress(){
     $$('[data-continue]').forEach(a=>{const b=catalog.find(b=>b.id===a.dataset.continue);const last=settings.remember&&b?.episodes.filter(e=>progress[e.id]?.updated).sort((a,b)=>progress[b.id].updated-progress[a.id].updated)[0];a.hidden=!last;if(last){a.href=routeHref(last.path)+'#p'+(progress[last.id].paragraph||0);a.textContent=`続きから読む${b.spoiler?'':' · '+last.title}`;}});
     $$('[data-progress]').forEach(el=>{const b=catalog.find(b=>b.id===el.dataset.progress);const ratio=b.episodes.reduce((sum,e)=>sum+(progress[e.id]?.done?1:Math.max(0,Math.min(1,+progress[e.id]?.ratio||0))),0)/b.episodes.length;el.replaceChildren();if(ratio>0){const bar=document.createElement('span');bar.style.width=`${ratio*100}%`;el.append(bar);el.setAttribute('role','progressbar');el.setAttribute('aria-label',b.title+'の読書進捗');el.setAttribute('aria-valuenow',Math.round(ratio*100));el.setAttribute('aria-valuemin','0');el.setAttribute('aria-valuemax','100');}});
@@ -261,6 +280,22 @@
         const li=document.createElement('li'),button=document.createElement('button');button.textContent=(first>18?'…':'')+text.slice(Math.max(0,first-18),first+term.length+45);button.addEventListener('click',()=>{$('#search-dialog').close();restore({paragraph:i},true);});li.append(button);results.append(li);
       });$('#search-status').textContent=count?`${count}か所の段落が見つかりました。`:'見つかりませんでした。';
     });
+    const ttsButton=$('#tts-toggle');
+    if(ttsButton){
+      if('speechSynthesis' in window){
+        let speaking=false;
+        const stopTts=()=>{speechSynthesis.cancel();speaking=false;ttsButton.textContent='読み上げ';ttsButton.setAttribute('aria-pressed','false');};
+        ttsButton.addEventListener('click',()=>{
+          if(speaking){stopTts();return;}
+          if(!canRead()){announce('本文を開いてから読み上げできます。');return;}
+          const chunks=originalText.filter(t=>t.trim());
+          if(!chunks.length)return;
+          speechSynthesis.cancel();speaking=true;ttsButton.textContent='読み上げを止める';ttsButton.setAttribute('aria-pressed','true');
+          chunks.forEach((text,i)=>{const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';if(i===chunks.length-1)u.onend=stopTts;speechSynthesis.speak(u);});
+        });
+        window.addEventListener('pagehide',()=>speechSynthesis.cancel());
+      }else{ttsButton.disabled=true;ttsButton.textContent='読み上げ非対応';}
+    }
     $('#load-comments').addEventListener('click',e=>{
       e.target.hidden=true;const s=document.createElement('script');s.src='https://giscus.app/client.js';s.async=true;s.crossOrigin='anonymous';
       const attrs={repo:'SoshuKo/RePubReader','repo-id':'R_kgDORr7bUw',category:'Announcements','category-id':'DIC_kwDORr7bU84C5BUP',mapping:'specific',term:'reader-v2/'+episode.id,strict:'1','reactions-enabled':'1','input-position':'bottom',theme:settings.theme==='dark'?'dark':'light',lang:'ja'};
