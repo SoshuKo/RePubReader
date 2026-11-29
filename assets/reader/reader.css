@@ -15,3 +15,5 @@ dialog{background:var(--paper);color:var(--ink);width:min(540px,calc(100% - 24px
 .inline-toc{max-width:732px;margin:0 auto 24px;padding:0 24px}.inline-toc>summary{font-size:.9rem;padding:10px 0;border-bottom:1px solid var(--line)}.inline-toc .episode-list{margin-top:12px}.reader-toolbar a[data-open]{font-size:.875rem;padding:.5rem .85rem;border:1px solid var(--line);border-radius:3px;text-decoration:none;background:var(--paper)}@media print{.inline-toc{display:none}}
 
 .clap-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:22px}.clap-row button{border-color:var(--ink);font-size:.9rem}.anon-comments{margin-top:36px;border-top:1px solid var(--line);padding-top:24px}.anon-comments h3{font-size:1rem}.anon-comments>button{display:block;margin:12px auto}
+
+.synopsis{font-size:.82rem;line-height:1.7;color:var(--muted,#666);margin-top:6px}.work-synopsis{max-width:38em;line-height:1.9;margin:14px auto 0;text-align:left}

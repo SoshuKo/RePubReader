@@ -267,8 +267,11 @@
     window.addEventListener('pagehide',persistPosition);document.addEventListener('visibilitychange',()=>{if(document.hidden)persistPosition();});
     window.addEventListener('resize',()=>requestAnimationFrame(updateProgress));
     $('#share-episode').addEventListener('click',async()=>{
-      const data={title:book.title+' '+episode.title,url:new URL(episode.path,'https://soshuko.github.io/RePubReader/').href};
-      try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(data.url);announce('この話のリンクをコピーしました。');}}catch(error){if(error.name!=='AbortError')prompt('この話のリンク',data.url);}
+      const url=new URL(episode.path,'https://soshuko.github.io/RePubReader/').href;
+      const firstSentence=book.synopsis?book.synopsis.split('。')[0]+'。':'';
+      const text='『'+book.title+'』'+episode.title+(firstSentence?'\n'+firstSentence:'')+'\n#RePubS #小説';
+      const data={title:book.title+' '+episode.title,text,url};
+      try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(text+'\n'+url);announce('共有文とリンクをコピーしました。');}}catch(error){if(error.name!=='AbortError')prompt('この話の共有文',text+'\n'+url);}
     });
     $('#search-form').addEventListener('submit',e=>{
       e.preventDefault();const term=$('#search-input').value.trim();if(!term)return;
