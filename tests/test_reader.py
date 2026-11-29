@@ -24,7 +24,7 @@ class Article(HTMLParser):
 class ReaderContent(unittest.TestCase):
     def test_source_fidelity_and_all_episodes(self):
         manifest=json.loads((ROOT/'content/manifest.json').read_text())
-        counts={'karabatan':9,'haropinon':13,'haropinon-2':6,'sknyune':11,'sknyune-2':6,'ura-haropinon':6,'maid-of-sun':6,'concealer':6,'sheriff':12,'villains':5,'automata':6}
+        counts={'karabatan':9,'haropinon':13,'haropinon-2':6,'sknyune':11,'sknyune-2':6,'ura-haropinon':6,'maid-of-sun':6,'concealer':6,'sheriff':12,'villains':5,'automata':6,'a741e9d3c60f':1,'b82d6f41a907':1}
         for item in manifest:
             raw=(ROOT/'content'/item['file']).read_bytes()
             self.assertEqual(hashlib.sha256(raw).hexdigest(),item['sha256'])
@@ -32,22 +32,29 @@ class ReaderContent(unittest.TestCase):
             # Remove only standalone work/volume/episode headings, never prose.
             remaining=[]
             for line in source.splitlines():
+                if re.fullmatch(r'偽書0[12][:：].*',line):continue
                 if re.fullmatch(r'EP\d+(?:\.\d+)?|Anomaly\d+[:：].*|第[一二三四五六七八九十百\d]+話[\s　].*',line):continue
                 if line in ('燃費不良オートマタ','悪役の幕間','メイド・オブ・サン','裏: ハーロピノン共和国物語','コンシーラー: 超常部門対策課','スクニューネ共和国物語_v2（統合版）','スクニューネ共和国物語Ⅱ（統合版）','三次元保安官','三次元保安官 Dreams for the Future','三次元保安官 Awakening'):continue
                 remaining.append(line)
             catalog_text=(ROOT/'assets/reader/catalog.js').read_text()
             catalog=json.loads(catalog_text.removeprefix('window.READER_CATALOG = ').strip().removesuffix(';'))
+            private_catalog=ROOT/'novels'/item['id']/'catalog.js'
+            if private_catalog.exists():
+                catalog+=json.loads(private_catalog.read_text().removeprefix('window.READER_CATALOG.push(...').strip().removesuffix(');'))
             book=next(b for b in catalog if b['id']==item['id'])
             self.assertEqual(len(book['episodes']),counts[item['id']])
             actual=[]
             for episode in book['episodes']:
                 parser=Article();parser.feed((ROOT/episode['path']).read_text());actual.extend(parser.body)
+                split_text=(ROOT/episode['path']).with_suffix('.txt').read_text()
+                self.assertTrue(split_text.startswith(episode['title']+'\n\n'))
+                self.assertEqual(re.sub(r'\s','',split_text.split('\n',1)[1]),re.sub(r'\s','',''.join(parser.body)))
             normalize=lambda s:re.sub(r'\s','',s)
             self.assertEqual(normalize(''.join(actual)),normalize(''.join(remaining)),item['file'])
-        self.assertEqual(sum(counts.values()),86)
+        self.assertEqual(sum(counts.values()),88)
 
     def test_links_ids_and_retirement(self):
-        for p in [ROOT/'index.html',ROOT/'reader.html',*ROOT.glob('novels/**/*.html')]:
+        for p in [ROOT/'index.html',ROOT/'reader.html',ROOT/'reading-order.html',*ROOT.glob('novels/**/*.html')]:
             parser=Article();parser.feed(p.read_text())
             self.assertEqual(len(parser.ids),len(set(parser.ids)),str(p))
             for link in parser.links:
@@ -60,5 +67,34 @@ class ReaderContent(unittest.TestCase):
         self.assertIn('href="reader.html"',home)
         self.assertIn('assets/images/Century.GIF',home)
         self.assertNotIn('タイトル.png',home)
+
+    def test_hidden_editions_are_not_advertised(self):
+        for name in ['index.html','reader.html','reading-order.html','assets/reader/catalog.js','sitemap.xml']:
+            text=(ROOT/name).read_text()
+            self.assertNotIn('偽書',text,name)
+            self.assertNotIn('EPisodeEucomis',text,name)
+            self.assertNotIn('EPisodeSnowdrop',text,name)
+        for slug in ['a741e9d3c60f','b82d6f41a907']:
+            for p in (ROOT/'novels'/slug).glob('*.html'):
+                self.assertIn('noindex,nofollow,nosnippet',p.read_text())
+        self.assertIn('class="colophon-mark"',(ROOT/'index.html').read_text())
+
+    def test_spoiler_gates_and_static_navigation(self):
+        for slug in ['sheriff','ura-haropinon']:
+            for p in (ROOT/'novels'/slug).glob('*.html'):
+                source=p.read_text()
+                self.assertIn('ネタバレ注意：本作品には、亜空世界全体に関わる重大な情報が含まれます。共和国物語シリーズを読了してからお読みいただくことを強く推奨します。',source)
+                self.assertIn('<details id="spoiler-gate"',source)
+                self.assertNotIn('<details id="spoiler-gate" open',source)
+                self.assertLess(source.index('id="spoiler-gate"'),source.index('class="protected-content"'))
+                self.assertIn('内容を了承して読む',source)
+                self.assertIn('推奨読書順を確認する',source)
+                self.assertIn('作品一覧に戻る',source)
+        k=(ROOT/'novels/karabatan/index.html').read_text()
+        self.assertIn('data-start="karabatan" href="../../novels/karabatan/ep1.html"',k)
+        self.assertIn('data-episode-next rel="next" href="../../novels/karabatan/ep0.html"',(ROOT/'novels/karabatan/ep2.html').read_text())
+        self.assertIn('data-episode-next rel="next" href="../../novels/karabatan/ep3.html"',(ROOT/'novels/karabatan/ep0.html').read_text())
+        self.assertIn('novels/haropinon-2/ep13.html',(ROOT/'novels/haropinon/ep12.html').read_text())
+        self.assertIn('novels/sknyune-2/ep12.html',(ROOT/'novels/sknyune/ep11.html').read_text())
 
 if __name__=='__main__':unittest.main()

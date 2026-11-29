@@ -3,6 +3,7 @@
 import html, json, re, hashlib
 from pathlib import Path
 from urllib.parse import quote
+from reading_order import MAIN, ALL, GENRES, HIDDEN, WARNING, decorate, ordered_episodes
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'https://soshuko.github.io/RePubReader/'
@@ -18,12 +19,18 @@ BOOKS = [
  ('sheriff','三次元保安官','三次元保安官_統合_v2.txt','三次元保安官.PNG'),
  ('villains','悪役の幕間','悪役の幕間_v2.txt',None),
  ('automata','燃費不良オートマタ','燃費不良オートマタ_v2.txt',None),
+ (HIDDEN[0],'偽書01：EPisodeEucomis','偽書01.txt',None),
+ (HIDDEN[1],'偽書02：EPisodeSnowdrop','偽書02.txt',None),
 ]
 HEADING = re.compile(r'^(?:EP\d+(?:\.\d+)?|Anomaly\d+[:：].+|第[一二三四五六七八九十百\d]+話[\s　].+)$',re.M)
 esc = html.escape
 
 def parse_book(slug,title,filename,logo):
     raw=(ROOT/'content'/filename).read_text(encoding='utf-8-sig')
+    if slug in HIDDEN:
+        body=raw.split('\n',1)[1].strip()
+        e=dict(id=f'{slug}/text',title=title,group=title,path=f'novels/{slug}/text.html',body=body,characters=len(re.sub(r'\s','',body)))
+        return decorate(dict(id=slug,title=title,source=filename,logo=None,path=f'novels/{slug}/index.html',episodes=[e],characters=e['characters'],sha256=hashlib.sha256((ROOT/'content'/filename).read_bytes()).hexdigest()))
     matches=list(HEADING.finditer(raw))
     assert matches, filename
     episodes=[]
@@ -45,7 +52,7 @@ def parse_book(slug,title,filename,logo):
         path=f'novels/{slug}/{token}.html'
         episodes.append(dict(id=f'{slug}/{token}',title=heading,group=group,path=path,body=body,characters=len(re.sub(r'\s','',body))))
         if next_group: group=next_group
-    return dict(id=slug,title=title,source=filename,logo=f'assets/logos/{logo}' if logo else None,path=f'novels/{slug}/index.html',episodes=episodes,characters=sum(e['characters'] for e in episodes),sha256=hashlib.sha256((ROOT/'content'/filename).read_bytes()).hexdigest())
+    return decorate(dict(id=slug,title=title,source=filename,logo=f'assets/logos/{logo}' if logo else None,path=f'novels/{slug}/index.html',episodes=episodes,characters=sum(e['characters'] for e in episodes),sha256=hashlib.sha256((ROOT/'content'/filename).read_bytes()).hexdigest()))
 
 def dialogs():
     return '''<dialog id="settings-dialog" aria-labelledby="settings-title"><div class="dialog-head"><h2 id="settings-title">表示設定</h2><button data-close aria-label="表示設定を閉じる">閉じる</button></div>
@@ -65,11 +72,16 @@ def dialogs():
 def shell(title,content,path='index.html',book=None,episode=None):
     depth=len(Path(path).parts)-1; prefix='../'*depth
     config=json.dumps(dict(root=prefix or './',book=book['id'] if book else None,episode=episode['id'] if episode else None),ensure_ascii=False)
-    desc=f'{book["title"]} {episode["title"]}' if episode else 'Soshu_Kの小説と創作。各作品の目次からお読みいただけます。'
-    return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | RePubS</title><meta name="description" content="{esc(desc)}"><meta name="theme-color" content="#f7f7f5"><meta name="google-site-verification" content="02NYtmYvbsFZ1hgdCzjDVNtUwTkSz77iIYg7C1UBffs"><link rel="canonical" href="{BASE+path}"><meta property="og:title" content="{esc(title)} | RePubS"><meta property="og:type" content="{'article' if episode else 'website'}"><meta property="og:url" content="{BASE+path}"><meta property="og:description" content="{esc(desc)}"><meta property="og:image" content="{BASE+(book['logo'] if book and book['logo'] else 'assets/images/Century.GIF')}"><link rel="icon" href="{prefix}assets/images/アイコン.png"><link rel="stylesheet" href="{prefix}assets/reader/reader.css"><script>window.READER_PAGE={config};try{{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('repub-reader-settings-v2')||'{{}}').theme||'light'}}catch{{}}</script><script defer src="{prefix}assets/reader/catalog.js"></script><script defer src="{prefix}assets/reader/reader.js"></script></head>
-<body class="{'reading' if episode else 'catalog-page'}"><a class="skip-link" href="#main">本文へ移動</a><header class="site-header"><a class="wordmark" href="{prefix}index.html">RePubS</a><nav aria-label="サイト"><a href="{prefix}index.html#novels">小説</a><a class="guide-nav" href="{prefix}index.html#first-guide">はじめての方へ</a><button data-open="bookmarks-dialog">しおり</button><button data-open="settings-dialog">表示設定</button></nav></header>
+    protected=book and (book['spoiler'] or book['hidden'] or episode and episode['id']=='haropinon/ep0')
+    if protected:
+        title=book['title']+(' | 本文' if episode else '')
+    desc='閲覧前に読書順をご確認ください。' if protected else (f'{book["title"]} {episode["title"]}' if episode else 'Soshu_Kの小説と創作。各作品の目次からお読みいただけます。')
+    robots='<meta name="robots" content="noindex,nofollow,nosnippet,noimageindex">' if protected else ''
+    private_catalog=f'<script defer src="{prefix}novels/{book["id"]}/catalog.js"></script>' if book and book['hidden'] else ''
+    return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | RePubS</title><meta name="description" content="{esc(desc)}"><meta name="theme-color" content="#f7f7f5"><meta name="google-site-verification" content="02NYtmYvbsFZ1hgdCzjDVNtUwTkSz77iIYg7C1UBffs"><link rel="canonical" href="{BASE+path}"><meta property="og:title" content="{esc(title)} | RePubS"><meta property="og:type" content="{'article' if episode else 'website'}"><meta property="og:url" content="{BASE+path}"><meta property="og:description" content="{esc(desc)}"><meta property="og:image" content="{BASE+(book['logo'] if book and book['logo'] else 'assets/images/Century.GIF')}">{robots}<link rel="icon" href="{prefix}assets/images/アイコン.png"><link rel="stylesheet" href="{prefix}assets/reader/reader.css"><script>window.READER_PAGE={config};try{{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('repub-reader-settings-v2')||'{{}}').theme||'light'}}catch{{}}</script><script defer src="{prefix}assets/reader/catalog.js"></script>{private_catalog}<script defer src="{prefix}assets/reader/routing.js"></script><script defer src="{prefix}assets/reader/reader.js"></script></head>
+<body class="{'reading' if episode else 'catalog-page'}"><a class="skip-link" href="#main">本文へ移動</a><header class="site-header"><a class="wordmark" href="{prefix}index.html">RePubS</a><nav aria-label="サイト"><a href="{prefix}index.html#novels">小説</a><a href="{prefix}reading-order.html">読書順</a><a class="guide-nav" href="{prefix}index.html#first-guide">はじめての方へ</a><button data-open="bookmarks-dialog">しおり</button><button data-open="settings-dialog">表示設定</button></nav></header>
 {content}
-<footer class="site-footer"><a href="{prefix}index.html">RePubS</a><a href="https://twitter.com/PubRe26174">@PubRe26174</a><p>© 2026 RePubS. 本文：<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ／ 画像・その他の素材：All rights reserved.</p></footer>{dialogs()}</body></html>'''
+<footer class="site-footer"><a href="{prefix}index.html">RePubS</a><a href="https://twitter.com/PubRe26174">@PubRe26174</a><p><a class="colophon-mark" href="{prefix}novels/{HIDDEN[0]}/index.html" rel="nofollow" aria-label="©">©</a> 2026 RePubS. 本文：<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ／ 画像・その他の素材：All rights reserved.</p></footer>{dialogs()}</body></html>'''
 
 def logo_html(book,prefix='',large=False):
     if book['logo']:
@@ -78,37 +90,94 @@ def logo_html(book,prefix='',large=False):
 
 def toc(book,prefix=''):
     out=''; group=None
-    for e in book['episodes']:
+    for e in ordered_episodes(book):
         if group!=e['group'] and book['id']=='sheriff':
             group=e['group'];out+=f'<li class="toc-group">{esc(group)}</li>'
         out+=f'<li><a href="{prefix}{e["path"]}" data-episode="{e["id"]}"><span>{esc(e["title"])}</span><span class="toc-meta">{e["characters"]:,}字 <span data-read="{e["id"]}"></span></span></a></li>'
     return '<ol class="episode-list">'+out+'</ol>'
 
 def nav_episodes(book,index,prefix):
-    eps=book['episodes']
-    prev=f'<a rel="prev" href="{prefix}{eps[index-1]["path"]}">前の話</a>' if index else '<span class="disabled">前の話</span>'
-    nxt=f'<a rel="next" href="{prefix}{eps[index+1]["path"]}">次の話</a>' if index+1<len(eps) else '<span class="disabled">最終話</span>'
+    current=book['episodes'][index]
+    eps=ordered_episodes(book); index=eps.index(current)
+    prev=f'<a data-episode-prev rel="prev" href="{prefix}{eps[index-1]["path"]}">前の話 · {esc(eps[index-1]["title"])}</a>' if index else '<span data-episode-prev class="disabled">最初の話</span>'
+    nxt=f'<a data-episode-next rel="next" href="{prefix}{eps[index+1]["path"]}">次の話 · {esc(eps[index+1]["title"])}</a>' if index+1<len(eps) else '<span data-episode-next class="disabled">最終話</span>'
     return f'<nav class="episode-nav" aria-label="各話の移動">{prev}<a href="{prefix}{book["path"]}">作品の目次</a>{nxt}</nav>'
+
+def labels(book):
+    return '<ul class="book-labels">'+''.join(f'<li class="{"caution" if "ネタバレ" in t else ""}">{t}</li>' for t in book['labels'])+'</ul>'
+
+def route_picker():
+    return '<label class="route-picker">読書ルート <select data-reading-route><option value="main">本編のみ</option><option value="all">外伝を含む</option></select></label>'
+
+def genre_entries(books):
+    by_id={b['id']:b for b in books}
+    return '<section class="genre-section" aria-labelledby="genres-title"><h2 id="genres-title">好みから選ぶ</h2><div class="genre-entries">'+''.join(f'<a href="{by_id[k]["path"]}"><span>{genre}</span><strong>{by_id[k]["title"]}</strong></a>' for k,genre in GENRES.items())+'</div></section>'
+
+def roadmap(books):
+    by_id={b['id']:b for b in books}
+    result='<section class="order-intro"><h1>推奨読書順</h1><p>亜空世界は、複数の国家・時代・登場人物を共有する群像劇シリーズです。</p><p>作中の時系列ではなく、伏線の回収や人物の再登場、情報が明らかになる順序に合わせて並べています。順番は目安です。気になる作品から自由にお読みください。</p>'+route_picker()+'</section>'
+    for key,order,heading in [('main',MAIN,'本編のみ'),('all',ALL,'外伝を含む')]:
+        result+=f'<section data-roadmap="{key}"><h2>{heading}</h2><ol class="roadmap">'
+        for n,k in enumerate(order,1):
+            b=by_id[k]
+            result+=f'<li><span class="roadmap-step">{n}</span><div><a href="{b["path"]}">{b["title"]}</a>{labels(b)}<p>{esc(b["note"])}</p><span data-work-done="{k}"></span></div></li>'
+        result+='</ol></section>'
+    result+='<section class="order-note"><h2>読み始める話について</h2><p>カラバァタン共和国物語はEP1から。EP2の後にEP0を読み、EP3へ進む順をおすすめします。EP0が既読なら、そのままEP3へ進めます。</p><p>ハーロピノン共和国物語のEP0は、カラバァタン共和国物語の読了者向けです。未読の方はEP1からお読みください。</p><p>各話の「既読にする」または作品ページの「作品を読了にする」で読了状況を記録できます。記録はこのブラウザに保存されます。</p></section>'
+    return result
+
+def work_navigation(book,books,prefix='../../'):
+    order=HIDDEN if book['hidden'] else ALL
+    index=order.index(book['id']); by_id={b['id']:b for b in books}
+    parts=[]
+    for delta,label,attr in [(-1,'前の推奨作品','prev'),(1,'次の推奨作品','next')]:
+        if 0<=index+delta<len(order):
+            other=by_id[order[index+delta]]
+            parts.append(f'<a data-work-{attr} href="{prefix}{other["path"]}"><span>{label}</span>{other["title"]}</a>')
+        else: parts.append(f'<span data-work-{attr}></span>')
+    return '<nav class="work-navigation" aria-label="推奨作品の移動">'+''.join(parts)+'</nav>'
+
+def protect(body,book,episode=None):
+    prologue=episode and episode['id']=='haropinon/ep0'
+    if not book['spoiler'] and not prologue: return body
+    warning=WARNING
+    if book['id']=='ura-haropinon': warning+=' 三次元保安官を読了してからお読みいただくことをおすすめします。'
+    if prologue: warning='このEP0はカラバァタン共和国物語の読了者向けプロローグです。未読の方にはEP1からの読書をおすすめします。'
+    start=body.index('>')+1; end=body.rindex('</main>')
+    protected=body[start:end]
+    extra='<a href="ep1.html">EP1から読む</a>' if prologue else ''
+    return body[:start]+f'''<section class="spoiler-warning" id="spoiler-warning"><h1>読む前に</h1><p>{warning}</p></section><details id="spoiler-gate" data-prologue="{'true' if prologue else 'false'}"><summary>内容を了承して読む</summary><div class="protected-content">{protected}</div></details><nav class="spoiler-options" aria-label="閲覧前の選択">{extra}<a href="../../reading-order.html">推奨読書順を確認する</a><a href="../../reader.html">作品一覧に戻る</a></nav>'''+body[end:]
 
 def write(path,content):
     target=ROOT/path;target.parent.mkdir(parents=True,exist_ok=True);target.write_text(content,encoding='utf-8')
 
 def build():
     books=[parse_book(*b) for b in BOOKS]
+    public=[next(b for b in books if b['id']==slug) for slug in ALL]
     catalog=[{**{k:v for k,v in b.items() if k not in ('source','sha256','episodes')},'episodes':[{k:v for k,v in e.items() if k!='body'} for e in b['episodes']]} for b in books]
-    write('assets/reader/catalog.js','window.READER_CATALOG = '+json.dumps(catalog,ensure_ascii=False,separators=(',',':'))+';\n')
-    cards=''.join(f'''<article class="book"><a class="book-cover" href="{b['path']}">{logo_html(b)}</a><div class="book-info"><h3><a href="{b['path']}">{esc(b['title'])}</a></h3><p class="muted">全{len(b['episodes'])}話 <span class="divider">／</span> {b['characters']:,}字</p><div class="book-progress" data-progress="{b['id']}"></div><a class="continue-link" data-continue="{b['id']}" hidden>続きから読む</a></div></article>''' for b in books)
+    public_catalog=[b for b in catalog if not b['hidden']]
+    write('assets/reader/catalog.js','window.READER_CATALOG = '+json.dumps(public_catalog,ensure_ascii=False,separators=(',',':'))+';\n')
+    for hidden_id in HIDDEN:
+        hidden_catalog=[b for b in catalog if b['hidden']]
+        write(f'novels/{hidden_id}/catalog.js','window.READER_CATALOG.push(...'+json.dumps(hidden_catalog,ensure_ascii=False,separators=(',',':'))+');\n')
+    cards=''.join(f'''<article class="book"><a class="book-cover" href="{b['path']}">{logo_html(b)}</a><div class="book-info"><h3><a href="{b['path']}">{esc(b['title'])}</a></h3>{labels(b)}<p class="muted">全{len(b['episodes'])}話 <span class="divider">／</span> {b['characters']:,}字</p><div class="book-progress" data-progress="{b['id']}"></div><a class="continue-link" data-continue="{b['id']}" hidden>続きから読む</a></div></article>''' for b in public)
     guide=''.join(f'<a href="{url}"><img src="assets/images/{im}" alt="" width="48" height="48"><span>{label}</span></a>' for url,im,label in [('reader.html','小説アイコン.png','小説を読む'),('地理/realtimemap.html','地理アイコン.png','リアルタイム路線図を見る'),('言語/karabar-overview.html','言語アイコン.png','カラバル語を知る'),('観光/visit.html','観光アイコン.png','カラベイを知る')])
     related='''<details id="related"><summary>関連ページ</summary><div class="related-grid"><div><h3>地理</h3><a href="地理/geo.html">カラベイ地理アーカイブ</a><a href="地理/trainmap.html">カラベイ総合乗換案内</a><a href="地理/realtimemap.html">鉄道リアルタイムマップ</a></div><div><h3>言語</h3><a href="言語/karabar-overview.html">カラバル語概要・文法解説</a><a href="言語/fullgrammar.html">カラバル語 文法総覧</a><a href="言語/langdictionary.html">カラバル語オンライン辞書</a></div><div><h3>観光・その他</h3><a href="観光/visit.html">カラベイ観光局</a><a href="その他/visa-top.html">ファストビザ申請</a></div></div></details>'''
-    home=f'''<main id="main" class="home"><section class="opening"><div class="hero"><img id="century" src="assets/images/Century.GIF" alt="Century" width="1376" height="768" fetchpriority="high"><button id="animation-toggle" class="animation-toggle" aria-pressed="false">GIFを止める</button></div><section id="first-guide" class="first-guide"><h1>はじめての方へ</h1><p>このサイトは協同創作機構『亜空世界』の参加者「Soshu_K」の創作まとめページです。</p><div class="guide-links">{guide}</div></section></section><section id="novels"><div class="section-title"><h2>小説</h2><span class="muted">{len(books)}作品</span></div><div class="books">{cards}</div></section>{related}</main>'''
+    home=f'''<main id="main" class="home"><section class="opening"><div class="hero"><img id="century" src="assets/images/Century.GIF" alt="Century" width="1376" height="768" fetchpriority="high"><button id="animation-toggle" class="animation-toggle" aria-pressed="false">GIFを止める</button></div><section id="first-guide" class="first-guide"><h1>はじめての方へ</h1><p>このサイトは協同創作機構『亜空世界』の参加者「Soshu_K」の創作まとめページです。</p><div class="guide-links">{guide}</div></section></section><section class="reading-entry"><h2>どこから読みますか</h2><p>気になる作品から自由にどうぞ。読む順番に迷ったら、<a href="reading-order.html">推奨読書順</a>をご覧ください。</p></section>{genre_entries(public)}<section id="novels"><div class="section-title"><h2>小説</h2><span class="muted">{len(public)}作品</span></div><div class="books">{cards}</div></section>{related}</main>'''
     write('index.html',shell('小説',home))
-    reader_index='<main id="main" class="home reader-index"><h1>小説を読む</h1><div class="books">'+cards+'</div></main>'
+    reader_index='<main id="main" class="home reader-index"><h1>小説を読む</h1><p class="reader-intro">気になる作品から自由にお読みください。<a href="reading-order.html">推奨読書順を見る</a></p>'+genre_entries(public)+'<div class="books">'+cards+'</div></main>'
     write('reader.html',shell('小説リーダー',reader_index,'reader.html'))
-    paths=['index.html','reader.html']
+    write('reading-order.html',shell('推奨読書順','<main id="main" class="home order-page">'+roadmap(public)+'</main>','reading-order.html'))
+    paths=['index.html','reader.html','reading-order.html']
     for b in books:
         prefix='../../'
-        body=f'''<main id="main" class="work-page"><a class="back-link" href="../../index.html#novels">作品一覧</a><div class="work-heading"><div class="work-logo">{logo_html(b,prefix,True)}</div><h1>{esc(b['title'])}</h1><p class="muted">全{len(b['episodes'])}話 ／ {b['characters']:,}字</p><div class="work-actions"><a class="primary-link" href="{prefix+b['episodes'][0]['path']}">最初から読む</a><a class="continue-link" data-continue="{b['id']}" hidden>続きから読む</a></div></div><h2 class="toc-heading">目次</h2>{toc(b,prefix)}</main>'''
-        write(b['path'],shell(b['title'],body,b['path'],b));paths.append(b['path'])
+        start=next(e for e in b['episodes'] if e['id']==b['start'])
+        note='<p class="work-note">'+esc(b['note'])+'</p>' if b['note'] else ''
+        if b['id']=='haropinon':note+='<p class="prologue-note">カラバァタン共和国物語を読了済みの方は、<a href="ep0.html">EP0から読む</a>こともできます。</p>'
+        if b['hidden']:note='<p class="work-note">偽書01 → 偽書02 の順をおすすめします。</p>'
+        picker='' if b['hidden'] else route_picker()
+        body=f'''<main id="main" class="work-page"><a class="back-link" href="../../index.html#novels">作品一覧</a><div class="work-heading"><div class="work-logo">{logo_html(b,prefix,True)}</div><h1>{esc(b['title'])}</h1>{labels(b)}<p class="muted">全{len(b['episodes'])}話 ／ {b['characters']:,}字</p>{note}<div class="work-actions"><a class="primary-link" data-start="{b['id']}" href="{prefix+start['path']}">最初から読む</a><a class="continue-link" data-continue="{b['id']}" hidden>続きから読む</a></div><button class="work-complete" data-complete-work="{b['id']}" aria-pressed="false">作品を読了にする</button></div>{picker}<h2 class="toc-heading">目次</h2>{toc(b,prefix)}{work_navigation(b,books)}</main>'''
+        write(b['path'],shell(b['title'],protect(body,b),b['path'],b))
+        if not b['hidden'] and not b['spoiler']:paths.append(b['path'])
         for i,e in enumerate(b['episodes']):
             paragraphs=[];blank=False
             for line in e['body'].splitlines():
@@ -116,9 +185,22 @@ def build():
                 cls=' gap' if blank else '';blank=False
                 paragraphs.append(f'<p id="p{len(paragraphs)}" class="paragraph{cls}">{esc(line)}</p>')
             content='\n'.join(paragraphs)
-            select=''.join(f'<option value="{prefix+x["path"]}" {"selected" if x==e else ""}>{esc(x["title"])}{(" — "+esc(x["group"])) if b["id"]=="sheriff" else ""}</option>' for x in b['episodes'])
+            select=''.join(f'<option value="{prefix+x["path"]}" {"selected" if x==e else ""}>{esc(x["title"])}{(" — "+esc(x["group"])) if b["id"]=="sheriff" else ""}</option>' for x in ordered_episodes(b))
             body=f'''<main id="main"><div class="reader-toolbar"><a href="{prefix+b['path']}">{esc(b['title'])}</a><div><button data-open="toc-dialog">目次</button><button id="bookmark-toggle" aria-pressed="false">しおりをはさむ</button><button data-open="search-dialog">検索</button></div></div><div class="reading-progress"><span id="reading-progress-bar"></span></div><header class="chapter-heading"><p class="muted">{esc(e['group'])}</p><h1>{esc(e['title'])}</h1><p class="muted">{e['characters']:,}字</p><label class="chapter-picker">各話へ移動 <select id="chapter-select">{select}</select></label></header>{nav_episodes(b,i,prefix)}<div id="reader-viewport" tabindex="0" aria-label="小説本文。縦書きでは横方向にスクロールできます"><article id="reader-content">{content}</article></div><div class="reader-bottom"><div class="page-controls"><button id="page-back">前のページ</button><span id="page-position" aria-live="polite"></span><button id="page-next">次のページ</button></div><div class="reading-actions"><button id="to-start">先頭に戻る</button><button id="mark-read" aria-pressed="false">既読にする</button><button id="share-episode">この話を共有</button></div></div>{nav_episodes(b,i,prefix)}<section class="comments"><button id="load-comments">コメントを読む・書く</button><div id="comments-thread"></div></section></main>'''
-            write(e['path'],shell(e['title']+' | '+b['title'],body,e['path'],b,e));paths.append(e['path'])
+            end_note=''
+            if e['id']=='karabatan/ep2':
+                end_note='<p class="episode-note" data-ep2-note>次はEP0をお読みください。既読の場合は<a href="ep3.html">EP3へ進めます</a>。</p>'
+            if e['id']=='karabatan/ep0':
+                end_note='<p class="episode-note">EP0の次はEP3です。選んだ読書ルートは引き継がれます。</p>'
+            sequel={'haropinon/ep12':('haropinon-2','EP13'),'sknyune/ep11':('sknyune-2','EP12')}.get(e['id'])
+            if sequel:
+                target=next(x for x in books if x['id']==sequel[0])
+                end_note+=f'<p class="episode-note"><a href="{prefix}novels/{sequel[0]}/{sequel[1].lower()}.html">続編を読む · {target["title"]} {sequel[1]}</a></p>'
+            body=body.replace('</header>'+nav_episodes(b,i,prefix),'</header><div class="episode-route">'+picker+'</div>'+nav_episodes(b,i,prefix))
+            body=body.replace('<section class="comments">',end_note+'<div class="finish-row"><button id="finish-next">読み終えて次へ</button></div>'+work_navigation(b,books)+'<section class="comments">')
+            write(e['path'],shell(e['title']+' | '+b['title'],protect(body,b,e),e['path'],b,e))
+            write(str(Path(e['path']).with_suffix('.txt')),e['title']+'\n\n'+e['body']+'\n')
+            if not b['hidden'] and not b['spoiler'] and e['id']!='haropinon/ep0':paths.append(e['path'])
     paths += [str(p.relative_to(ROOT)) for folder in ['地理','言語','観光','その他'] for p in sorted((ROOT/folder).glob('*.html'))]
     write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{BASE+quote(p)}</loc></url>' for p in paths)+'</urlset>')
     write('content/manifest.json',json.dumps([dict(id=b['id'],file=b['source'],sha256=b['sha256'],episodes=len(b['episodes'])) for b in books],ensure_ascii=False,indent=2)+'\n')

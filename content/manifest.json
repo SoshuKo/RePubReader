@@ -64,5 +64,17 @@
     "file": "燃費不良オートマタ_v2.txt",
     "sha256": "8e3378bdd74b08a635584a8618f773079e2fa4d31364511ae121244c4f8695c4",
     "episodes": 6
+  },
+  {
+    "id": "a741e9d3c60f",
+    "file": "偽書01.txt",
+    "sha256": "051a9bd75770a7cff425bed6277d0c4db32a0c8fee7bb056cc98d32da658316e",
+    "episodes": 1
+  },
+  {
+    "id": "b82d6f41a907",
+    "file": "偽書02.txt",
+    "sha256": "2f18424265de68f0fda508e4438b4e9b6d3c23ac171f8197d03794863b806603",
+    "episodes": 1
   }
 ]
