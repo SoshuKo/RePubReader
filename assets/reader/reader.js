@@ -23,7 +23,10 @@
   let progress=load(keys.progress), bookmarks=load(keys.bookmarks);
   const accessCount=$('#access-count');
   if(accessCount){
-    fetch('https://abacus.jasoncameron.dev/hit/repubs-access-v1/visits').then(r=>r.ok?r.json():Promise.reject()).then(j=>{accessCount.textContent=(j.value||0).toLocaleString('ja-JP');}).catch(()=>{});
+    const countedKey='repub-access-counted-v1';
+    const nowD=new Date(), today=nowD.getFullYear()+'-'+String(nowD.getMonth()+1).padStart(2,'0')+'-'+String(nowD.getDate()).padStart(2,'0');
+    let counted=false; try{counted=localStorage.getItem(countedKey)===today;}catch{}
+    fetch('https://abacus.jasoncameron.dev/'+(counted?'get':'hit')+'/repubs-access-v1/visits').then(r=>r.ok?r.json():Promise.reject()).then(j=>{accessCount.textContent=(j.value||0).toLocaleString('ja-JP');if(!counted){try{localStorage.setItem(countedKey,today);}catch{}}}).catch(()=>{});
   }
   const requestedRoute=new URLSearchParams(location.search).get('route');
   let route=['main','all'].includes(requestedRoute)?requestedRoute:load(keys.route).value;
