@@ -21,6 +21,10 @@
   settings.leading=Number.isFinite(+settings.leading)?Math.min(2.8,Math.max(1.4,+settings.leading)):2;
   settings.remember=settings.remember!==false;
   let progress=load(keys.progress), bookmarks=load(keys.bookmarks);
+  const accessCount=$('#access-count');
+  if(accessCount){
+    fetch('https://abacus.jasoncameron.dev/hit/repubs-access-v1/visits').then(r=>r.ok?r.json():Promise.reject()).then(j=>{accessCount.textContent=(j.value||0).toLocaleString('ja-JP');}).catch(()=>{});
+  }
   const requestedRoute=new URLSearchParams(location.search).get('route');
   let route=['main','all'].includes(requestedRoute)?requestedRoute:load(keys.route).value;
   if(!['main','all'].includes(route))route='main';
