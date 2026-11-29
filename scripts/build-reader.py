@@ -5,6 +5,9 @@ from pathlib import Path
 from urllib.parse import quote
 from reading_order import MAIN, ALL, GENRES, HIDDEN, WARNING, decorate, ordered_episodes
 from text_access import UPDATED, build_text_access, text_preamble
+from page_delivery import finalize_pages
+
+GENERATED = set()
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'https://soshuko.github.io/RePubReader/'
@@ -85,7 +88,7 @@ def shell(title,content,path='index.html',book=None,episode=None):
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | RePubS</title><meta name="description" content="{esc(desc)}"><meta name="theme-color" content="#f7f7f5"><meta name="google-site-verification" content="02NYtmYvbsFZ1hgdCzjDVNtUwTkSz77iIYg7C1UBffs"><link rel="canonical" href="{BASE+path}"><meta property="og:title" content="{esc(title)} | RePubS"><meta property="og:type" content="{'article' if episode else 'website'}"><meta property="og:url" content="{BASE+path}"><meta property="og:description" content="{esc(desc)}"><meta property="og:image" content="{BASE+(book['logo'] if book and book['logo'] else 'assets/images/Century.GIF')}">{robots}{alternate}<link rel="icon" href="{prefix}assets/images/アイコン.png"><link rel="stylesheet" href="{prefix}assets/reader/reader.css?v={version}"><script>window.READER_PAGE={config};try{{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('repub-reader-settings-v2')||'{{}}').theme||'light'}}catch{{}}</script><script defer src="{prefix}assets/reader/catalog.js?v={version}"></script>{private_catalog}<script defer src="{prefix}assets/reader/routing.js?v={version}"></script><script defer src="{prefix}assets/reader/reader.js?v={version}"></script></head>
 <body class="{'reading' if episode else 'catalog-page'}"><a class="skip-link" href="#main">本文へ移動</a><header class="site-header"><a class="wordmark" href="{prefix}index.html">RePubS</a><nav aria-label="サイト"><a href="{prefix}index.html#novels">小説</a><a href="{prefix}reading-order.html">読書順</a><a class="guide-nav" href="{prefix}index.html#first-guide">はじめての方へ</a><button data-open="bookmarks-dialog">しおり</button><button data-open="settings-dialog">表示設定</button></nav></header>
 {content}
-<footer class="site-footer"><a href="{prefix}index.html">RePubS</a><a href="https://twitter.com/PubRe26174">@PubRe26174</a><a href="{prefix}text/index.html">テキスト目次</a><a href="{prefix}site-status.html">サイトの更新情報</a><p><a class="colophon-mark" href="{prefix}novels/{HIDDEN[0]}/index.html" rel="nofollow" aria-label="©">©</a> 2026 RePubS. 本文：<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ／ 画像・その他の素材：All rights reserved.</p></footer>{dialogs()}</body></html>'''
+<footer class="site-footer"><a href="{prefix}index.html">RePubS</a><a href="https://twitter.com/PubRe26174">@PubRe26174</a><a href="{prefix}text/index.html">テキスト目次</a><a href="{prefix}site-status.html">サイトの更新情報</a><a data-refresh href="{Path(path).name}">ページを再読み込み</a><p><a class="colophon-mark" href="{prefix}novels/{HIDDEN[0]}/index.html" rel="nofollow" aria-label="©">©</a> 2026 RePubS. 本文：<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ／ 画像・その他の素材：All rights reserved.</p></footer>{dialogs()}</body></html>'''
 
 def logo_html(book,prefix='',large=False):
     if book['logo']:
@@ -152,9 +155,15 @@ def protect(body,book,episode=None):
     return body[:start]+f'''<section class="spoiler-warning" id="spoiler-warning"><h1>読む前に</h1><p>{warning}</p></section><details id="spoiler-gate" data-prologue="{'true' if prologue else 'false'}"><summary>内容を了承して読む</summary><div class="protected-content">{protected}</div></details><nav class="spoiler-options" aria-label="閲覧前の選択">{extra}<a href="../../reading-order.html">推奨読書順を確認する</a><a href="../../reader.html">作品一覧に戻る</a></nav>'''+body[end:]
 
 def write(path,content):
+    GENERATED.add(path)
+    if path.endswith('.html'):
+        # Native navigation remains usable while optional controls wait for JS.
+        content=re.sub(r'<button\b', '<button data-enhance hidden', content)
+        content=re.sub(r'<label class="(route-picker|chapter-picker)"', r'<label data-enhance hidden class="\1"', content)
     target=ROOT/path;target.parent.mkdir(parents=True,exist_ok=True);target.write_text(content,encoding='utf-8')
 
 def build():
+    GENERATED.clear()
     books=[parse_book(*b) for b in BOOKS]
     public=[next(b for b in books if b['id']==slug) for slug in ALL]
     catalog=[{**{k:v for k,v in b.items() if k not in ('source','sha256','episodes')},'episodes':[{k:v for k,v in e.items() if k!='body'} for e in b['episodes']]} for b in books]
@@ -190,7 +199,8 @@ def build():
                 paragraphs.append(f'<p id="p{len(paragraphs)}" class="paragraph{cls}">{esc(line)}</p>')
             content='\n'.join(paragraphs)
             select=''.join(f'<option value="{prefix+x["path"]}" {"selected" if x==e else ""}>{esc(x["title"])}{(" — "+esc(x["group"])) if b["id"]=="sheriff" else ""}</option>' for x in ordered_episodes(b))
-            body=f'''<main id="main"><div class="reader-toolbar"><a href="{prefix+b['path']}">{esc(b['title'])}</a><div><button data-open="toc-dialog">目次</button><button id="bookmark-toggle" aria-pressed="false">しおりをはさむ</button><button data-open="search-dialog">検索</button></div></div><div class="reading-progress"><span id="reading-progress-bar"></span></div><header class="chapter-heading"><p class="muted">{esc(e['group'])}</p><h1>{esc(e['title'])}</h1><p class="muted">{e['characters']:,}字</p><label class="chapter-picker">各話へ移動 <select id="chapter-select">{select}</select></label></header>{nav_episodes(b,i,prefix)}<div id="reader-viewport" tabindex="0" aria-label="小説本文。縦書きでは横方向にスクロールできます"><article id="reader-content">{content}</article></div><div class="reader-bottom"><div class="page-controls"><button id="page-back">前のページ</button><span id="page-position" aria-live="polite"></span><button id="page-next">次のページ</button></div><div class="reading-actions"><button id="to-start">先頭に戻る</button><button id="mark-read" aria-pressed="false">既読にする</button><button id="share-episode">この話を共有</button></div></div>{nav_episodes(b,i,prefix)}<section class="comments"><button id="load-comments">コメントを読む・書く</button><div id="comments-thread"></div></section></main>'''
+            body=f'''<main id="main"><div class="reader-toolbar"><a href="{prefix+b['path']}">{esc(b['title'])}</a><div><a data-open="toc-dialog" href="#episode-toc">目次</a><button id="bookmark-toggle" aria-pressed="false">しおりをはさむ</button><button data-open="search-dialog">検索</button></div></div><div class="reading-progress"><span id="reading-progress-bar"></span></div><header class="chapter-heading"><p class="muted">{esc(e['group'])}</p><h1>{esc(e['title'])}</h1><p class="muted">{e['characters']:,}字</p><label class="chapter-picker">各話へ移動 <select id="chapter-select">{select}</select></label></header>{nav_episodes(b,i,prefix)}<div id="reader-viewport" tabindex="0" aria-label="小説本文。縦書きでは横方向にスクロールできます"><article id="reader-content">{content}</article></div><div class="reader-bottom"><div class="page-controls"><button id="page-back">前のページ</button><span id="page-position" aria-live="polite"></span><button id="page-next">次のページ</button></div><div class="reading-actions"><button id="to-start">先頭に戻る</button><button id="mark-read" aria-pressed="false">既読にする</button><button id="share-episode">この話を共有</button></div></div>{nav_episodes(b,i,prefix)}<section class="comments"><button id="load-comments">コメントを読む・書く</button><div id="comments-thread"></div></section></main>'''
+            body=body.replace('<div id="reader-viewport"', '<details id="episode-toc" class="inline-toc"><summary>各話の目次</summary>'+toc(b,prefix)+'</details><div id="reader-viewport"', 1)
             end_note=''
             if e['id']=='karabatan/ep2':
                 end_note='<p class="episode-note" data-ep2-note>次はEP0をお読みください。既読の場合は<a href="ep3.html">EP3へ進めます</a>。</p>'
@@ -213,6 +223,8 @@ def build():
     paths += [str(p.relative_to(ROOT)) for folder in ['地理','言語','観光','その他'] for p in sorted((ROOT/folder).glob('*.html'))]
     write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{BASE+quote(p)}</loc>'+ (f'<lastmod>{UPDATED}</lastmod>' if p in generated_paths else '') + '</url>' for p in paths)+'</urlset>')
     write('content/manifest.json',json.dumps([dict(id=b['id'],file=b['source'],sha256=b['sha256'],episodes=len(b['episodes'])) for b in books],ensure_ascii=False,indent=2)+'\n')
+    revision=finalize_pages(ROOT,GENERATED,BASE)
+    print(f'Revision {revision}')
     print(f'Built {len(books)} works, {sum(len(b["episodes"]) for b in books)} episodes. All original text sources retained.')
 
 if __name__=='__main__': build()

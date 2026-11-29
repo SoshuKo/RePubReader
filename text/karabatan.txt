@@ -1,42 +1,42 @@
 # カラバァタン共和国物語
 更新日: 2026-11-29
-作品ページ: https://soshuko.github.io/RePubReader/novels/karabatan/index.html
+作品ページ: https://soshuko.github.io/RePubReader/novels/karabatan/index.html?v=df475af703730cbf
 初めて読む方には、EP1 → EP2 → EP0 → EP3 → EP4 → EP4.5 → EP5 → EP6 → EP7 の順をおすすめします。目次から好きな話を選ぶこともできます。
-最初から読む: https://soshuko.github.io/RePubReader/novels/karabatan/ep1.html
+最初から読む: https://soshuko.github.io/RePubReader/novels/karabatan/ep1.html?v=df475af703730cbf
 各話の順序は推奨読書順です。既読の判断・ルートの選択は通常のリーダーで行えます。
 
 ## カラバァタン共和国物語 / EP1
-リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep1.html
-本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep1.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep1.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep1.txt?v=df475af703730cbf
 
 ## カラバァタン共和国物語 / EP2
-リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep2.html
-本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep2.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep2.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep2.txt?v=df475af703730cbf
 
 ## カラバァタン共和国物語 / EP0
-リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep0.html
-本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep0.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep0.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep0.txt?v=df475af703730cbf
 
 ## カラバァタン共和国物語 / EP3
-リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep3.html
-本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep3.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep3.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep3.txt?v=df475af703730cbf
 
 ## カラバァタン共和国物語 / EP4
-リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep4.html
-本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep4.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep4.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep4.txt?v=df475af703730cbf
 
 ## カラバァタン共和国物語 / EP4.5
-リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep4.5.html
-本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep4.5.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep4.5.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep4.5.txt?v=df475af703730cbf
 
 ## カラバァタン共和国物語 / EP5
-リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep5.html
-本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep5.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep5.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep5.txt?v=df475af703730cbf
 
 ## カラバァタン共和国物語 / EP6
-リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep6.html
-本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep6.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep6.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep6.txt?v=df475af703730cbf
 
 ## カラバァタン共和国物語 / EP7
-リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep7.html
-本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep7.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/karabatan/ep7.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep7.txt?v=df475af703730cbf

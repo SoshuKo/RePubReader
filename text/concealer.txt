@@ -1,30 +1,30 @@
 # コンシーラー：超常部門対策課
 更新日: 2026-11-29
-作品ページ: https://soshuko.github.io/RePubReader/novels/concealer/index.html
+作品ページ: https://soshuko.github.io/RePubReader/novels/concealer/index.html?v=df475af703730cbf
 
-最初から読む: https://soshuko.github.io/RePubReader/novels/concealer/episode-01.html
+最初から読む: https://soshuko.github.io/RePubReader/novels/concealer/episode-01.html?v=df475af703730cbf
 各話の順序は推奨読書順です。既読の判断・ルートの選択は通常のリーダーで行えます。
 
 ## コンシーラー：超常部門対策課 / Anomaly01: 腐らない遺体
-リーダー: https://soshuko.github.io/RePubReader/novels/concealer/episode-01.html
-本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-01.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/concealer/episode-01.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-01.txt?v=df475af703730cbf
 
 ## コンシーラー：超常部門対策課 / Anomaly02: 変幻自在の屋敷
-リーダー: https://soshuko.github.io/RePubReader/novels/concealer/episode-02.html
-本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-02.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/concealer/episode-02.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-02.txt?v=df475af703730cbf
 
 ## コンシーラー：超常部門対策課 / Anomaly03: 未来を書く黒板
-リーダー: https://soshuko.github.io/RePubReader/novels/concealer/episode-03.html
-本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-03.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/concealer/episode-03.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-03.txt?v=df475af703730cbf
 
 ## コンシーラー：超常部門対策課 / Anomaly04: 翡翠宮の亡霊
-リーダー: https://soshuko.github.io/RePubReader/novels/concealer/episode-04.html
-本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-04.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/concealer/episode-04.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-04.txt?v=df475af703730cbf
 
 ## コンシーラー：超常部門対策課 / Anomaly05: 緋空の心臓（前編）
-リーダー: https://soshuko.github.io/RePubReader/novels/concealer/episode-05.html
-本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-05.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/concealer/episode-05.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-05.txt?v=df475af703730cbf
 
 ## コンシーラー：超常部門対策課 / Anomaly06: 緋空の心臓（後編）
-リーダー: https://soshuko.github.io/RePubReader/novels/concealer/episode-06.html
-本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-06.txt
+リーダー: https://soshuko.github.io/RePubReader/novels/concealer/episode-06.html?v=df475af703730cbf
+本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-06.txt?v=df475af703730cbf

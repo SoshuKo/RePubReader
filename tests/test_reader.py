@@ -2,7 +2,7 @@
 import hashlib, html, json, re, unittest
 from pathlib import Path
 from html.parser import HTMLParser
-from urllib.parse import unquote,urlsplit
+from urllib.parse import unquote,urlsplit,parse_qs
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -66,7 +66,8 @@ class ReaderContent(unittest.TestCase):
             self.assertFalse((ROOT/removed).exists())
         self.assertTrue((ROOT/'novels/karabatan/ep4.5.html').exists())
         home=(ROOT/'index.html').read_text()
-        self.assertIn('href="reader.html"',home)
+        parser=Article();parser.feed(home)
+        self.assertIn('reader.html',[urlsplit(href).path for href in parser.links])
         self.assertIn('assets/images/Century.GIF',home)
         self.assertNotIn('タイトル.png',home)
 
@@ -93,11 +94,38 @@ class ReaderContent(unittest.TestCase):
                 self.assertIn('推奨読書順を確認する',source)
                 self.assertIn('作品一覧に戻る',source)
         k=(ROOT/'novels/karabatan/index.html').read_text()
-        self.assertIn('data-start="karabatan" href="../../novels/karabatan/ep1.html"',k)
-        self.assertIn('data-episode-next rel="next" href="../../novels/karabatan/ep0.html"',(ROOT/'novels/karabatan/ep2.html').read_text())
-        self.assertIn('data-episode-next rel="next" href="../../novels/karabatan/ep3.html"',(ROOT/'novels/karabatan/ep0.html').read_text())
+        self.assertIn('data-start="karabatan" href="../../novels/karabatan/ep1.html?v=',k)
+        self.assertIn('data-episode-next rel="next" href="../../novels/karabatan/ep0.html?v=',(ROOT/'novels/karabatan/ep2.html').read_text())
+        self.assertIn('data-episode-next rel="next" href="../../novels/karabatan/ep3.html?v=',(ROOT/'novels/karabatan/ep0.html').read_text())
         self.assertIn('novels/haropinon-2/ep13.html',(ROOT/'novels/haropinon/ep12.html').read_text())
         self.assertIn('novels/sknyune-2/ep12.html',(ROOT/'novels/sknyune/ep11.html').read_text())
+
+    def test_native_toc_and_versioned_navigation(self):
+        revision=json.loads((ROOT/'site-status.json').read_text())['revision']
+        self.assertRegex(revision,r'^[0-9a-f]{16}$')
+        for p in ROOT.glob('novels/**/*.html'):
+            source=p.read_text()
+            self.assertIn(f'<meta name="repub:revision" content="{revision}">',source)
+            canonical=re.search(r'<link rel="canonical" href="([^"]+)"',source)[1]
+            self.assertFalse(urlsplit(canonical).query)
+            if p.name=='index.html':continue
+            # A native disclosure contains ordinary links in every episode;
+            # the same editorial order as its work page, without JS or selects.
+            toc=re.search(r'<details id="episode-toc".*?</details>',source,re.S)[0]
+            parser=Article();parser.feed(toc)
+            work_parser=Article();work_parser.feed(re.search(r'<ol class="episode-list">.*?</ol>',(p.parent/'index.html').read_text(),re.S)[0])
+            expected=[urlsplit(link).path for link in work_parser.links
+                      if '/'+p.parent.name+'/' in link and not urlsplit(link).path.endswith('index.html')]
+            self.assertEqual([urlsplit(link).path for link in parser.links],list(dict.fromkeys(expected)))
+            for link in parser.links:
+                self.assertEqual(parse_qs(urlsplit(link).query).get('v'),[revision])
+            if 'id="spoiler-gate"' in source:
+                self.assertLess(source.index('id="spoiler-gate"'),source.index('id="episode-toc"'))
+            self.assertIn('data-open="toc-dialog" href="#episode-toc"',source)
+            for button in re.findall(r'<button\b[^>]*>',source):
+                self.assertRegex(button,r'\bhidden\b')
+        for name in ['index.html','reader.html','text/index.html','llms.txt','text/index.txt']:
+            self.assertIn('v='+revision,(ROOT/name).read_text())
 
     def test_text_discovery_without_javascript(self):
         import xml.etree.ElementTree as ET

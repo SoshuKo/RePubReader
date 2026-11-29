@@ -103,7 +103,7 @@
     if(!dialog.open)dialog.showModal();
     if(id==='search-dialog')$('#search-input').focus();
   }
-  $$('[data-open]').forEach(b=>b.addEventListener('click',()=>openDialog(b.dataset.open)));
+  $$('[data-open]').forEach(b=>b.addEventListener('click',event=>{event.preventDefault();openDialog(b.dataset.open);}));
   $$('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
   $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}}));
   $('#settings-dialog').addEventListener('close',()=>{if(episode&&settingsPoint)restore(settingsPoint);settingsPoint=null;});
@@ -119,7 +119,7 @@
     progress={};save(keys.progress,progress);renderCatalogProgress();refreshButtons();refreshNavigation();announce('読書位置と既読を削除しました。');
   });
   function renderCatalogProgress(){
-    $$('[data-continue]').forEach(a=>{const b=catalog.find(b=>b.id===a.dataset.continue);const last=settings.remember&&b?.episodes.filter(e=>progress[e.id]?.updated).sort((a,b)=>progress[b.id].updated-progress[a.id].updated)[0];a.hidden=!last;if(last){a.href=page.root+last.path+'#p'+(progress[last.id].paragraph||0);a.textContent=`続きから読む${b.spoiler?'':' · '+last.title}`;}});
+    $$('[data-continue]').forEach(a=>{const b=catalog.find(b=>b.id===a.dataset.continue);const last=settings.remember&&b?.episodes.filter(e=>progress[e.id]?.updated).sort((a,b)=>progress[b.id].updated-progress[a.id].updated)[0];a.hidden=!last;if(last){a.href=routeHref(last.path)+'#p'+(progress[last.id].paragraph||0);a.textContent=`続きから読む${b.spoiler?'':' · '+last.title}`;}});
     $$('[data-progress]').forEach(el=>{const b=catalog.find(b=>b.id===el.dataset.progress);const ratio=b.episodes.reduce((sum,e)=>sum+(progress[e.id]?.done?1:Math.max(0,Math.min(1,+progress[e.id]?.ratio||0))),0)/b.episodes.length;el.replaceChildren();if(ratio>0){const bar=document.createElement('span');bar.style.width=`${ratio*100}%`;el.append(bar);el.setAttribute('role','progressbar');el.setAttribute('aria-label',b.title+'の読書進捗');el.setAttribute('aria-valuenow',Math.round(ratio*100));el.setAttribute('aria-valuemin','0');el.setAttribute('aria-valuemax','100');}});
     $$('[data-read]').forEach(el=>el.textContent=progress[el.dataset.read]?.done?'・既読':'');
   }
@@ -128,7 +128,7 @@
     const ol=document.createElement('ol');ol.className='episode-list';let group;
     routing.ordered(book).forEach(e=>{
       if(book.id==='sheriff'&&e.group!==group){group=e.group;const li=document.createElement('li');li.className='toc-group';li.textContent=group;ol.append(li);}
-      const li=document.createElement('li'),a=document.createElement('a');a.href=page.root+e.path;a.textContent=e.title+(progress[e.id]?.done?' · 既読':'');if(e.id===episode?.id)a.setAttribute('aria-current','page');li.append(a);ol.append(li);
+      const li=document.createElement('li'),a=document.createElement('a');a.href=routeHref(e.path);a.textContent=e.title+(progress[e.id]?.done?' · 既読':'');if(e.id===episode?.id)a.setAttribute('aria-current','page');li.append(a);ol.append(li);
     });list.append(ol);
   }
   function renderBookmarks(){
@@ -138,7 +138,7 @@
     entries.forEach(([id,mark])=>{
       const b=catalog.find(b=>b.episodes.some(e=>e.id===id)),e=b.episodes.find(e=>e.id===id);
       const item=document.createElement('div');item.className='bookmark-item';
-      const a=document.createElement('a');a.href=page.root+e.path+'#p'+(mark.paragraph||0);a.textContent=b.title+' · '+(b.spoiler?'しおりの位置を開く':e.title);
+      const a=document.createElement('a');a.href=routeHref(e.path)+'#p'+(mark.paragraph||0);a.textContent=b.title+' · '+(b.spoiler?'しおりの位置を開く':e.title);
       if(e.id===episode?.id)a.addEventListener('click',ev=>{ev.preventDefault();$('#bookmarks-dialog').close();restore(mark,true);});
       const p=document.createElement('p');p.textContent=b.spoiler?'本文の引用は表示しません。':mark.excerpt||'';
       const remove=document.createElement('button');remove.textContent='しおりを外す';remove.addEventListener('click',()=>{delete bookmarks[id];save(keys.bookmarks,bookmarks);renderBookmarks();refreshButtons();});
@@ -150,7 +150,7 @@
     $('#bookmark-toggle').setAttribute('aria-pressed',String(marked));$('#bookmark-toggle').textContent=marked?'しおりを外す':'しおりをはさむ';
     $('#mark-read').setAttribute('aria-pressed',String(done));$('#mark-read').textContent=done?'既読を解除':'既読にする';
   }
-  function routeHref(path) { return page.root+path+'?route='+route; }
+  function routeHref(path) { const query=new URLSearchParams({route});if(page.version)query.set('v',page.version);return page.root+path+'?'+query; }
   function replaceNav(selector,target,label) {
     $$(selector).forEach(old=>{
       const el=document.createElement(target?'a':'span');
@@ -195,7 +195,7 @@
     $$('a[href]').forEach(a=>{
       const url=new URL(a.getAttribute('href'),location.href);
       if(url.origin===location.origin&&/\/(novels\/.*\.html|reading-order\.html|reader\.html)$/.test(url.pathname)){
-        url.searchParams.set('route',route);a.href=url.href;
+        url.searchParams.set('route',route);if(page.version)url.searchParams.set('v',page.version);a.href=url.href;
       }
     });
   }
@@ -219,7 +219,11 @@
     if(e.key===keys.bookmarks){bookmarks=load(keys.bookmarks);refreshButtons();}
   });
   if(episode){
-    $('#chapter-select').addEventListener('change',e=>{persistPosition();location.href=e.target.value;});
+    $('#chapter-select').addEventListener('change',e=>{
+      persistPosition();const url=new URL(e.target.value,location.href);
+      url.searchParams.set('route',route);if(page.version)url.searchParams.set('v',page.version);
+      location.href=url.href;
+    });
     $('#bookmark-toggle').addEventListener('click',()=>{
       if(bookmarks[episode.id]){delete bookmarks[episode.id];announce('しおりを外しました。');}
       else {const point=currentPoint();bookmarks[episode.id]={...point,updated:Date.now(),excerpt:originalText[point.paragraph]?.slice(0,70)};announce('この位置にしおりをはさみました。');}
@@ -274,6 +278,16 @@
     gate?.addEventListener('toggle',()=>{if(gate.open)resumeReading();});
     window.addEventListener('hashchange',()=>{const hash=location.hash.match(/^#p(\d+)$/);if(hash)restore({paragraph:+hash[1]},true);});
   }
+  $('[data-refresh]')?.addEventListener('click',event=>{
+    // A unique request URL bypasses previously cached page URLs. Keep reading
+    // state, route, and fragment; never erase bookmarks or other site data.
+    event.preventDefault();persistPosition();
+    const url=new URL(location.href);
+    if(page.version)url.searchParams.set('v',page.version);
+    url.searchParams.set('_refresh',Date.now().toString(36));
+    location.replace(url.href);
+  });
+  $$('[data-enhance]').forEach(el=>el.hidden=false);
   const gif=$('#century'),toggle=$('#animation-toggle');
   if(gif){
     const source=gif.src;let stopped=false,still;
