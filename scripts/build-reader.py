@@ -7,7 +7,7 @@ from reading_order import MAIN, ALL, GENRES, HIDDEN, WARNING, decorate, ordered_
 from text_access import UPDATED, build_text_access, text_preamble
 from page_delivery import finalize_pages
 
-DISQUS_SHORTNAME = ''  # Disqusのサイトshortname。設定するとハンドルネーム式コメント欄が有効になる
+DISQUS_SHORTNAME = 'repubs'  # Disqusのサイトshortname。設定するとハンドルネーム式コメント欄が有効になる
 
 GENERATED = set()
 
