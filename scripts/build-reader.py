@@ -7,6 +7,8 @@ from reading_order import MAIN, ALL, GENRES, HIDDEN, WARNING, decorate, ordered_
 from text_access import UPDATED, build_text_access, text_preamble
 from page_delivery import finalize_pages
 
+DISQUS_SHORTNAME = ''  # Disqusのサイトshortname。設定するとハンドルネーム式コメント欄が有効になる
+
 GENERATED = set()
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -199,7 +201,7 @@ def build():
                 paragraphs.append(f'<p id="p{len(paragraphs)}" class="paragraph{cls}">{esc(line)}</p>')
             content='\n'.join(paragraphs)
             select=''.join(f'<option value="{prefix+x["path"]}" {"selected" if x==e else ""}>{esc(x["title"])}{(" — "+esc(x["group"])) if b["id"]=="sheriff" else ""}</option>' for x in ordered_episodes(b))
-            body=f'''<main id="main"><div class="reader-toolbar"><a href="{prefix+b['path']}">{esc(b['title'])}</a><div><a data-open="toc-dialog" href="#episode-toc">目次</a><button id="bookmark-toggle" aria-pressed="false">しおりをはさむ</button><button data-open="search-dialog">検索</button></div></div><div class="reading-progress"><span id="reading-progress-bar"></span></div><header class="chapter-heading"><p class="muted">{esc(e['group'])}</p><h1>{esc(e['title'])}</h1><p class="muted">{e['characters']:,}字</p><label class="chapter-picker">各話へ移動 <select id="chapter-select">{select}</select></label></header>{nav_episodes(b,i,prefix)}<div id="reader-viewport" tabindex="0" aria-label="小説本文。縦書きでは横方向にスクロールできます"><article id="reader-content">{content}</article></div><div class="reader-bottom"><div class="page-controls"><button id="page-back">前のページ</button><span id="page-position" aria-live="polite"></span><button id="page-next">次のページ</button></div><div class="reading-actions"><button id="to-start">先頭に戻る</button><button id="mark-read" aria-pressed="false">既読にする</button><button id="tts-toggle" aria-pressed="false">読み上げ</button><button id="share-episode">この話を共有</button></div></div>{nav_episodes(b,i,prefix)}<section class="comments"><button id="load-comments">コメントを読む・書く</button><div id="comments-thread"></div></section></main>'''
+            body=f'''<main id="main"><div class="reader-toolbar"><a href="{prefix+b['path']}">{esc(b['title'])}</a><div><a data-open="toc-dialog" href="#episode-toc">目次</a><button id="bookmark-toggle" aria-pressed="false">しおりをはさむ</button><button data-open="search-dialog">検索</button></div></div><div class="reading-progress"><span id="reading-progress-bar"></span></div><header class="chapter-heading"><p class="muted">{esc(e['group'])}</p><h1>{esc(e['title'])}</h1><p class="muted">{e['characters']:,}字</p><label class="chapter-picker">各話へ移動 <select id="chapter-select">{select}</select></label></header>{nav_episodes(b,i,prefix)}<div id="reader-viewport" tabindex="0" aria-label="小説本文。縦書きでは横方向にスクロールできます"><article id="reader-content">{content}</article></div><div class="reader-bottom"><div class="page-controls"><button id="page-back">前のページ</button><span id="page-position" aria-live="polite"></span><button id="page-next">次のページ</button></div><div class="reading-actions"><button id="to-start">先頭に戻る</button><button id="mark-read" aria-pressed="false">既読にする</button><button id="tts-toggle" aria-pressed="false">読み上げ</button><button id="share-episode">この話を共有</button></div></div>{nav_episodes(b,i,prefix)}<section class="comments"><div class="clap-row"><button id="clap-button" aria-pressed="false">拍手する</button><span id="clap-count" class="muted" role="status"></span></div><button id="load-comments">コメントを読む・書く（GitHub）</button><div id="comments-thread"></div><!--ANON-SECTION--></section></main>'''
             body=body.replace('<div id="reader-viewport"', '<details id="episode-toc" class="inline-toc"><summary>各話の目次</summary>'+toc(b,prefix)+'</details><div id="reader-viewport"', 1)
             end_note=''
             if e['id']=='karabatan/ep2':
@@ -214,6 +216,10 @@ def build():
             body=body.replace('<section class="comments">',end_note+'<div class="finish-row"><button id="finish-next">読み終えて次へ</button></div>'+work_navigation(b,books)+'<section class="comments">')
             if not b['hidden']:
                 body=body.replace('</header>'+ '<div class="episode-route">','<p><a rel="alternate" type="text/plain" href="'+Path(e['path']).with_suffix('.txt').name+'">本文をtxtで開く</a></p></header><div class="episode-route">')
+            anon=''
+            if DISQUS_SHORTNAME:
+                anon=f'<div class="anon-comments"><h3>ハンドルネームでコメント</h3><p class="muted small">アカウント登録なしで、名前を入れてコメントできます（Disqusのゲストコメント）。</p><button id="load-anon-comments" data-disqus-shortname="{DISQUS_SHORTNAME}">ハンドルネームでコメントを読む・書く</button><div id="disqus_thread"></div></div>'
+            body=body.replace('<!--ANON-SECTION-->',anon)
             write(e['path'],shell(e['title']+' | '+b['title'],protect(body,b,e),e['path'],b,e))
             write(str(Path(e['path']).with_suffix('.txt')),text_preamble(b,e)+e['title']+'\n\n'+e['body']+'\n')
             if not b['hidden'] and not b['spoiler'] and e['id']!='haropinon/ep0':paths.append(e['path'])
