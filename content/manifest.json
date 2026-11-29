@@ -1,0 +1,68 @@
+[
+  {
+    "id": "karabatan",
+    "file": "カラバァタン共和国物語_v2.txt",
+    "sha256": "0d1842e4dbdcfa1c225a087881cf3fbf58b48145255b412d3d62b0de48becc2a",
+    "episodes": 9
+  },
+  {
+    "id": "haropinon",
+    "file": "ハーロピノン共和国物語_v2.txt",
+    "sha256": "ddfa87a58bd871fafb201a245ef9b4b0e3eaa94c4e4590db38e5bb985dd5ce89",
+    "episodes": 13
+  },
+  {
+    "id": "haropinon-2",
+    "file": "ハーロピノン共和国物語Ⅱ_v2.txt",
+    "sha256": "67b2f99bd00e058f84cb721629d58b0d9028ef6f42c1c785a43097006121e7db",
+    "episodes": 6
+  },
+  {
+    "id": "sknyune",
+    "file": "スクニューネ共和国物語_v2.txt",
+    "sha256": "90e069d234a5b58ce5dc2fc0ae1e1ae5de098fc27985b00d9ba0c44388130ea2",
+    "episodes": 11
+  },
+  {
+    "id": "sknyune-2",
+    "file": "スクニューネ共和国物語Ⅱ_v2.txt",
+    "sha256": "42150642189db3e7b6c23808cf2784405eaa55ba3a7d46849832527410e4e903",
+    "episodes": 6
+  },
+  {
+    "id": "ura-haropinon",
+    "file": "裏：ハーロピノン共和国物語_v2.txt",
+    "sha256": "d696d9f0b998894d52b3791baf5b1bbeb77904ada59f3ebe2a900fa005c8194b",
+    "episodes": 6
+  },
+  {
+    "id": "maid-of-sun",
+    "file": "メイド・オブ・サン_v2.txt",
+    "sha256": "85492a35bca2428f64559a98ae3cdc8640583dbc4f7b0d15970b0dfd3418af27",
+    "episodes": 6
+  },
+  {
+    "id": "concealer",
+    "file": "コンシーラー_v2.txt",
+    "sha256": "80378bb4acd2f646712e3cbce48b2a3d17735aed0da5616e24045743f76d7dac",
+    "episodes": 6
+  },
+  {
+    "id": "sheriff",
+    "file": "三次元保安官_統合_v2.txt",
+    "sha256": "bd88b146cfd37a1cc7acf851b72f3feec6fa034dfb4532ad1c9c3d2aea10a15e",
+    "episodes": 12
+  },
+  {
+    "id": "villains",
+    "file": "悪役の幕間_v2.txt",
+    "sha256": "f2e062f7a0d9093ee3252be13ff46b84522f8b003b5f2f1aec763ef275220c95",
+    "episodes": 5
+  },
+  {
+    "id": "automata",
+    "file": "燃費不良オートマタ_v2.txt",
+    "sha256": "8e3378bdd74b08a635584a8618f773079e2fa4d31364511ae121244c4f8695c4",
+    "episodes": 6
+  }
+]

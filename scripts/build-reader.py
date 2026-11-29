@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Build a dependency-free, episode-per-page reader from the author's UTF-8 texts."""
+import html, json, re, hashlib
+from pathlib import Path
+from urllib.parse import quote
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = 'https://soshuko.github.io/RePubReader/'
+BOOKS = [
+ ('karabatan','カラバァタン共和国物語','カラバァタン共和国物語_v2.txt','カラバァタン共和国物語.png'),
+ ('haropinon','ハーロピノン共和国物語','ハーロピノン共和国物語_v2.txt','ハーロピノン共和国物語.png'),
+ ('haropinon-2','ハーロピノン共和国物語Ⅱ','ハーロピノン共和国物語Ⅱ_v2.txt','ハーロピノン共和国物語.png'),
+ ('sknyune','スクニューネ共和国物語','スクニューネ共和国物語_v2.txt','スクニューネ共和国物語.png'),
+ ('sknyune-2','スクニューネ共和国物語Ⅱ','スクニューネ共和国物語Ⅱ_v2.txt','スクニューネ共和国物語.png'),
+ ('ura-haropinon','裏：ハーロピノン共和国物語','裏：ハーロピノン共和国物語_v2.txt','裏：ハーロピノン共和国物語.png'),
+ ('maid-of-sun','メイド・オブ・サン','メイド・オブ・サン_v2.txt','メイド・オブ・サン.png'),
+ ('concealer','コンシーラー：超常部門対策課','コンシーラー_v2.txt','コンシーラー.png'),
+ ('sheriff','三次元保安官','三次元保安官_統合_v2.txt','三次元保安官.PNG'),
+ ('villains','悪役の幕間','悪役の幕間_v2.txt',None),
+ ('automata','燃費不良オートマタ','燃費不良オートマタ_v2.txt',None),
+]
+HEADING = re.compile(r'^(?:EP\d+(?:\.\d+)?|Anomaly\d+[:：].+|第[一二三四五六七八九十百\d]+話[\s　].+)$',re.M)
+esc = html.escape
+
+def parse_book(slug,title,filename,logo):
+    raw=(ROOT/'content'/filename).read_text(encoding='utf-8-sig')
+    matches=list(HEADING.finditer(raw))
+    assert matches, filename
+    episodes=[]
+    group=title
+    for i,m in enumerate(matches):
+        end=matches[i+1].start() if i+1<len(matches) else len(raw)
+        body=raw[m.end():end].strip()
+        source_title=raw.splitlines()[0].strip()
+        if i+1<len(matches) and not HEADING.fullmatch(source_title):
+            body=re.sub(r'\n+'+re.escape(source_title)+r'\s*$','',body).rstrip()
+        # The integrated Sheriff's file resets its numbering at each named volume.
+        next_group=None
+        if slug=='sheriff':
+            split=re.search(r'\n+(三次元保安官 (?:Dreams for the Future|Awakening))\s*$',body)
+            if split:
+                next_group=split.group(1); body=body[:split.start()].rstrip()
+        heading=m.group().strip()
+        token=heading.lower() if heading.startswith('EP') else f'episode-{i+1:02d}'
+        path=f'novels/{slug}/{token}.html'
+        episodes.append(dict(id=f'{slug}/{token}',title=heading,group=group,path=path,body=body,characters=len(re.sub(r'\s','',body))))
+        if next_group: group=next_group
+    return dict(id=slug,title=title,source=filename,logo=f'assets/logos/{logo}' if logo else None,path=f'novels/{slug}/index.html',episodes=episodes,characters=sum(e['characters'] for e in episodes),sha256=hashlib.sha256((ROOT/'content'/filename).read_bytes()).hexdigest())
+
+def dialogs():
+    return '''<dialog id="settings-dialog" aria-labelledby="settings-title"><div class="dialog-head"><h2 id="settings-title">表示設定</h2><button data-close aria-label="表示設定を閉じる">閉じる</button></div>
+<form id="settings-form"><fieldset><legend>組み方向</legend><label><input type="radio" name="direction" value="horizontal">横書き</label><label><input type="radio" name="direction" value="vertical">縦書き</label></fieldset>
+<fieldset><legend>書体</legend><label><input type="radio" name="font" value="mincho">明朝体</label><label><input type="radio" name="font" value="gothic">ゴシック体</label></fieldset>
+<label class="setting">文字サイズ <output id="size-value"></output><input name="size" type="range" min="14" max="32" step="1"></label>
+<label class="setting">行間 <output id="leading-value"></output><input name="leading" type="range" min="1.4" max="2.8" step="0.1"></label>
+<label class="setting">本文の幅 <select name="width"><option value="narrow">狭め</option><option value="standard">標準</option><option value="wide">広め</option></select></label>
+<fieldset><legend>背景色</legend><label><input type="radio" name="theme" value="light">白</label><label><input type="radio" name="theme" value="paper">生成り</label><label><input type="radio" name="theme" value="gray">グレー</label><label><input type="radio" name="theme" value="dark">黒</label></fieldset>
+<label class="setting check"><input type="checkbox" name="remember">読書位置を自動で保存</label><p class="muted small">設定・しおり・読書位置は、このブラウザに保存されます。</p>
+<div class="dialog-actions"><button type="button" id="reset-settings">表示設定を戻す</button><button type="button" id="clear-history">読書位置を削除</button></div></form></dialog>
+<dialog id="toc-dialog" aria-labelledby="toc-title"><div class="dialog-head"><h2 id="toc-title">目次</h2><button data-close>閉じる</button></div><div id="toc-list"></div></dialog>
+<dialog id="bookmarks-dialog" aria-labelledby="bookmarks-title"><div class="dialog-head"><h2 id="bookmarks-title">しおり</h2><button data-close>閉じる</button></div><div id="bookmarks-list"></div></dialog>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">この話を検索</h2><button data-close>閉じる</button></div><form id="search-form"><label for="search-input">本文中の言葉</label><div class="search-row"><input id="search-input" type="search" required maxlength="100"><button type="submit">検索</button></div></form><p id="search-status" role="status"></p><ol id="search-results"></ol></dialog>
+<div id="notice" role="status" aria-live="polite"></div>'''
+
+def shell(title,content,path='index.html',book=None,episode=None):
+    depth=len(Path(path).parts)-1; prefix='../'*depth
+    config=json.dumps(dict(root=prefix or './',book=book['id'] if book else None,episode=episode['id'] if episode else None),ensure_ascii=False)
+    desc=f'{book["title"]} {episode["title"]}' if episode else 'Soshu_Kの小説と創作。各作品の目次からお読みいただけます。'
+    return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | RePubS</title><meta name="description" content="{esc(desc)}"><meta name="theme-color" content="#f7f7f5"><meta name="google-site-verification" content="02NYtmYvbsFZ1hgdCzjDVNtUwTkSz77iIYg7C1UBffs"><link rel="canonical" href="{BASE+path}"><meta property="og:title" content="{esc(title)} | RePubS"><meta property="og:type" content="{'article' if episode else 'website'}"><meta property="og:url" content="{BASE+path}"><meta property="og:description" content="{esc(desc)}"><meta property="og:image" content="{BASE+(book['logo'] if book and book['logo'] else 'assets/images/Century.GIF')}"><link rel="icon" href="{prefix}assets/images/アイコン.png"><link rel="stylesheet" href="{prefix}assets/reader/reader.css"><script>window.READER_PAGE={config};try{{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('repub-reader-settings-v2')||'{{}}').theme||'light'}}catch{{}}</script><script defer src="{prefix}assets/reader/catalog.js"></script><script defer src="{prefix}assets/reader/reader.js"></script></head>
+<body class="{'reading' if episode else 'catalog-page'}"><a class="skip-link" href="#main">本文へ移動</a><header class="site-header"><a class="wordmark" href="{prefix}index.html">RePubS</a><nav aria-label="サイト"><a href="{prefix}index.html#novels">小説</a><a class="guide-nav" href="{prefix}index.html#first-guide">はじめての方へ</a><button data-open="bookmarks-dialog">しおり</button><button data-open="settings-dialog">表示設定</button></nav></header>
+{content}
+<footer class="site-footer"><a href="{prefix}index.html">RePubS</a><a href="https://twitter.com/PubRe26174">@PubRe26174</a><p>© 2026 RePubS. 本文：<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ／ 画像・その他の素材：All rights reserved.</p></footer>{dialogs()}</body></html>'''
+
+def logo_html(book,prefix='',large=False):
+    if book['logo']:
+        return f'<img src="{prefix}{esc(book["logo"])}" alt="{esc(book["title"])}" {"" if large else "loading=lazy"} decoding="async">'
+    return f'<span class="text-cover">{esc(book["title"])}</span>'
+
+def toc(book,prefix=''):
+    out=''; group=None
+    for e in book['episodes']:
+        if group!=e['group'] and book['id']=='sheriff':
+            group=e['group'];out+=f'<li class="toc-group">{esc(group)}</li>'
+        out+=f'<li><a href="{prefix}{e["path"]}" data-episode="{e["id"]}"><span>{esc(e["title"])}</span><span class="toc-meta">{e["characters"]:,}字 <span data-read="{e["id"]}"></span></span></a></li>'
+    return '<ol class="episode-list">'+out+'</ol>'
+
+def nav_episodes(book,index,prefix):
+    eps=book['episodes']
+    prev=f'<a rel="prev" href="{prefix}{eps[index-1]["path"]}">前の話</a>' if index else '<span class="disabled">前の話</span>'
+    nxt=f'<a rel="next" href="{prefix}{eps[index+1]["path"]}">次の話</a>' if index+1<len(eps) else '<span class="disabled">最終話</span>'
+    return f'<nav class="episode-nav" aria-label="各話の移動">{prev}<a href="{prefix}{book["path"]}">作品の目次</a>{nxt}</nav>'
+
+def write(path,content):
+    target=ROOT/path;target.parent.mkdir(parents=True,exist_ok=True);target.write_text(content,encoding='utf-8')
+
+def build():
+    books=[parse_book(*b) for b in BOOKS]
+    catalog=[{**{k:v for k,v in b.items() if k not in ('source','sha256','episodes')},'episodes':[{k:v for k,v in e.items() if k!='body'} for e in b['episodes']]} for b in books]
+    write('assets/reader/catalog.js','window.READER_CATALOG = '+json.dumps(catalog,ensure_ascii=False,separators=(',',':'))+';\n')
+    cards=''.join(f'''<article class="book"><a class="book-cover" href="{b['path']}">{logo_html(b)}</a><div class="book-info"><h3><a href="{b['path']}">{esc(b['title'])}</a></h3><p class="muted">全{len(b['episodes'])}話 <span class="divider">／</span> {b['characters']:,}字</p><div class="book-progress" data-progress="{b['id']}"></div><a class="continue-link" data-continue="{b['id']}" hidden>続きから読む</a></div></article>''' for b in books)
+    guide=''.join(f'<a href="{url}"><img src="assets/images/{im}" alt="" width="48" height="48"><span>{label}</span></a>' for url,im,label in [('reader.html','小説アイコン.png','小説を読む'),('地理/realtimemap.html','地理アイコン.png','リアルタイム路線図を見る'),('言語/karabar-overview.html','言語アイコン.png','カラバル語を知る'),('観光/visit.html','観光アイコン.png','カラベイを知る')])
+    related='''<details id="related"><summary>関連ページ</summary><div class="related-grid"><div><h3>地理</h3><a href="地理/geo.html">カラベイ地理アーカイブ</a><a href="地理/trainmap.html">カラベイ総合乗換案内</a><a href="地理/realtimemap.html">鉄道リアルタイムマップ</a></div><div><h3>言語</h3><a href="言語/karabar-overview.html">カラバル語概要・文法解説</a><a href="言語/fullgrammar.html">カラバル語 文法総覧</a><a href="言語/langdictionary.html">カラバル語オンライン辞書</a></div><div><h3>観光・その他</h3><a href="観光/visit.html">カラベイ観光局</a><a href="その他/visa-top.html">ファストビザ申請</a></div></div></details>'''
+    home=f'''<main id="main" class="home"><section class="opening"><div class="hero"><img id="century" src="assets/images/Century.GIF" alt="Century" width="1376" height="768" fetchpriority="high"><button id="animation-toggle" class="animation-toggle" aria-pressed="false">GIFを止める</button></div><section id="first-guide" class="first-guide"><h1>はじめての方へ</h1><p>このサイトは協同創作機構『亜空世界』の参加者「Soshu_K」の創作まとめページです。</p><div class="guide-links">{guide}</div></section></section><section id="novels"><div class="section-title"><h2>小説</h2><span class="muted">{len(books)}作品</span></div><div class="books">{cards}</div></section>{related}</main>'''
+    write('index.html',shell('小説',home))
+    reader_index='<main id="main" class="home reader-index"><h1>小説を読む</h1><div class="books">'+cards+'</div></main>'
+    write('reader.html',shell('小説リーダー',reader_index,'reader.html'))
+    paths=['index.html','reader.html']
+    for b in books:
+        prefix='../../'
+        body=f'''<main id="main" class="work-page"><a class="back-link" href="../../index.html#novels">作品一覧</a><div class="work-heading"><div class="work-logo">{logo_html(b,prefix,True)}</div><h1>{esc(b['title'])}</h1><p class="muted">全{len(b['episodes'])}話 ／ {b['characters']:,}字</p><div class="work-actions"><a class="primary-link" href="{prefix+b['episodes'][0]['path']}">最初から読む</a><a class="continue-link" data-continue="{b['id']}" hidden>続きから読む</a></div></div><h2 class="toc-heading">目次</h2>{toc(b,prefix)}</main>'''
+        write(b['path'],shell(b['title'],body,b['path'],b));paths.append(b['path'])
+        for i,e in enumerate(b['episodes']):
+            paragraphs=[];blank=False
+            for line in e['body'].splitlines():
+                if not line.strip(): blank=True;continue
+                cls=' gap' if blank else '';blank=False
+                paragraphs.append(f'<p id="p{len(paragraphs)}" class="paragraph{cls}">{esc(line)}</p>')
+            content='\n'.join(paragraphs)
+            select=''.join(f'<option value="{prefix+x["path"]}" {"selected" if x==e else ""}>{esc(x["title"])}{(" — "+esc(x["group"])) if b["id"]=="sheriff" else ""}</option>' for x in b['episodes'])
+            body=f'''<main id="main"><div class="reader-toolbar"><a href="{prefix+b['path']}">{esc(b['title'])}</a><div><button data-open="toc-dialog">目次</button><button id="bookmark-toggle" aria-pressed="false">しおりをはさむ</button><button data-open="search-dialog">検索</button></div></div><div class="reading-progress"><span id="reading-progress-bar"></span></div><header class="chapter-heading"><p class="muted">{esc(e['group'])}</p><h1>{esc(e['title'])}</h1><p class="muted">{e['characters']:,}字</p><label class="chapter-picker">各話へ移動 <select id="chapter-select">{select}</select></label></header>{nav_episodes(b,i,prefix)}<div id="reader-viewport" tabindex="0" aria-label="小説本文。縦書きでは横方向にスクロールできます"><article id="reader-content">{content}</article></div><div class="reader-bottom"><div class="page-controls"><button id="page-back">前のページ</button><span id="page-position" aria-live="polite"></span><button id="page-next">次のページ</button></div><div class="reading-actions"><button id="to-start">先頭に戻る</button><button id="mark-read" aria-pressed="false">既読にする</button><button id="share-episode">この話を共有</button></div></div>{nav_episodes(b,i,prefix)}<section class="comments"><button id="load-comments">コメントを読む・書く</button><div id="comments-thread"></div></section></main>'''
+            write(e['path'],shell(e['title']+' | '+b['title'],body,e['path'],b,e));paths.append(e['path'])
+    paths += [str(p.relative_to(ROOT)) for folder in ['地理','言語','観光','その他'] for p in sorted((ROOT/folder).glob('*.html'))]
+    write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{BASE+quote(p)}</loc></url>' for p in paths)+'</urlset>')
+    write('content/manifest.json',json.dumps([dict(id=b['id'],file=b['source'],sha256=b['sha256'],episodes=len(b['episodes'])) for b in books],ensure_ascii=False,indent=2)+'\n')
+    print(f'Built {len(books)} works, {sum(len(b["episodes"]) for b in books)} episodes. All original text sources retained.')
+
+if __name__=='__main__': build()
