@@ -1,0 +1,27 @@
+{
+  "updated": "2026-11-29",
+  "current_catalog": "https://soshuko.github.io/RePubReader/text/index.txt",
+  "reading_order": "https://soshuko.github.io/RePubReader/reading-order.html",
+  "retired": [
+    {
+      "name": "登場人物辞典",
+      "url": "https://soshuko.github.io/RePubReader/characters.html",
+      "status": 404
+    },
+    {
+      "name": "用語辞典",
+      "url": "https://soshuko.github.io/RePubReader/glossary.html",
+      "status": 404
+    },
+    {
+      "name": "相関図",
+      "url": "https://soshuko.github.io/RePubReader/correlation.html",
+      "status": 404
+    },
+    {
+      "name": "オーディオコメンタリ",
+      "url": "https://soshuko.github.io/RePubReader/audiocommentary.html",
+      "status": 404
+    }
+  ]
+}

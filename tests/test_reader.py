@@ -47,6 +47,8 @@ class ReaderContent(unittest.TestCase):
             for episode in book['episodes']:
                 parser=Article();parser.feed((ROOT/episode['path']).read_text());actual.extend(parser.body)
                 split_text=(ROOT/episode['path']).with_suffix('.txt').read_text()
+                if '--- 本文 ---\n\n' in split_text:
+                    split_text=split_text.split('--- 本文 ---\n\n',1)[1]
                 self.assertTrue(split_text.startswith(episode['title']+'\n\n'))
                 self.assertEqual(re.sub(r'\s','',split_text.split('\n',1)[1]),re.sub(r'\s','',''.join(parser.body)))
             normalize=lambda s:re.sub(r'\s','',s)
@@ -69,7 +71,7 @@ class ReaderContent(unittest.TestCase):
         self.assertNotIn('タイトル.png',home)
 
     def test_hidden_editions_are_not_advertised(self):
-        for name in ['index.html','reader.html','reading-order.html','assets/reader/catalog.js','sitemap.xml']:
+        for name in ['index.html','reader.html','reading-order.html','assets/reader/catalog.js','sitemap.xml','llms.txt','text/index.html','text/index.txt','site-status.json']:
             text=(ROOT/name).read_text()
             self.assertNotIn('偽書',text,name)
             self.assertNotIn('EPisodeEucomis',text,name)
@@ -96,5 +98,36 @@ class ReaderContent(unittest.TestCase):
         self.assertIn('data-episode-next rel="next" href="../../novels/karabatan/ep3.html"',(ROOT/'novels/karabatan/ep0.html').read_text())
         self.assertIn('novels/haropinon-2/ep13.html',(ROOT/'novels/haropinon/ep12.html').read_text())
         self.assertIn('novels/sknyune-2/ep12.html',(ROOT/'novels/sknyune/ep11.html').read_text())
+
+    def test_text_discovery_without_javascript(self):
+        import xml.etree.ElementTree as ET
+        paths=['text/index.html','site-status.html','404.html']
+        for name in paths:
+            source=(ROOT/name).read_text()
+            self.assertNotIn('<script',source)
+            parser=Article();parser.feed(source)
+            for link in parser.links:
+                base='https://soshuko.github.io/RePubReader/'
+                if link.startswith(base):target=ROOT/unquote(urlsplit(link[len(base):]).path)
+                elif link.startswith(('http:','https:','#')):continue
+                else:target=(ROOT/name).parent/unquote(urlsplit(link).path)
+                self.assertTrue(target.exists(),f'{name}: {link}')
+        for name in ['llms.txt','text/index.txt',*['text/'+p.name for p in (ROOT/'text').glob('*.txt')]]:
+            for link in re.findall(r'https://soshuko.github.io/RePubReader/[^\s)]+',(ROOT/name).read_text()):
+                target=ROOT/unquote(urlsplit(link).path.removeprefix('/RePubReader/'))
+                self.assertTrue(target.exists(),f'{name}: {link}')
+        text_index=(ROOT/'text/index.html').read_text()
+        self.assertIn('novels/karabatan/ep1.txt',text_index)
+        self.assertNotIn('novels/sheriff/episode-01.txt',text_index)
+        self.assertNotIn('novels/haropinon/ep0.txt',text_index)
+        self.assertIn('type="text/plain"',(ROOT/'novels/karabatan/ep1.html').read_text())
+        self.assertIn('本文をtxtで開く',(ROOT/'novels/karabatan/ep1.html').read_text())
+        for name in ['novels/sheriff/episode-01.txt','novels/ura-haropinon/ep1.txt','novels/haropinon/ep0.txt']:
+            self.assertIn('--- 本文 ---',(ROOT/name).read_text())
+        self.assertIn('noindex,follow',(ROOT/'404.html').read_text())
+        sitemap=ET.fromstring((ROOT/'sitemap.xml').read_text())
+        ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'}
+        urls={e.find('s:loc',ns).text:e for e in sitemap}
+        self.assertIsNotNone(urls['https://soshuko.github.io/RePubReader/text/index.html'].find('s:lastmod',ns))
 
 if __name__=='__main__':unittest.main()

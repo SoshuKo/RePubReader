@@ -1,0 +1,30 @@
+# RePubS
+
+> Soshu_Kの亜空世界の小説。現在の通常掲載は新版11作品・86話です。
+
+更新日: 2026-11-29
+本文と目次は静的HTML・UTF-8のtxtで配信しています。JavaScript、ログイン、Cookieは本文取得に不要です。
+しおり・表示設定・既読に応じたナビゲーションはブラウザ内の機能です。
+作品一覧には本文の引用や物語上のネタバレを含めていません。
+
+## 現在のページ
+
+- [テキスト目次](https://soshuko.github.io/RePubReader/text/index.txt): 最新の作品と各話への直接リンク。
+- [HTMLのテキスト目次](https://soshuko.github.io/RePubReader/text/index.html): JavaScript不要のリンク一覧。
+- [作品一覧](https://soshuko.github.io/RePubReader/reader.html)
+- [推奨読書順](https://soshuko.github.io/RePubReader/reading-order.html): 本編のみ／外伝を含む。順番は強制しません。
+- [サイトの更新情報](https://soshuko.github.io/RePubReader/site-status.html)
+- [掲載状況JSON](https://soshuko.github.io/RePubReader/site-status.json)
+- [サイトマップ](https://soshuko.github.io/RePubReader/sitemap.xml)
+
+## 旧情報について
+
+旧版の小説・登場人物辞典・用語辞典・相関図・オーディオコメンタリ・Taswar・りぷにす・Axarは廃止済みです。
+旧URLは404を返します。以前の検索結果やキャッシュは現在の掲載内容とは異なることがあります。
+付録は掲載対象ではありません。
+
+## 閲覧前の案内
+
+カラバァタン共和国物語はEP1から。推奨順はEP1 → EP2 → EP0 → EP3 → EP4 → EP4.5 → EP5 → EP6 → EP7です。
+ハーロピノン共和国物語のEP0は前作読了者向けで、未読の方はEP1からです。
+三次元保安官・裏：ハーロピノン共和国物語には重大なネタバレがあります。本文を読む前に作品ページの案内を確認してください。

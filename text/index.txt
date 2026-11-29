@@ -1,0 +1,126 @@
+# RePubS 小説・テキスト目次
+更新日: 2026-11-29
+現在の掲載状況: https://soshuko.github.io/RePubReader/site-status.html
+旧版の小説・登場人物辞典・用語辞典・相関図・オーディオコメンタリは廃止済みです。
+以下は現在公開中の新版です。各話の本文はJavaScriptを実行せず取得できます。
+読書位置・しおり・既読による案内はブラウザ内の機能です。本文取得には不要です。
+
+## 本編のみの推奨読書順
+カラバァタン共和国物語 → ハーロピノン共和国物語 → ハーロピノン共和国物語Ⅱ → スクニューネ共和国物語 → スクニューネ共和国物語Ⅱ
+
+## 外伝を含む推奨読書順
+カラバァタン共和国物語 → ハーロピノン共和国物語 → ハーロピノン共和国物語Ⅱ → スクニューネ共和国物語 → 悪役の幕間 → スクニューネ共和国物語Ⅱ → メイド・オブ・サン → コンシーラー：超常部門対策課 → 三次元保安官 → 裏：ハーロピノン共和国物語 → 燃費不良オートマタ
+
+## カラバァタン共和国物語
+初めて読む方には、EP1 → EP2 → EP0 → EP3 → EP4 → EP4.5 → EP5 → EP6 → EP7 の順をおすすめします。目次から好きな話を選ぶこともできます。
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/karabatan.txt
+- EP1 本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep1.txt
+- EP2 本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep2.txt
+- EP0 本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep0.txt
+- EP3 本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep3.txt
+- EP4 本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep4.txt
+- EP4.5 本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep4.5.txt
+- EP5 本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep5.txt
+- EP6 本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep6.txt
+- EP7 本文txt: https://soshuko.github.io/RePubReader/novels/karabatan/ep7.txt
+
+## ハーロピノン共和国物語
+EP0はカラバァタン共和国物語の読了者向けプロローグです。未読の方はEP1からお読みください。
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/haropinon.txt
+- EP0（前作読了者向け・案内を開く）: https://soshuko.github.io/RePubReader/novels/haropinon/ep0.html
+- EP1 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon/ep1.txt
+- EP2 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon/ep2.txt
+- EP3 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon/ep3.txt
+- EP4 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon/ep4.txt
+- EP5 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon/ep5.txt
+- EP6 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon/ep6.txt
+- EP7 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon/ep7.txt
+- EP8 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon/ep8.txt
+- EP9 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon/ep9.txt
+- EP10 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon/ep10.txt
+- EP11 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon/ep11.txt
+- EP12 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon/ep12.txt
+
+## ハーロピノン共和国物語Ⅱ
+ハーロピノン共和国物語の続編です。EP13から始まります。
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/haropinon-2.txt
+- EP13 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon-2/ep13.txt
+- EP14 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon-2/ep14.txt
+- EP15 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon-2/ep15.txt
+- EP16 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon-2/ep16.txt
+- EP17 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon-2/ep17.txt
+- EP18 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon-2/ep18.txt
+
+## スクニューネ共和国物語
+
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/sknyune.txt
+- EP1 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep1.txt
+- EP2 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep2.txt
+- EP3 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep3.txt
+- EP4 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep4.txt
+- EP5 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep5.txt
+- EP6 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep6.txt
+- EP7 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep7.txt
+- EP8 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep8.txt
+- EP9 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep9.txt
+- EP10 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep10.txt
+- EP11 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep11.txt
+
+## 悪役の幕間
+スクニューネ共和国物語の後、スクニューネ共和国物語Ⅱの前をおすすめします。
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/villains.txt
+- EP1 本文txt: https://soshuko.github.io/RePubReader/novels/villains/ep1.txt
+- EP2 本文txt: https://soshuko.github.io/RePubReader/novels/villains/ep2.txt
+- EP3 本文txt: https://soshuko.github.io/RePubReader/novels/villains/ep3.txt
+- EP4 本文txt: https://soshuko.github.io/RePubReader/novels/villains/ep4.txt
+- EP5 本文txt: https://soshuko.github.io/RePubReader/novels/villains/ep5.txt
+
+## スクニューネ共和国物語Ⅱ
+スクニューネ共和国物語の続編です。EP12から始まります。
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/sknyune-2.txt
+- EP12 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-2/ep12.txt
+- EP13 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-2/ep13.txt
+- EP14 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-2/ep14.txt
+- EP15 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-2/ep15.txt
+- EP16 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-2/ep16.txt
+- EP17 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-2/ep17.txt
+
+## メイド・オブ・サン
+
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/maid-of-sun.txt
+- EP1 本文txt: https://soshuko.github.io/RePubReader/novels/maid-of-sun/ep1.txt
+- EP2 本文txt: https://soshuko.github.io/RePubReader/novels/maid-of-sun/ep2.txt
+- EP3 本文txt: https://soshuko.github.io/RePubReader/novels/maid-of-sun/ep3.txt
+- EP4 本文txt: https://soshuko.github.io/RePubReader/novels/maid-of-sun/ep4.txt
+- EP5 本文txt: https://soshuko.github.io/RePubReader/novels/maid-of-sun/ep5.txt
+- EP6 本文txt: https://soshuko.github.io/RePubReader/novels/maid-of-sun/ep6.txt
+
+## コンシーラー：超常部門対策課
+
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/concealer.txt
+- Anomaly01: 腐らない遺体 本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-01.txt
+- Anomaly02: 変幻自在の屋敷 本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-02.txt
+- Anomaly03: 未来を書く黒板 本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-03.txt
+- Anomaly04: 翡翠宮の亡霊 本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-04.txt
+- Anomaly05: 緋空の心臓（前編） 本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-05.txt
+- Anomaly06: 緋空の心臓（後編） 本文txt: https://soshuko.github.io/RePubReader/novels/concealer/episode-06.txt
+
+## 三次元保安官
+共和国物語シリーズの読了後を強くおすすめします。三次元保安官 → Dreams for the Future → Awakening の順に並んでいます。
+ネタバレ注意：本作品には、亜空世界全体に関わる重大な情報が含まれます。共和国物語シリーズを読了してからお読みいただくことを強く推奨します。
+閲覧前の案内: https://soshuko.github.io/RePubReader/novels/sheriff/index.html
+
+## 裏：ハーロピノン共和国物語
+三次元保安官の読了後をおすすめします。
+ネタバレ注意：本作品には、亜空世界全体に関わる重大な情報が含まれます。共和国物語シリーズを読了してからお読みいただくことを強く推奨します。 三次元保安官の読了後をおすすめします。
+閲覧前の案内: https://soshuko.github.io/RePubReader/novels/ura-haropinon/index.html
+
+## 燃費不良オートマタ
+
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/automata.txt
+- 第一話　胎港の魚粉麺 本文txt: https://soshuko.github.io/RePubReader/novels/automata/episode-01.txt
+- 第二話　アワは各自で 本文txt: https://soshuko.github.io/RePubReader/novels/automata/episode-02.txt
+- 第三話　カリアの永久機関 本文txt: https://soshuko.github.io/RePubReader/novels/automata/episode-03.txt
+- 第四話　パンは何度でも 本文txt: https://soshuko.github.io/RePubReader/novels/automata/episode-04.txt
+- 第五話　十二個単位の国 本文txt: https://soshuko.github.io/RePubReader/novels/automata/episode-05.txt
+- 第六話　製造元の食卓 本文txt: https://soshuko.github.io/RePubReader/novels/automata/episode-06.txt
