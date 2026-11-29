@@ -28,6 +28,20 @@ BOOKS = [
  (HIDDEN[0],'偽書01：EPisodeEucomis','偽書01.txt',None),
  (HIDDEN[1],'偽書02：EPisodeSnowdrop','偽書02.txt',None),
 ]
+SYNOPSES = {
+ "karabatan": "1899年、デルタイの属領カラバァタン。シャウン家に生まれた左利きの男児パラジェイは、預言の「天命の子」と恐れられ、共和主義の騎士団で育てられる。一本のナイフが親から子、子から孫へ渡っていく、カラベイのおよそ百年の年代記。",
+ "ura-haropinon": "1989年、旧首都リポーツ。ロントから来た新入生サヤ・ハルゼラは、飛び級組だけが集まるロピノン語の教室で四人の同級生と机を並べる。最初の課題は自己紹介。ところが五人とも、人に言えないことを抱えていた。",
+ "haropinon": "1994年、警察と学生自治組織とマフィアが睨み合う学研都市ヘリエン。君主国から留学してきたアリーとレトは、「西アルトス研究会」の仲間と、何を頼んでも炒飯が出てくる店で騒がしい学生生活を送る。ただ、祖国からの呼び出しはいつか必ず来る。",
+ "haropinon-2": "1995年秋、後輩を迎えた西アルトス研究会。ミナツはカラベイへインターンに出かけ、研究会の荷物からは灰色のケースが一つ消える。隣国の内戦が長引くなか、多国籍の学生が囲む円卓にもその影が届き始める。",
+ "maid-of-sun": "1996年、カラベイ。地方へ飛ばされた商務事務次官ナレン・サレイは、ベール姿の店員が給仕する「セリュール喫茶」の街で、難民の見習いイオと出会う。口癖は「おばあちゃんは言っていた」。よろず屋を始めた彼のもとに、街の厄介ごとが集まってくる。",
+ "concealer": "1999年、内戦下のデルタイ。カルト教団で「天使」と祀られていた少女エミエは、人のやましさを嗅ぎ分ける。彼女を引き取った秘密警察の超常部門と組んで、経費を気にしながら怪事件を解いていく。",
+ "sknyune": "1999年、首都スツューフテ。ガールズバンド・ダンスユニット「VUISAL」の新人キーボーディスト、ヴィオンは、駅で声をかけられる日を夢見ている。来るのは職質だけ。黒曜石のナイフを手にしたころから、彼女のまわりで物騒なことが起き始める。",
+ "sknyune-2": "2000年。少しは顔が知られてきたVUISALは、ワールドツアーで南の島国や王国の都を回る。ニプロは着いてすぐ食べ物を調べ、レイマーは海に入りたがる。そのころ、ある王家の冠が宝物庫から消える。",
+ "sheriff": "1999年末、新首都ルコーク。スピリチュアル被害に強い弁護士事務所の司法修習生ハルは、怪しいサプリ「アイズ」を調べるため自分で一粒飲んでみる。翌朝から、見た夢を忘れなくなった。同時収録の二編では、怪しい夜勤バイトに応募した大学生と、交番の「大豆警官」を描く。",
+ "villains": "シリーズの敵役たちの、本筋から外れた時間を集めた短編集。パンクバンドの密着ドキュメンタリー、刑務所でチワワと暮らす囚人、大雪で二人しか集まらなかったマフィアの幹部会議ほか。",
+ "automata": "VUISALのギタリスト、ニプロはステージの外でも「感情のないオートマタ」を演じ続ける二十二歳。燃費が悪い。要するに大食いである。ツアーの合間にひとりで、毎月ちがう国の料理をたくさん食べる。"
+}
+
 HEADING = re.compile(r'^(?:EP\d+(?:\.\d+)?|Anomaly\d+[:：].+|第[一二三四五六七八九十百\d]+話[\s　].+)$',re.M)
 esc = html.escape
 
@@ -82,7 +96,8 @@ def shell(title,content,path='index.html',book=None,episode=None):
     protected=book and (book['spoiler'] or book['hidden'] or episode and episode['id']=='haropinon/ep0')
     if protected:
         title=book['title']+(' | 本文' if episode else '')
-    desc='閲覧前に読書順をご確認ください。' if protected else (f'{book["title"]} {episode["title"]}' if episode else 'Soshu_Kの小説と創作。各作品の目次からお読みいただけます。')
+    synopsis=book.get('synopsis','') if book else ''
+    desc='閲覧前に読書順をご確認ください。' if protected else (synopsis or (f'{book["title"]} {episode["title"]}' if episode else 'Soshu_Kの小説と創作。各作品の目次からお読みいただけます。'))
     robots='<meta name="robots" content="noindex,nofollow,nosnippet,noimageindex">' if protected else ''
     private_catalog=f'<script defer src="{prefix}novels/{book["id"]}/catalog.js?v={version}"></script>' if book and book['hidden'] else ''
     text_path=str(Path(path).with_suffix('.txt')) if episode else f'text/{book["id"]}.txt' if book else 'text/index.txt'
@@ -167,6 +182,7 @@ def write(path,content):
 def build():
     GENERATED.clear()
     books=[parse_book(*b) for b in BOOKS]
+    for b in books: b['synopsis']=SYNOPSES.get(b['id'],'')
     public=[next(b for b in books if b['id']==slug) for slug in ALL]
     catalog=[{**{k:v for k,v in b.items() if k not in ('source','sha256','episodes')},'episodes':[{k:v for k,v in e.items() if k!='body'} for e in b['episodes']]} for b in books]
     public_catalog=[b for b in catalog if not b['hidden']]
@@ -174,7 +190,7 @@ def build():
     for hidden_id in HIDDEN:
         hidden_catalog=[b for b in catalog if b['hidden']]
         write(f'novels/{hidden_id}/catalog.js','window.READER_CATALOG.push(...'+json.dumps(hidden_catalog,ensure_ascii=False,separators=(',',':'))+');\n')
-    cards=''.join(f'''<article class="book"><a class="book-cover" href="{b['path']}">{logo_html(b)}</a><div class="book-info"><h3><a href="{b['path']}">{esc(b['title'])}</a></h3>{labels(b)}<p class="muted">全{len(b['episodes'])}話 <span class="divider">／</span> {b['characters']:,}字</p><div class="book-progress" data-progress="{b['id']}"></div><a class="continue-link" data-continue="{b['id']}" hidden>続きから読む</a></div></article>''' for b in public)
+    cards=''.join(f'''<article class="book"><a class="book-cover" href="{b['path']}">{logo_html(b)}</a><div class="book-info"><h3><a href="{b['path']}">{esc(b['title'])}</a></h3>{labels(b)}<p class="muted">全{len(b['episodes'])}話 <span class="divider">／</span> {b['characters']:,}字</p>{f'<p class="synopsis">{esc(b["synopsis"])}</p>' if b.get("synopsis") else ""}<div class="book-progress" data-progress="{b['id']}"></div><a class="continue-link" data-continue="{b['id']}" hidden>続きから読む</a></div></article>''' for b in public)
     guide=''.join(f'<a href="{url}"><img src="assets/images/{im}" alt="" width="48" height="48"><span>{label}</span></a>' for url,im,label in [('reader.html','小説アイコン.png','小説を読む'),('地理/realtimemap.html','地理アイコン.png','リアルタイム路線図を見る'),('言語/karabar-overview.html','言語アイコン.png','カラバル語を知る'),('観光/visit.html','観光アイコン.png','カラベイを知る')])
     related='''<details id="related"><summary>関連ページ</summary><div class="related-grid"><div><h3>地理</h3><a href="地理/geo.html">カラベイ地理アーカイブ</a><a href="地理/trainmap.html">カラベイ総合乗換案内</a><a href="地理/realtimemap.html">鉄道リアルタイムマップ</a></div><div><h3>言語</h3><a href="言語/karabar-overview.html">カラバル語概要・文法解説</a><a href="言語/fullgrammar.html">カラバル語 文法総覧</a><a href="言語/langdictionary.html">カラバル語オンライン辞書</a></div><div><h3>観光・その他</h3><a href="観光/visit.html">カラベイ観光局</a><a href="その他/visa-top.html">ファストビザ申請</a></div></div></details>'''
     home=f'''<main id="main" class="home"><section class="opening"><div class="hero"><img id="century" src="assets/images/Century.GIF" alt="Century" width="1376" height="768" fetchpriority="high"><button id="animation-toggle" class="animation-toggle" aria-pressed="false">GIFを止める</button></div><section id="first-guide" class="first-guide"><h1>はじめての方へ</h1><p>このサイトは協同創作機構『亜空世界』の参加者「Soshu_K」の創作まとめページです。</p><div class="guide-links">{guide}</div></section></section><section class="reading-entry"><h2>どこから読みますか</h2><p>気になる作品から自由にどうぞ。読む順番に迷ったら、<a href="reading-order.html">推奨読書順</a>をご覧ください。</p></section>{genre_entries(public)}<section id="novels"><div class="section-title"><h2>小説</h2><span class="muted">{len(public)}作品</span></div><div class="books">{cards}</div></section>{related}</main>'''
@@ -190,7 +206,7 @@ def build():
         if b['id']=='haropinon':note+='<p class="prologue-note">カラバァタン共和国物語を読了済みの方は、<a href="ep0.html">EP0から読む</a>こともできます。</p>'
         if b['hidden']:note='<p class="work-note">偽書01 → 偽書02 の順をおすすめします。</p>'
         picker='' if b['hidden'] else route_picker()
-        body=f'''<main id="main" class="work-page"><a class="back-link" href="../../index.html#novels">作品一覧</a><div class="work-heading"><div class="work-logo">{logo_html(b,prefix,True)}</div><h1>{esc(b['title'])}</h1>{labels(b)}<p class="muted">全{len(b['episodes'])}話 ／ {b['characters']:,}字</p>{note}<div class="work-actions"><a class="primary-link" data-start="{b['id']}" href="{prefix+start['path']}">最初から読む</a><a class="continue-link" data-continue="{b['id']}" hidden>続きから読む</a></div><button class="work-complete" data-complete-work="{b['id']}" aria-pressed="false">作品を読了にする</button></div>{picker}<h2 class="toc-heading">目次</h2>{'' if b['hidden'] else '<p><a href="../../text/'+b['id']+'.txt">目次をtxtで開く</a></p>'}{toc(b,prefix)}{work_navigation(b,books)}</main>'''
+        body=f'''<main id="main" class="work-page"><a class="back-link" href="../../index.html#novels">作品一覧</a><div class="work-heading"><div class="work-logo">{logo_html(b,prefix,True)}</div><h1>{esc(b['title'])}</h1>{labels(b)}<p class="muted">全{len(b['episodes'])}話 ／ {b['characters']:,}字</p>{f'<p class="work-synopsis">{esc(b["synopsis"])}</p>' if b.get('synopsis') else ''}{note}<div class="work-actions"><a class="primary-link" data-start="{b['id']}" href="{prefix+start['path']}">最初から読む</a><a class="continue-link" data-continue="{b['id']}" hidden>続きから読む</a></div><button class="work-complete" data-complete-work="{b['id']}" aria-pressed="false">作品を読了にする</button></div>{picker}<h2 class="toc-heading">目次</h2>{'' if b['hidden'] else '<p><a href="../../text/'+b['id']+'.txt">目次をtxtで開く</a></p>'}{toc(b,prefix)}{work_navigation(b,books)}</main>'''
         write(b['path'],shell(b['title'],protect(body,b),b['path'],b))
         if not b['hidden'] and not b['spoiler']:paths.append(b['path'])
         for i,e in enumerate(b['episodes']):
