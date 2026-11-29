@@ -93,7 +93,7 @@ def build_text_access(books, write, base):
 - [サイトの更新情報]({base}site-status.html)
 - [掲載状況JSON]({base}site-status.json)
 - [サイトマップ]({base}sitemap.xml)
-- [全文検索]({base}search.html): 公開中の本文を横断検索できます（ネタバレのある作品は対象外）。
+- [全文検索]({base}search.html): 公開中の本文を横断検索できます（ネタバレのある作品は任意で含められます）。
 - [更新情報フィード]({base}feed.xml): Atom形式の作品一覧フィード。
 
 ## 旧情報について
