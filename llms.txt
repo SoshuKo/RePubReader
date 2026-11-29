@@ -9,11 +9,11 @@
 
 ## 現在のページ
 
-- [テキスト目次](https://soshuko.github.io/RePubReader/text/index.txt?v=df475af703730cbf): 最新の作品と各話への直接リンク。
-- [HTMLのテキスト目次](https://soshuko.github.io/RePubReader/text/index.html?v=df475af703730cbf): JavaScript不要のリンク一覧。
-- [作品一覧](https://soshuko.github.io/RePubReader/reader.html?v=df475af703730cbf)
-- [推奨読書順](https://soshuko.github.io/RePubReader/reading-order.html?v=df475af703730cbf): 本編のみ／外伝を含む。順番は強制しません。
-- [サイトの更新情報](https://soshuko.github.io/RePubReader/site-status.html?v=df475af703730cbf)
+- [テキスト目次](https://soshuko.github.io/RePubReader/text/index.txt): 最新の作品と各話への直接リンク。
+- [HTMLのテキスト目次](https://soshuko.github.io/RePubReader/text/index.html): JavaScript不要のリンク一覧。
+- [作品一覧](https://soshuko.github.io/RePubReader/reader.html)
+- [推奨読書順](https://soshuko.github.io/RePubReader/reading-order.html): 本編のみ／外伝を含む。順番は強制しません。
+- [サイトの更新情報](https://soshuko.github.io/RePubReader/site-status.html)
 - [掲載状況JSON](https://soshuko.github.io/RePubReader/site-status.json)
 - [サイトマップ](https://soshuko.github.io/RePubReader/sitemap.xml)
 

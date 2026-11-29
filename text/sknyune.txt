@@ -1,50 +1,50 @@
 # スクニューネ共和国物語
 更新日: 2026-11-29
-作品ページ: https://soshuko.github.io/RePubReader/novels/sknyune/index.html?v=df475af703730cbf
+作品ページ: https://soshuko.github.io/RePubReader/novels/sknyune/index.html
 
-最初から読む: https://soshuko.github.io/RePubReader/novels/sknyune/ep1.html?v=df475af703730cbf
+最初から読む: https://soshuko.github.io/RePubReader/novels/sknyune/ep1.html
 各話の順序は推奨読書順です。既読の判断・ルートの選択は通常のリーダーで行えます。
 
 ## スクニューネ共和国物語 / EP1
-リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep1.html?v=df475af703730cbf
-本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep1.txt?v=df475af703730cbf
+リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep1.html
+本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep1.txt
 
 ## スクニューネ共和国物語 / EP2
-リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep2.html?v=df475af703730cbf
-本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep2.txt?v=df475af703730cbf
+リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep2.html
+本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep2.txt
 
 ## スクニューネ共和国物語 / EP3
-リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep3.html?v=df475af703730cbf
-本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep3.txt?v=df475af703730cbf
+リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep3.html
+本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep3.txt
 
 ## スクニューネ共和国物語 / EP4
-リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep4.html?v=df475af703730cbf
-本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep4.txt?v=df475af703730cbf
+リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep4.html
+本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep4.txt
 
 ## スクニューネ共和国物語 / EP5
-リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep5.html?v=df475af703730cbf
-本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep5.txt?v=df475af703730cbf
+リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep5.html
+本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep5.txt
 
 ## スクニューネ共和国物語 / EP6
-リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep6.html?v=df475af703730cbf
-本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep6.txt?v=df475af703730cbf
+リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep6.html
+本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep6.txt
 
 ## スクニューネ共和国物語 / EP7
-リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep7.html?v=df475af703730cbf
-本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep7.txt?v=df475af703730cbf
+リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep7.html
+本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep7.txt
 
 ## スクニューネ共和国物語 / EP8
-リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep8.html?v=df475af703730cbf
-本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep8.txt?v=df475af703730cbf
+リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep8.html
+本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep8.txt
 
 ## スクニューネ共和国物語 / EP9
-リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep9.html?v=df475af703730cbf
-本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep9.txt?v=df475af703730cbf
+リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep9.html
+本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep9.txt
 
 ## スクニューネ共和国物語 / EP10
-リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep10.html?v=df475af703730cbf
-本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep10.txt?v=df475af703730cbf
+リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep10.html
+本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep10.txt
 
 ## スクニューネ共和国物語 / EP11
-リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep11.html?v=df475af703730cbf
-本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep11.txt?v=df475af703730cbf
+リーダー: https://soshuko.github.io/RePubReader/novels/sknyune/ep11.html
+本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep11.txt

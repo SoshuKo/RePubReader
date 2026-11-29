@@ -94,13 +94,13 @@ class ReaderContent(unittest.TestCase):
                 self.assertIn('推奨読書順を確認する',source)
                 self.assertIn('作品一覧に戻る',source)
         k=(ROOT/'novels/karabatan/index.html').read_text()
-        self.assertIn('data-start="karabatan" href="../../novels/karabatan/ep1.html?v=',k)
-        self.assertIn('data-episode-next rel="next" href="../../novels/karabatan/ep0.html?v=',(ROOT/'novels/karabatan/ep2.html').read_text())
-        self.assertIn('data-episode-next rel="next" href="../../novels/karabatan/ep3.html?v=',(ROOT/'novels/karabatan/ep0.html').read_text())
+        self.assertIn('data-start="karabatan" href="../../novels/karabatan/ep1.html"',k)
+        self.assertIn('data-episode-next rel="next" href="../../novels/karabatan/ep0.html"',(ROOT/'novels/karabatan/ep2.html').read_text())
+        self.assertIn('data-episode-next rel="next" href="../../novels/karabatan/ep3.html"',(ROOT/'novels/karabatan/ep0.html').read_text())
         self.assertIn('novels/haropinon-2/ep13.html',(ROOT/'novels/haropinon/ep12.html').read_text())
         self.assertIn('novels/sknyune-2/ep12.html',(ROOT/'novels/sknyune/ep11.html').read_text())
 
-    def test_native_toc_and_versioned_navigation(self):
+    def test_native_toc_and_stable_navigation(self):
         revision=json.loads((ROOT/'site-status.json').read_text())['revision']
         self.assertRegex(revision,r'^[0-9a-f]{16}$')
         for p in ROOT.glob('novels/**/*.html'):
@@ -118,14 +118,14 @@ class ReaderContent(unittest.TestCase):
                       if '/'+p.parent.name+'/' in link and not urlsplit(link).path.endswith('index.html')]
             self.assertEqual([urlsplit(link).path for link in parser.links],list(dict.fromkeys(expected)))
             for link in parser.links:
-                self.assertEqual(parse_qs(urlsplit(link).query).get('v'),[revision])
+                self.assertNotIn('v',parse_qs(urlsplit(link).query))
             if 'id="spoiler-gate"' in source:
                 self.assertLess(source.index('id="spoiler-gate"'),source.index('id="episode-toc"'))
             self.assertIn('data-open="toc-dialog" href="#episode-toc"',source)
             for button in re.findall(r'<button\b[^>]*>',source):
                 self.assertRegex(button,r'\bhidden\b')
         for name in ['index.html','reader.html','text/index.html','llms.txt','text/index.txt']:
-            self.assertIn('v='+revision,(ROOT/name).read_text())
+            self.assertNotIn('v='+revision,(ROOT/name).read_text())
 
     def test_text_discovery_without_javascript(self):
         import xml.etree.ElementTree as ET
