@@ -16,7 +16,7 @@
 - [サイトの更新情報](https://soshuko.github.io/RePubReader/site-status.html)
 - [掲載状況JSON](https://soshuko.github.io/RePubReader/site-status.json)
 - [サイトマップ](https://soshuko.github.io/RePubReader/sitemap.xml)
-- [全文検索](https://soshuko.github.io/RePubReader/search.html): 公開中の本文を横断検索できます（ネタバレのある作品は対象外）。
+- [全文検索](https://soshuko.github.io/RePubReader/search.html): 公開中の本文を横断検索できます（ネタバレのある作品は任意で含められます）。
 - [更新情報フィード](https://soshuko.github.io/RePubReader/feed.xml): Atom形式の作品一覧フィード。
 
 ## 旧情報について
