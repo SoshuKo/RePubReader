@@ -296,6 +296,32 @@
         window.addEventListener('pagehide',()=>speechSynthesis.cancel());
       }else{ttsButton.disabled=true;ttsButton.textContent='読み上げ非対応';}
     }
+    const clapButton=$('#clap-button'), clapCount=$('#clap-count');
+    if(clapButton&&clapCount){
+      const clapKey='repub-reader-claps-v1';
+      const clapApi='https://abacus.jasoncameron.dev';
+      const counterKey='repubs-claps-v1/'+episode.id.split('/').join('-');
+      const today=new Date().toISOString().slice(0,10);
+      let myClaps=(()=>{try{const all=JSON.parse(localStorage.getItem(clapKey)||'{}');return all[episode.id]?.date===today?all[episode.id].count||0:0;}catch{return 0;}})();
+      const renderClaps=total=>{clapCount.textContent=(typeof total==='number'?total+'回拍手されています':'拍手は下のボタンから')+(myClaps?' · 今日あなたの拍手 '+myClaps+'回':'');clapButton.disabled=myClaps>=10;clapButton.textContent=myClaps>=10?'今日の拍手は上限です':'拍手する';};
+      renderClaps();
+      fetch(clapApi+'/get/'+counterKey).then(r=>r.ok?r.json():Promise.reject()).then(j=>renderClaps(j.value||0)).catch(()=>{});
+      clapButton.addEventListener('click',()=>{
+        if(myClaps>=10)return;
+        clapButton.disabled=true;
+        fetch(clapApi+'/hit/'+counterKey).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+          myClaps++;
+          try{const all=JSON.parse(localStorage.getItem(clapKey)||'{}');all[episode.id]={date:today,count:myClaps};localStorage.setItem(clapKey,JSON.stringify(all));}catch{}
+          renderClaps(j.value);announce('拍手しました。ありがとうございます。');
+        }).catch(()=>{clapButton.disabled=false;announce('拍手を記録できませんでした。時間をおいてお試しください。');});
+      });
+    }
+    $('#load-anon-comments')?.addEventListener('click',e=>{
+      const shortname=e.target.dataset.disqusShortname;if(!shortname)return;
+      e.target.hidden=true;
+      window.disqus_config=function(){this.page.url=new URL(episode.path,'https://soshuko.github.io/RePubReader/').href;this.page.identifier='reader-v2/'+episode.id;this.page.title=book.title+' '+episode.title;};
+      const sc=document.createElement('script');sc.src='https://'+shortname+'.disqus.com/embed.js';sc.setAttribute('data-timestamp',String(Date.now()));sc.onerror=()=>{e.target.hidden=false;announce('コメント欄を読み込めませんでした。');};document.body.append(sc);
+    });
     $('#load-comments').addEventListener('click',e=>{
       e.target.hidden=true;const s=document.createElement('script');s.src='https://giscus.app/client.js';s.async=true;s.crossOrigin='anonymous';
       const attrs={repo:'SoshuKo/RePubReader','repo-id':'R_kgDORr7bUw',category:'Announcements','category-id':'DIC_kwDORr7bU84C5BUP',mapping:'specific',term:'reader-v2/'+episode.id,strict:'1','reactions-enabled':'1','input-position':'bottom',theme:settings.theme==='dark'?'dark':'light',lang:'ja'};
