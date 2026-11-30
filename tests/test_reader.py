@@ -62,7 +62,7 @@ class ReaderContent(unittest.TestCase):
             for link in parser.links:
                 if link.startswith(('https:','http:','#','data:')):continue
                 self.assertTrue((p.parent/unquote(urlsplit(link).path)).exists(),f'{p}: {link}')
-        for removed in ['glossary.html','correlation.html','audiocommentary.html','Taswar','ゲーム','ゲーム2','data','再構成.txt','パラジェイ編_再構成.txt']:
+        for removed in ['characters.html','glossary.html','correlation.html','audiocommentary.html','Taswar','ゲーム','ゲーム2','data','再構成.txt','パラジェイ編_再構成.txt']:
             self.assertFalse((ROOT/removed).exists())
         self.assertTrue((ROOT/'novels/karabatan/ep4.5.html').exists())
         home=(ROOT/'index.html').read_text()
