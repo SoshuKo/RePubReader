@@ -103,7 +103,7 @@ def shell(title,content,path='index.html',book=None,episode=None):
     text_path=str(Path(path).with_suffix('.txt')) if episode else f'text/{book["id"]}.txt' if book else 'text/index.txt'
     alternate='' if book and book['hidden'] else f'<link rel="alternate" type="text/plain" title="本文・目次のテキスト版" href="{prefix+text_path}"><link rel="help" href="{prefix}llms.txt">'
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | RePubS</title><meta name="description" content="{esc(desc)}"><meta name="theme-color" content="#f7f7f5"><meta name="google-site-verification" content="02NYtmYvbsFZ1hgdCzjDVNtUwTkSz77iIYg7C1UBffs"><link rel="canonical" href="{BASE+path}"><meta property="og:title" content="{esc(title)} | RePubS"><meta property="og:type" content="{'article' if episode else 'website'}"><meta property="og:url" content="{BASE+path}"><meta property="og:description" content="{esc(desc)}"><meta property="og:image" content="{BASE+(book['logo'] if book and book['logo'] else 'assets/images/アイコン.png')}">{robots}{alternate}<link rel="alternate" type="application/atom+xml" title="RePubS 更新情報" href="{prefix}feed.xml"><link rel="icon" href="{prefix}assets/images/アイコン.png"><link rel="stylesheet" href="{prefix}assets/reader/reader.css?v={version}"><script>window.READER_PAGE={config};try{{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('repub-reader-settings-v2')||'{{}}').theme||'light'}}catch{{}}</script><script defer src="{prefix}assets/reader/catalog.js?v={version}"></script>{private_catalog}<script defer src="{prefix}assets/reader/routing.js?v={version}"></script><script defer src="{prefix}assets/reader/reader.js?v={version}"></script></head>
-<body class="{'reading' if episode else 'catalog-page'}"><a class="skip-link" href="#main">本文へ移動</a><header class="site-header"><a class="wordmark" href="{prefix}index.html">RePubS</a><nav aria-label="サイト"><a href="{prefix}index.html#novels">小説</a><a href="{prefix}reading-order.html">読書順</a><a href="{prefix}search.html">全文検索</a><a class="guide-nav" href="{prefix}index.html#first-guide">はじめての方へ</a><button data-open="bookmarks-dialog">しおり</button><button data-open="settings-dialog">表示設定</button></nav></header>
+<body class="{'reading' if episode else 'catalog-page'}"><a class="skip-link" href="#main">本文へ移動</a><header class="site-header"><a class="wordmark" href="{prefix}index.html">RePubS</a><nav aria-label="サイト"><a href="{prefix}index.html#novels">小説</a><a href="{prefix}reading-order.html">読書順</a><a href="{prefix}search.html">全文検索</a><a href="{prefix}characters.html">登場人物</a><a class="guide-nav" href="{prefix}index.html#first-guide">はじめての方へ</a><button data-open="bookmarks-dialog">しおり</button><button data-open="settings-dialog">表示設定</button></nav></header>
 {content}
 <footer class="site-footer"><a href="{prefix}index.html">RePubS</a><a href="https://twitter.com/PubRe26174">@PubRe26174</a><a href="{prefix}text/index.html">テキスト目次</a><a href="{prefix}site-status.html">サイトの更新情報</a><a data-refresh href="{Path(path).name}">ページを再読み込み</a><p><a class="colophon-mark" href="{prefix}novels/{HIDDEN[0]}/index.html" rel="nofollow" aria-label="©">©</a> 2026 RePubS. 本文：<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ／ 画像・その他の素材：All rights reserved.</p></footer>{dialogs()}</body></html>'''
 
@@ -180,6 +180,34 @@ def write(path,content):
     target=ROOT/path;target.parent.mkdir(parents=True,exist_ok=True);target.write_text(content,encoding='utf-8')
 
 
+
+CHAR_SCRIPT = """<script>
+(function(){
+  var list=document.getElementById('char-list');if(!list)return;
+  var cards=Array.prototype.slice.call(list.children);
+  var q=document.getElementById('char-search'),eth=document.getElementById('char-eth'),sort=document.getElementById('char-sort'),count=document.getElementById('char-count'),empty=document.getElementById('char-empty');
+  function apply(){
+    var term=(q.value||'').trim().toLowerCase(),shown=0;
+    cards.forEach(function(card){
+      var ok=(!term||card.dataset.search.indexOf(term)>=0)&&(!eth.value||card.dataset.ethnicity===eth.value);
+      card.hidden=!ok;if(ok)shown++;
+    });
+    var sorted=cards.slice().sort(function(a,b){
+      if(sort.value==='birth-asc'||sort.value==='birth-desc'){
+        var av=+a.dataset.birth||(sort.value==='birth-asc'?99999999:0), bv=+b.dataset.birth||(sort.value==='birth-asc'?99999999:0);
+        var d=sort.value==='birth-asc'?av-bv:bv-av; if(d)return d;
+      }
+      return a.dataset.kana.localeCompare(b.dataset.kana,'ja');
+    });
+    sorted.forEach(function(card){list.appendChild(card);});
+    count.textContent=shown+'\u540d\u3092\u8868\u793a';
+    empty.hidden=shown>0;
+  }
+  [q,eth,sort].forEach(function(el){el.addEventListener('input',apply);el.addEventListener('change',apply);});
+  apply();
+})();
+</script>"""
+
 def build():
     GENERATED.clear()
     books=[parse_book(*b) for b in BOOKS]
@@ -248,10 +276,21 @@ def build():
     search_script="""<script>(()=>{const form=document.getElementById('global-search-form'),input=document.getElementById('global-search-input'),spoilerBox=document.getElementById('global-search-spoiler'),status=document.getElementById('global-search-status'),list=document.getElementById('global-search-results');let indexPromise;async function run(){const term=input.value.trim();if(!term)return;const includeSpoiler=spoilerBox.checked;status.textContent='検索しています…';list.replaceChildren();try{indexPromise=indexPromise||fetch('search-index.json').then(r=>{if(!r.ok)throw new Error();return r.json();});const entries=await indexPromise;let hits=0;for(const entry of entries){if(entry.spoiler&&!includeSpoiler)continue;let count=0,at=entry.text.indexOf(term),first=at;while(at>=0){count++;at=entry.text.indexOf(term,at+term.length);}if(!count)continue;hits++;const li=document.createElement('li'),a=document.createElement('a');a.href=entry.path;a.textContent=entry.book+' · '+entry.title+(entry.spoiler?'（ネタバレ注意）':'');const snip=document.createElement('p');snip.textContent=(first>30?'…':'')+entry.text.slice(Math.max(0,first-30),first+term.length+50).split(String.fromCharCode(10)).join(' ')+(count>1?'（'+count+'か所）':'');li.append(a,snip);list.append(li);if(hits>=100)break;}status.textContent=hits?hits+'件の話が見つかりました。':'見つかりませんでした。';}catch{status.textContent='検索データを読み込めませんでした。';}}form.addEventListener('submit',e=>{e.preventDefault();run();});spoilerBox.addEventListener('change',()=>{if(input.value.trim())run();});})();</script>"""
     search_main='<main id="main" class="home"><h1>全文検索</h1><p class="reader-intro">公開中の作品の本文から言葉を探します。初期状態では重大なネタバレのある作品（三次元保安官・裏：ハーロピノン共和国物語）を除きます。「ネタバレを含む」を選ぶとそれらの作品も対象になります。ハーロピノン共和国物語EP0はどちらでも検索できます。</p><form id="global-search-form"><label for="global-search-input">本文中の言葉</label><div class="search-row"><input id="global-search-input" type="search" required maxlength="100"><button type="submit">検索</button></div><label class="setting check"><input type="checkbox" id="global-search-spoiler"> ネタバレのある作品も含める</label></form><p id="global-search-status" role="status"></p><ol id="global-search-results"></ol>'+search_script+'</main>'
     write('search.html',shell('全文検索',search_main,'search.html'))
+    characters=json.loads((ROOT/'content/characters.json').read_text(encoding='utf-8'))
+    cards=[]
+    for idx,c in enumerate(characters,1):
+        search_text=(c['name']+' '+c['latin']+' '+c['birth']+' '+c['origin']+' '+c['ethnicity']+' '+c['title']+' '+c['summary']+' '+c['quote']+' '+c['likes']+' '+c['dislikes']+' '+c['style']).replace('\n',' ').lower()
+        def br(x): return esc(x).replace('\n','<br>')
+        cards.append(f'<article class="char-card" id="char-{idx:03d}" data-kana="{esc(c["name"])}" data-ethnicity="{esc(c["ethnicity"])}" data-birth="{c["birthSort"] or 0}" data-search="{esc(search_text)}"><h3><a class="char-anchor" href="#char-{idx:03d}">{esc(c["name"])}</a>{f' <span class="char-alias">{esc(c["latin"])}</span>' if c["latin"] else ""}</h3><p class="char-title">{br(c["title"])}</p><p class="char-meta">{esc(c["birth"])}生まれ／{esc(c["origin"])}／{esc(c["ethnicity"])}</p><blockquote class="char-quote">{br(c["quote"])}</blockquote><details class="char-detail"><summary>概要・プロフィール</summary><p>{br(c["summary"])}</p><p><strong>好きなもの:</strong> {br(c["likes"])}</p><p><strong>嫌いなもの:</strong> {br(c["dislikes"])}</p><p><strong>戦闘スタイル:</strong> {br(c["style"])}</p></details></article>')
+    eth_counts={}
+    for c in characters: eth_counts[c['ethnicity']]=eth_counts.get(c['ethnicity'],0)+1
+    eth_options=''.join(f'<option value="{esc(e)}">{esc(e)}（{n}）</option>' for e,n in sorted(eth_counts.items(),key=lambda kv:-kv[1]))
+    char_main=f'<main id="main" class="chars-page"><h1>登場人物一覧</h1><p class="muted">全{len(characters)}名。名前・ラテン文字表記・肩書き・概要から検索でき、民族で絞り込み、生年月日順にも並べ替えられます。</p><div class="char-controls"><input id="char-search" type="search" placeholder="名前・肩書き・概要で検索" aria-label="登場人物を検索"><select id="char-eth" aria-label="民族で絞り込み"><option value="">すべての民族</option>{eth_options}</select><select id="char-sort" aria-label="並び替え"><option value="kana">五十音順</option><option value="birth-asc">生年月日順（古い順）</option><option value="birth-desc">生年月日順（新しい順）</option></select></div><p id="char-count" class="muted" role="status"></p><div id="char-list" class="char-grid">{"".join(cards)}</div><p id="char-empty" class="muted" hidden>条件に合う登場人物がいません。</p></main>' + CHAR_SCRIPT
+    write('characters.html',shell('登場人物一覧',char_main,'characters.html'))
     feed_entries=''.join(f'<entry><title>{esc(b["title"])}</title><link href="{BASE+b["path"]}"/><id>{BASE+b["path"]}</id><updated>{UPDATED}T00:00:00Z</updated><summary>{esc(b["note"] or (b["title"]+" 全"+str(len(b["episodes"]))+"話"))}</summary></entry>' for b in public)
     write('feed.xml','<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>RePubS 更新情報</title><link href="'+BASE+'feed.xml" rel="self"/><link href="'+BASE+'"/><id>'+BASE+'</id><updated>'+UPDATED+'T00:00:00Z</updated>'+feed_entries+'</feed>')
     build_text_access(books,write,BASE)
-    paths += ['text/index.html','site-status.html','search.html']
+    paths += ['text/index.html','site-status.html','search.html','characters.html']
     txt_paths=['text/index.txt','llms.txt','site-status.json','feed.xml']
     for b in public:
         txt_paths.append(f'text/{b["id"]}.txt')
