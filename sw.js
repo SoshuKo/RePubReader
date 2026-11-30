@@ -8,8 +8,7 @@ const CORE = [
   './search.html',
   './reading-order.html',
   './manifest.webmanifest',
-  './assets/images/アイコン.png',
-  './assets/icons/icon-192.png'
+  './assets/images/アイコン.png'
 ];
 
 self.addEventListener('install', event => {
