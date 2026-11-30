@@ -21,6 +21,38 @@
   settings.leading=Number.isFinite(+settings.leading)?Math.min(2.8,Math.max(1.4,+settings.leading)):2;
   settings.remember=settings.remember!==false;
   let progress=load(keys.progress), bookmarks=load(keys.bookmarks);
+  if('serviceWorker' in navigator){navigator.serviceWorker.register(page.root+'sw.js').catch(()=>{});}
+  const offlineButton=$('#offline-download');
+  if(offlineButton&&book&&'serviceWorker' in navigator){
+    const episodeUrls=book.episodes.map(e=>new URL(e.path,'https://soshuko.github.io/RePubReader/').href);
+    const askSW=(type,urls)=>new Promise(resolve=>{
+      navigator.serviceWorker.ready.then(reg=>{
+        const channel=new MessageChannel();
+        channel.port1.onmessage=e=>{if(e.data.type==='PROGRESS')offlineButton.textContent='ダウンロード中 '+e.data.done+'/'+e.data.total;else resolve(e.data);};
+        reg.active?.postMessage({type,urls},{ports:[channel.port2]});
+        if(!reg.active)resolve(null);
+      }).catch(()=>resolve(null));
+    });
+    const refreshOffline=async()=>{
+      const result=await askSW('CHECK_URLS',episodeUrls);
+      if(!result){offlineButton.hidden=true;return;}
+      offlineButton.hidden=false;
+      offlineButton.dataset.state=result.cached===result.total?'cached':'none';
+      offlineButton.textContent=result.cached===result.total?'オフライン保存済み（削除）':'オフライン用にダウンロード（全'+result.total+'話）';
+    };
+    offlineButton.addEventListener('click',async()=>{
+      if(offlineButton.dataset.state==='cached'){
+        await askSW('DELETE_URLS',episodeUrls);announce('オフライン保存を削除しました。');
+      }else{
+        offlineButton.disabled=true;
+        const result=await askSW('CACHE_URLS',episodeUrls);
+        offlineButton.disabled=false;
+        announce(result&&result.failed===0?'全話をオフライン保存しました。':result?'一部の話を保存できませんでした。':'保存できませんでした。');
+      }
+      refreshOffline();
+    });
+    refreshOffline();
+  }
   const accessCount=$('#access-count');
   if(accessCount){
     const countedKey='repub-access-counted-v1';
