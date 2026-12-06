@@ -1,15 +1,15 @@
 # RePubS 小説・テキスト目次
-更新日: 2026-11-29
+更新日: 2026-12-06
 現在の掲載状況: https://soshuko.github.io/RePubReader/site-status.html
 旧版の小説・登場人物辞典・用語辞典・相関図・オーディオコメンタリは廃止済みです。
 以下は現在公開中の新版です。各話の本文はJavaScriptを実行せず取得できます。
 読書位置・しおり・既読による案内はブラウザ内の機能です。本文取得には不要です。
 
 ## 本編のみの推奨読書順
-カラバァタン共和国物語 → ハーロピノン共和国物語 → ハーロピノン共和国物語Ⅱ → スクニューネ共和国物語 → スクニューネ共和国物語Ⅱ
+カラバァタン共和国物語 → ハーロピノン共和国物語 → ハーロピノン共和国物語Ⅱ → アルラータ共和国物語 → スクニューネ共和国物語 → スクニューネ共和国物語Ⅱ → スクニューネ共和国物語Ⅲ
 
 ## 外伝を含む推奨読書順
-カラバァタン共和国物語 → ハーロピノン共和国物語 → ハーロピノン共和国物語Ⅱ → スクニューネ共和国物語 → 悪役の幕間 → スクニューネ共和国物語Ⅱ → メイド・オブ・サン → コンシーラー：超常部門対策課 → 三次元保安官 → 裏：ハーロピノン共和国物語 → 燃費不良オートマタ
+カラバァタン共和国物語 → ハーロピノン共和国物語 → ハーロピノン共和国物語Ⅱ → ロビンフッター → アルラータ共和国物語 → スクニューネ共和国物語 → 悪役の幕間 → スクニューネ共和国物語Ⅱ → アデューン！ → スクニューネ共和国物語Ⅲ → メイド・オブ・サン → コンシーラー：超常部門対策課 → 三次元保安官 → 裏：ハーロピノン共和国物語 → 燃費不良オートマタ
 
 ## カラバァタン共和国物語
 初めて読む方には、EP1 → EP2 → EP0 → EP3 → EP4 → EP4.5 → EP5 → EP6 → EP7 の順をおすすめします。目次から好きな話を選ぶこともできます。
@@ -51,6 +51,42 @@ EP0はカラバァタン共和国物語の読了者向けプロローグです�
 - EP17 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon-2/ep17.txt
 - EP18 本文txt: https://soshuko.github.io/RePubReader/novels/haropinon-2/ep18.txt
 
+## ロビンフッター
+マヌルケッタを舞台にした外伝です。単独でも読めます。外伝を含むルートでは、アルラータ共和国物語の前に置いています。
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/robin-footer.txt
+- EP1　第一話　野良犬たちの天幕 本文txt: https://soshuko.github.io/RePubReader/novels/robin-footer/ep1.txt
+- EP2　第二話　落日と鉄橋 本文txt: https://soshuko.github.io/RePubReader/novels/robin-footer/ep2.txt
+- EP3　第三話　血のコイントス 本文txt: https://soshuko.github.io/RePubReader/novels/robin-footer/ep3.txt
+- EP4　第四話　誰がための隣人 本文txt: https://soshuko.github.io/RePubReader/novels/robin-footer/ep4.txt
+- EP5　第五話　Who is my neighbor? 本文txt: https://soshuko.github.io/RePubReader/novels/robin-footer/ep5.txt
+- EP6　第六話　書く子ども 本文txt: https://soshuko.github.io/RePubReader/novels/robin-footer/ep6.txt
+- EP7　第七話　リシン講堂 本文txt: https://soshuko.github.io/RePubReader/novels/robin-footer/ep7.txt
+- EP8　第八話　この人を見よ 本文txt: https://soshuko.github.io/RePubReader/novels/robin-footer/ep8.txt
+
+## アルラータ共和国物語
+ハーロピノン共和国物語Ⅱの後をおすすめします。ロビンフッターも先に読むと、家族の来歴をたどりやすくなります。
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/alrata.txt
+- 一　家族構成 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-1-chapter-1.txt
+- 二　一九二八年、フェングル 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-1-chapter-2.txt
+- 三　一九三四年 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-1-chapter-3.txt
+- 四　一九三六年 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-1-chapter-4.txt
+- 五　それぞれの空 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-1-chapter-5.txt
+- 六　一九七六年 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-1-chapter-6.txt
+- 七　面談、つづき 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-1-chapter-7.txt
+- 一　出身 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-2-chapter-1.txt
+- 二　一九七八年 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-2-chapter-2.txt
+- 三　一九七九年 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-2-chapter-3.txt
+- 四　一九八〇年 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-2-chapter-4.txt
+- 五　一九八〇年、夏 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-2-chapter-5.txt
+- 六　一九八一年 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-2-chapter-6.txt
+- 七　一九八二年から一九八三年 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-2-chapter-7.txt
+- 一　叔母と姪 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-3-chapter-1.txt
+- 二　空白 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-3-chapter-2.txt
+- 三　現在の生活 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-3-chapter-3.txt
+- 四　イーフン飯店 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-3-chapter-4.txt
+- 五　墓参り 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-3-chapter-5.txt
+- 六　ごはんだよ 本文txt: https://soshuko.github.io/RePubReader/novels/alrata/part-3-chapter-6.txt
+
 ## スクニューネ共和国物語
 
 作品のテキスト目次: https://soshuko.github.io/RePubReader/text/sknyune.txt
@@ -84,6 +120,27 @@ EP0はカラバァタン共和国物語の読了者向けプロローグです�
 - EP15 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-2/ep15.txt
 - EP16 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-2/ep16.txt
 - EP17 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-2/ep17.txt
+
+## アデューン！
+ハーロピノン共和国物語Ⅱを読了済みの方におすすめします。スクニューネ共和国物語Ⅲの前に読むと、ミナツとAduīnの背景が分かります。
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/aduin.txt
+- EP01　ワンを48回 本文txt: https://soshuko.github.io/RePubReader/novels/aduin/ep01.txt
+- EP02　犬と猫と魚 本文txt: https://soshuko.github.io/RePubReader/novels/aduin/ep02.txt
+- EP03　自主制作 本文txt: https://soshuko.github.io/RePubReader/novels/aduin/ep03.txt
+- EP04　解体案 本文txt: https://soshuko.github.io/RePubReader/novels/aduin/ep04.txt
+- EP05　今はいらない 本文txt: https://soshuko.github.io/RePubReader/novels/aduin/ep05.txt
+- EP06　空けてあった場所 本文txt: https://soshuko.github.io/RePubReader/novels/aduin/ep06.txt
+- EP07　出世魚 本文txt: https://soshuko.github.io/RePubReader/novels/aduin/ep07.txt
+
+## スクニューネ共和国物語Ⅲ
+スクニューネ共和国物語Ⅱの続編です。EP18から始まります。外伝を含める場合は、先にアデューン！をお読みください。
+作品のテキスト目次: https://soshuko.github.io/RePubReader/text/sknyune-3.txt
+- EP18　置き手紙 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-3/ep18.txt
+- EP19　騎士、拾われる 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-3/ep19.txt
+- EP20　武器を持たない国 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-3/ep20.txt
+- EP21　百の劇場 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-3/ep21.txt
+- EP22　お帰りなさい 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-3/ep22.txt
+- EP23　答え 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune-3/ep23.txt
 
 ## メイド・オブ・サン
 

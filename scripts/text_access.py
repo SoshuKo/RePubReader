@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from reading_order import MAIN, ALL, WARNING, ordered_episodes
 
-UPDATED = '2026-11-29'
+UPDATED = '2026-12-06'
 RETIRED = [
     ('登場人物辞典', 'characters.html'),
     ('用語辞典', 'glossary.html'),
@@ -29,8 +29,9 @@ def plain_page(title, body, url, noindex=False):
 
 def build_text_access(books, write, base):
     public={b['id']:b for b in books if not b['hidden']}
+    chapter_count=sum(len(b['episodes']) for b in public.values())
     retired='・'.join(name for name,_ in RETIRED)
-    status=f'''<p><a href="{base}">RePubS</a></p><h1>サイトの更新情報</h1><p>更新日：<time datetime="{UPDATED}">{UPDATED}</time></p><p>新版の小説11作品を公開しています。本文は各話ごとのページとtxtで読めます。</p><h2>旧ページについて</h2><p>{retired}、Taswar、りぷにす、Axar、旧版の小説は公開を終了しました。</p><p>検索結果にこれらが表示される場合がありますが、現在の掲載内容ではありません。削除したページのURLは404（ページなし）を返します。</p><p><a href="{base}reader.html">現在の作品一覧</a> ／ <a href="{base}text/index.html">テキスト目次</a> ／ <a href="{base}reading-order.html">推奨読書順</a></p>'''
+    status=f'''<p><a href="{base}">RePubS</a></p><h1>サイトの更新情報</h1><p>更新日：<time datetime="{UPDATED}">{UPDATED}</time></p><p>新版の小説{len(public)}作品・{chapter_count}話を公開しています。本文は各話ごとのページとtxtで読めます。</p><h2>追加した作品</h2><ul>{''.join(f'<li><a href="{base+b["path"]}">{html.escape(b["title"])}</a></li>' for b in (public[k] for k in ('robin-footer','alrata','sknyune-3','aduin')))}</ul><h2>旧ページについて</h2><p>{retired}、Taswar、りぷにす、Axar、旧版の小説は公開を終了しました。</p><p>検索結果にこれらが表示される場合がありますが、現在の掲載内容ではありません。削除したページのURLは404（ページなし）を返します。</p><p><a href="{base}reader.html">現在の作品一覧</a> ／ <a href="{base}text/index.html">テキスト目次</a> ／ <a href="{base}reading-order.html">推奨読書順</a></p>'''
     write('site-status.html',plain_page('サイトの更新情報',status,base+'site-status.html'))
     write('site-status.json',json.dumps(dict(updated=UPDATED,current_catalog=base+'text/index.txt',
         reading_order=base+'reading-order.html',retired=[dict(name=name,url=base+path,status=404) for name,path in RETIRED]),ensure_ascii=False,indent=2)+'\n')
@@ -77,7 +78,7 @@ def build_text_access(books, write, base):
     write('text/index.html',plain_page('テキスト目次',body,base+'text/index.html'))
     llms=f'''# RePubS
 
-> Soshu_Kの亜空世界の小説。現在の通常掲載は新版11作品・86話です。
+> Soshu_Kの亜空世界の小説。現在の通常掲載は新版{len(public)}作品・{chapter_count}話です。
 
 更新日: {UPDATED}
 本文と目次は静的HTML・UTF-8のtxtで配信しています。JavaScript、ログイン、Cookieは本文取得に不要です。

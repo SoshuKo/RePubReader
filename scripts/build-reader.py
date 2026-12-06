@@ -25,6 +25,10 @@ BOOKS = [
  ('sheriff','三次元保安官','三次元保安官_統合_v2.txt','三次元保安官.PNG'),
  ('villains','悪役の幕間','悪役の幕間_v2.txt',None),
  ('automata','燃費不良オートマタ','燃費不良オートマタ_v2.txt',None),
+ ('robin-footer','ロビンフッター','ロビンフッター_v2.txt',None),
+ ('alrata','アルラータ共和国物語','アルラータ共和国物語_v2.txt',None),
+ ('sknyune-3','スクニューネ共和国物語Ⅲ','スクニューネ共和国物語Ⅲ_v2.txt','スクニューネ共和国物語.png'),
+ ('aduin','アデューン！','アデューン！.txt',None),
  (HIDDEN[0],'偽書01：EPisodeEucomis','偽書01.txt',None),
  (HIDDEN[1],'偽書02：EPisodeSnowdrop','偽書02.txt',None),
 ]
@@ -39,11 +43,53 @@ SYNOPSES = {
  "sknyune-2": "2000年。少しは顔が知られてきたVUISALは、ワールドツアーで南の島国や王国の都を回る。ニプロは着いてすぐ食べ物を調べ、レイマーは海に入りたがる。そのころ、ある王家の冠が宝物庫から消える。",
  "sheriff": "1999年末、新首都ルコーク。スピリチュアル被害に強い弁護士事務所の司法修習生ハルは、怪しいサプリ「アイズ」を調べるため自分で一粒飲んでみる。翌朝から、見た夢を忘れなくなった。同時収録の二編では、怪しい夜勤バイトに応募した大学生と、交番の「大豆警官」を描く。",
  "villains": "シリーズの敵役たちの、本筋から外れた時間を集めた短編集。パンクバンドの密着ドキュメンタリー、刑務所でチワワと暮らす囚人、大雪で二人しか集まらなかったマフィアの幹部会議ほか。",
- "automata": "VUISALのギタリスト、ニプロはステージの外でも「感情のないオートマタ」を演じ続ける二十二歳。燃費が悪い。要するに大食いである。ツアーの合間にひとりで、毎月ちがう国の料理をたくさん食べる。"
+ "automata": "VUISALのギタリスト、ニプロはステージの外でも「感情のないオートマタ」を演じ続ける二十二歳。燃費が悪い。要するに大食いである。ツアーの合間にひとりで、毎月ちがう国の料理をたくさん食べる。",
+ "robin-footer": "1923年、マヌルケッタ。港と鉄道を押さえる総督府の下で、「天幕」の一団は街の暮らしを支えている。十八歳のセツラは、父が腰に下げた刀が天から授かったものだと聞いて育った。けれど、同じ刀について町の大人たちは違う話をする。赤い剣の英雄ロビンの民話に、戦争の時代を生きる人々の物語が重なる。",
+ "alrata": "1996年、ヘリエン。学生寮ノルトの寮母サテラ・ロンのもとに、巡査が最後の面談に来る。家族欄には、亡くなった両親と、海の向こうで政変をくぐり抜けた二人の叔母の名が並ぶ。厨房で交わす話は、三姉妹が囲んだ食卓から、フェングルに生まれたひとつの共和国へとさかのぼる。",
+ "sknyune-3": "2000年春、スツューフテ。VUISALのヴィオンはリュウランド公演に向け、外国で声をかけられたときの想定問答集を五十一ページも用意した。そこへ、ミナツのもとに失踪を知らせる電話が入る。旅の準備でにぎやかなバンドのそばで、一通の置き手紙が別の旅の始まりになる。",
+ "aduin": "1996年秋、リポーツ。Aduīnの新人ミナツは、希望していた「猫」こと家電部門ではなく、地下の録音室にいる「魚」こと音楽部門に配属される。相棒は「ワン」と鳴きながら企画を量産する試作AI。予算も実績もない部署で、まだ誰にも聴かせるつもりのない音を拾う。"
+
 }
 
 HEADING = re.compile(r'^(?:EP\d+(?:\.\d+)?|Anomaly\d+[:：].+|第[一二三四五六七八九十百\d]+話[\s　].+)$',re.M)
 esc = html.escape
+
+TITLED_EPISODE = re.compile(r'^EP([0-9]+)(?:[ 　]+[^\n]+)?$', re.M)
+ROBIN_SUBTITLE = re.compile(r'^第[一二三四五六七八]話　[^\n]+')
+ALRATA_PART = re.compile(r'^第[一二三]部　[^\n]+$', re.M)
+ALRATA_CHAPTER = re.compile(r'^[一二三四五六七]　[^\n]+$', re.M)
+GROUPED_BOOKS = {'sheriff', 'alrata'}
+
+
+def import_new_episodes(slug, title, raw):
+    if slug == 'alrata':
+        parts = list(ALRATA_PART.finditer(raw))
+        for i, part in enumerate(parts):
+            block = raw[part.end():parts[i+1].start() if i+1<len(parts) else len(raw)]
+            chapters = list(ALRATA_CHAPTER.finditer(block))
+            preface = block[:chapters[0].start()]
+            for j, chapter in enumerate(chapters):
+                body = block[chapter.end():chapters[j+1].start() if j+1<len(chapters) else len(block)]
+                if j == 0:
+                    body = preface.strip('\n') + '\n\n' + body.lstrip('\n')
+                yield f'part-{i+1}-chapter-{j+1}', chapter[0], part[0], body.strip('\n')
+        return
+
+    matches = list(TITLED_EPISODE.finditer(raw))
+    for i, episode in enumerate(matches):
+        body = raw[episode.end():matches[i+1].start() if i+1<len(matches) else len(raw)]
+        heading = episode[0]
+        if slug == 'robin-footer':
+            subtitle = ROBIN_SUBTITLE.match(body.lstrip('\n'))
+            if subtitle is None:
+                raise ValueError(f'Missing subtitle: {title} {heading}')
+            heading += '　' + subtitle[0]
+            body = body.lstrip('\n')[subtitle.end():]
+            if i == 0:
+                preface = raw[:episode.start()].split('\n', 1)[1].strip('\n')
+                body = preface + '\n\n' + body.lstrip('\n')
+        yield 'ep' + episode[1], heading, title, body.strip('\n')
+
 
 def parse_book(slug,title,filename,logo):
     raw=(ROOT/'content'/filename).read_text(encoding='utf-8-sig')
@@ -51,6 +97,14 @@ def parse_book(slug,title,filename,logo):
         body=raw.split('\n',1)[1].strip()
         e=dict(id=f'{slug}/text',title=title,group=title,path=f'novels/{slug}/text.html',body=body,characters=len(re.sub(r'\s','',body)))
         return decorate(dict(id=slug,title=title,source=filename,logo=None,path=f'novels/{slug}/index.html',episodes=[e],characters=e['characters'],sha256=hashlib.sha256((ROOT/'content'/filename).read_bytes()).hexdigest()))
+    if slug in {'robin-footer', 'alrata', 'sknyune-3', 'aduin'}:
+        episodes = [
+            dict(id=f'{slug}/{token}', title=heading, group=group,
+                 path=f'novels/{slug}/{token}.html', body=body,
+                 characters=len(re.sub(r'\s', '', body)))
+            for token, heading, group, body in import_new_episodes(slug, title, raw)
+        ]
+        return decorate(dict(id=slug,title=title,source=filename,logo=f'assets/logos/{logo}' if logo else None,path=f'novels/{slug}/index.html',episodes=episodes,characters=sum(e['characters'] for e in episodes),sha256=hashlib.sha256((ROOT/'content'/filename).read_bytes()).hexdigest()))
     matches=list(HEADING.finditer(raw))
     assert matches, filename
     episodes=[]
@@ -115,7 +169,7 @@ def logo_html(book,prefix='',large=False):
 def toc(book,prefix=''):
     out=''; group=None
     for e in ordered_episodes(book):
-        if group!=e['group'] and book['id']=='sheriff':
+        if group!=e['group'] and book['id'] in GROUPED_BOOKS:
             group=e['group'];out+=f'<li class="toc-group">{esc(group)}</li>'
         out+=f'<li><a href="{prefix}{e["path"]}" data-episode="{e["id"]}"><span>{esc(e["title"])}</span><span class="toc-meta">{e["characters"]:,}字 <span data-read="{e["id"]}"></span></span></a></li>'
     return '<ol class="episode-list">'+out+'</ol>'
@@ -245,7 +299,7 @@ def build():
                 cls=' gap' if blank else '';blank=False
                 paragraphs.append(f'<p id="p{len(paragraphs)}" class="paragraph{cls}">{esc(line)}</p>')
             content='\n'.join(paragraphs)
-            select=''.join(f'<option value="{prefix+x["path"]}" {"selected" if x==e else ""}>{esc(x["title"])}{(" — "+esc(x["group"])) if b["id"]=="sheriff" else ""}</option>' for x in ordered_episodes(b))
+            select=''.join(f'<option value="{prefix+x["path"]}" {"selected" if x==e else ""}>{esc(x["title"])}{(" — "+esc(x["group"])) if b["id"] in GROUPED_BOOKS else ""}</option>' for x in ordered_episodes(b))
             body=f'''<main id="main"><div class="reader-toolbar"><a href="{prefix+b['path']}">{esc(b['title'])}</a><div><a data-open="toc-dialog" href="#episode-toc">目次</a><button id="bookmark-toggle" aria-pressed="false">しおりをはさむ</button><button data-open="search-dialog">検索</button></div></div><div class="reading-progress"><span id="reading-progress-bar"></span></div><header class="chapter-heading"><p class="muted">{esc(e['group'])}</p><h1>{esc(e['title'])}</h1><p class="muted">{e['characters']:,}字</p><label class="chapter-picker">各話へ移動 <select id="chapter-select">{select}</select></label></header>{nav_episodes(b,i,prefix)}<div id="reader-viewport" tabindex="0" aria-label="小説本文。縦書きでは横方向にスクロールできます"><article id="reader-content">{content}</article></div><div class="reader-bottom"><div class="page-controls"><button id="page-back">前のページ</button><span id="page-position" aria-live="polite"></span><button id="page-next">次のページ</button></div><div class="reading-actions"><button id="to-start">先頭に戻る</button><button id="mark-read" aria-pressed="false">既読にする</button><button id="tts-toggle" aria-pressed="false">読み上げ</button><button id="share-episode">この話を共有</button></div></div>{nav_episodes(b,i,prefix)}<section class="comments"><div class="clap-row"><button id="clap-button" aria-pressed="false">拍手する</button><span id="clap-count" class="muted" role="status"></span></div><button id="load-comments">コメントを読む・書く（GitHub）</button><div id="comments-thread"></div><!--ANON-SECTION--></section></main>'''
             body=body.replace('<div id="reader-viewport"', '<details id="episode-toc" class="inline-toc"><summary>各話の目次</summary>'+toc(b,prefix)+'</details><div id="reader-viewport"', 1)
             end_note=''
@@ -253,7 +307,7 @@ def build():
                 end_note='<p class="episode-note" data-ep2-note>次はEP0をお読みください。既読の場合は<a href="ep3.html">EP3へ進めます</a>。</p>'
             if e['id']=='karabatan/ep0':
                 end_note='<p class="episode-note">EP0の次はEP3です。選んだ読書ルートは引き継がれます。</p>'
-            sequel={'haropinon/ep12':('haropinon-2','EP13'),'sknyune/ep11':('sknyune-2','EP12')}.get(e['id'])
+            sequel={'haropinon/ep12':('haropinon-2','EP13'),'sknyune/ep11':('sknyune-2','EP12'),'sknyune-2/ep17':('sknyune-3','EP18')}.get(e['id'])
             if sequel:
                 target=next(x for x in books if x['id']==sequel[0])
                 end_note+=f'<p class="episode-note"><a href="{prefix}novels/{sequel[0]}/{sequel[1].lower()}.html">続編を読む · {target["title"]} {sequel[1]}</a></p>'

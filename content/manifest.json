@@ -66,6 +66,30 @@
     "episodes": 6
   },
   {
+    "id": "robin-footer",
+    "file": "ロビンフッター_v2.txt",
+    "sha256": "d20154a787af625beb6e86f09b153e111c48d0fd46ef8716213064dcc98364d7",
+    "episodes": 8
+  },
+  {
+    "id": "alrata",
+    "file": "アルラータ共和国物語_v2.txt",
+    "sha256": "9a851e60fd9093a198e99ff1a398ae7acb07f18992788823efc60aa523efc6be",
+    "episodes": 20
+  },
+  {
+    "id": "sknyune-3",
+    "file": "スクニューネ共和国物語Ⅲ_v2.txt",
+    "sha256": "b3244be63d58b2d84b1c75bf3a45607bf9631176898449bec970f5e87348bd5a",
+    "episodes": 6
+  },
+  {
+    "id": "aduin",
+    "file": "アデューン！.txt",
+    "sha256": "534d56a9bf9a2609da43f8f27d300990d378daf48af764e255288b117dd1f9ba",
+    "episodes": 7
+  },
+  {
     "id": "a741e9d3c60f",
     "file": "偽書01.txt",
     "sha256": "051a9bd75770a7cff425bed6277d0c4db32a0c8fee7bb056cc98d32da658316e",

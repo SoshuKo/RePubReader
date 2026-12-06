@@ -1,8 +1,8 @@
 (function(root) {
   'use strict';
   const routes = {
-    main: ['karabatan','haropinon','haropinon-2','sknyune','sknyune-2'],
-    all: ['karabatan','haropinon','haropinon-2','sknyune','villains','sknyune-2','maid-of-sun','concealer','sheriff','ura-haropinon','automata']
+    main: ['karabatan','haropinon','haropinon-2','alrata','sknyune','sknyune-2','sknyune-3'],
+    all: ['karabatan','haropinon','haropinon-2','robin-footer','alrata','sknyune','villains','sknyune-2','aduin','sknyune-3','maid-of-sun','concealer','sheriff','ura-haropinon','automata']
   };
   function complete(book, progress) {
     return !!book?.episodes.length && book.episodes.every(e => progress[e.id]?.done === true);

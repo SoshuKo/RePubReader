@@ -1,10 +1,12 @@
 """Editorial navigation. No plot summaries or appendix data belong here."""
-MAIN = ['karabatan', 'haropinon', 'haropinon-2', 'sknyune', 'sknyune-2']
-ALL = ['karabatan', 'haropinon', 'haropinon-2', 'sknyune', 'villains',
-       'sknyune-2', 'maid-of-sun', 'concealer', 'sheriff', 'ura-haropinon', 'automata']
+MAIN = ['karabatan', 'haropinon', 'haropinon-2', 'alrata', 'sknyune', 'sknyune-2', 'sknyune-3']
+ALL = ['karabatan', 'haropinon', 'haropinon-2', 'robin-footer', 'alrata', 'sknyune', 'villains',
+       'sknyune-2', 'aduin', 'sknyune-3', 'maid-of-sun', 'concealer', 'sheriff', 'ura-haropinon', 'automata']
 GENRES = {
     'karabatan': '歴史・政治・宗教', 'haropinon': '学園・青春・思想',
     'sknyune': '音楽・バンド・民族文化', 'maid-of-sun': 'メイド・お仕事・ヒーロー',
+    'robin-footer': '民話・歴史・戦争', 'alrata': '家族・食卓・革命',
+    'aduin': 'お仕事・音楽・AI',
     'concealer': '警察・不可思議な事件', 'automata': 'グルメ・旅行・異文化',
 }
 LABELS = {
@@ -19,6 +21,10 @@ LABELS = {
     'sheriff': ['外伝', '重大なネタバレ注意'],
     'ura-haropinon': ['外伝', '重大なネタバレ注意'],
     'automata': ['外伝', '初読向け'],
+    'robin-footer': ['外伝', '初読向け'],
+    'alrata': ['本編', '前作読了推奨'],
+    'aduin': ['外伝', '前作読了推奨'],
+    'sknyune-3': ['本編', '続編', '前作読了推奨'],
 }
 NOTES = {
     'karabatan': '初めて読む方には、EP1 → EP2 → EP0 → EP3 → EP4 → EP4.5 → EP5 → EP6 → EP7 の順をおすすめします。目次から好きな話を選ぶこともできます。',
@@ -28,6 +34,10 @@ NOTES = {
     'villains': 'スクニューネ共和国物語の後、スクニューネ共和国物語Ⅱの前をおすすめします。',
     'sheriff': '共和国物語シリーズの読了後を強くおすすめします。三次元保安官 → Dreams for the Future → Awakening の順に並んでいます。',
     'ura-haropinon': '三次元保安官の読了後をおすすめします。',
+    'robin-footer': 'マヌルケッタを舞台にした外伝です。単独でも読めます。外伝を含むルートでは、アルラータ共和国物語の前に置いています。',
+    'alrata': 'ハーロピノン共和国物語Ⅱの後をおすすめします。ロビンフッターも先に読むと、家族の来歴をたどりやすくなります。',
+    'aduin': 'ハーロピノン共和国物語Ⅱを読了済みの方におすすめします。スクニューネ共和国物語Ⅲの前に読むと、ミナツとAduīnの背景が分かります。',
+    'sknyune-3': 'スクニューネ共和国物語Ⅱの続編です。EP18から始まります。外伝を含める場合は、先にアデューン！をお読みください。',
 }
 WARNING = 'ネタバレ注意：本作品には、亜空世界全体に関わる重大な情報が含まれます。共和国物語シリーズを読了してからお読みいただくことを強く推奨します。'
 # Unlinked editions have their own catalogs; these IDs never enter public catalogs.

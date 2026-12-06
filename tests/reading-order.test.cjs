@@ -11,9 +11,9 @@ const next = (id, progress={}, route='main') => routing.episodes(book(id.split('
 const completed = id => Object.fromEntries(book(id).episodes.map(e => [e.id,{done:true}]));
 
 test('main route and full route preserve the editorial order', () => {
-  assert.deepEqual(routing.routes.main,['karabatan','haropinon','haropinon-2','sknyune','sknyune-2']);
-  assert.deepEqual(routing.routes.all,['karabatan','haropinon','haropinon-2','sknyune','villains','sknyune-2','maid-of-sun','concealer','sheriff','ura-haropinon','automata']);
-  assert.equal(catalog.length,11);
+  assert.deepEqual(routing.routes.main,['karabatan','haropinon','haropinon-2','alrata','sknyune','sknyune-2','sknyune-3']);
+  assert.deepEqual(routing.routes.all,['karabatan','haropinon','haropinon-2','robin-footer','alrata','sknyune','villains','sknyune-2','aduin','sknyune-3','maid-of-sun','concealer','sheriff','ura-haropinon','automata']);
+  assert.equal(catalog.length,15);
   assert.ok(catalog.every(b => !b.hidden));
 });
 test('first Karabatan read follows EP1 EP2 EP0 EP3 and retains EP4.5', () => {
@@ -50,8 +50,15 @@ test('sequel numbers are preserved and full route inserts Villains',()=>{
   assert.equal(next('sknyune/ep11'),'sknyune-2/ep12');
   assert.equal(next('sknyune/ep11',{},'all'),'villains/ep1');
   assert.equal(next('villains/ep5',{},'all'),'sknyune-2/ep12');
-  assert.equal(next('sknyune-2/ep17'),undefined);
-  assert.equal(next('sknyune-2/ep17',{},'all'),'maid-of-sun/ep1');
+  assert.equal(next('sknyune-2/ep17'),'sknyune-3/ep18');
+  assert.equal(next('sknyune-2/ep17',{},'all'),'aduin/ep01');
+  assert.equal(next('aduin/ep07',{},'all'),'sknyune-3/ep18');
+  assert.equal(next('sknyune-3/ep23'),undefined);
+  assert.equal(next('sknyune-3/ep23',{},'all'),'maid-of-sun/ep1');
+  assert.equal(next('haropinon-2/ep18'),'alrata/part-1-chapter-1');
+  assert.equal(next('haropinon-2/ep18',{},'all'),'robin-footer/ep1');
+  assert.equal(next('robin-footer/ep8',{},'all'),'alrata/part-1-chapter-1');
+  assert.equal(next('alrata/part-1-chapter-7'),'alrata/part-2-chapter-1');
 });
 test('Sheriff volumes and Ura follow the specified order',()=>{
   assert.deepEqual([...new Set(book('sheriff').episodes.map(e=>e.group))],['三次元保安官','三次元保安官 Dreams for the Future','三次元保安官 Awakening']);
