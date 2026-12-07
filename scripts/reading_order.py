@@ -1,5 +1,5 @@
 """Editorial navigation. No plot summaries or appendix data belong here."""
-MAIN = ['karabatan', 'haropinon', 'haropinon-2', 'alrata', 'sknyune', 'sknyune-2', 'sknyune-3', 'senshuraku']
+MAIN = ['karabatan', 'haropinon', 'haropinon-2', 'sknyune', 'sknyune-2', 'sknyune-3', 'senshuraku']
 ALL = ['karabatan', 'haropinon', 'haropinon-2', 'robin-footer', 'alrata', 'sknyune', 'tadaima-shoukaichu', 'villains',
        'sknyune-2', 'aduin', 'sknyune-3', 'maid-of-sun', 'concealer', 'sheriff', 'ura-haropinon', 'automata', 'senshuraku']
 GENRES = {
@@ -23,7 +23,7 @@ LABELS = {
     'ura-haropinon': ['外伝', '重大なネタバレ注意'],
     'automata': ['外伝', '初読向け'],
     'robin-footer': ['外伝', '初読向け'],
-    'alrata': ['本編', '前作読了推奨'],
+    'alrata': ['外伝', '前作読了推奨'],
     'aduin': ['外伝', '前作読了推奨'],
     'sknyune-3': ['本編', '続編', '前作読了推奨'],
     'tadaima-shoukaichu': ['外伝', '初読向け'],
@@ -38,7 +38,7 @@ NOTES = {
     'sheriff': '共和国物語シリーズの読了後を強くおすすめします。三次元保安官 → Dreams for the Future → Awakening の順に並んでいます。',
     'ura-haropinon': '三次元保安官の読了後をおすすめします。',
     'robin-footer': 'マヌルケッタを舞台にした外伝です。単独でも読めます。外伝を含むルートでは、アルラータ共和国物語の前に置いています。',
-    'alrata': 'ハーロピノン共和国物語Ⅱの後をおすすめします。ロビンフッターも先に読むと、家族の来歴をたどりやすくなります。',
+    'alrata': 'フェングルの家族と共和国の来歴を描く外伝です。ハーロピノン共和国物語Ⅱの後をおすすめします。ロビンフッターも先に読むと、家族の来歴をたどりやすくなります。',
     'aduin': 'ハーロピノン共和国物語Ⅱを読了済みの方におすすめします。スクニューネ共和国物語Ⅲの前に読むと、ミナツとAduīnの背景が分かります。',
     'sknyune-3': 'スクニューネ共和国物語Ⅱの続編です。EP18から始まります。外伝を含める場合は、先にアデューン！をお読みください。',
     'tadaima-shoukaichu': 'カラベイ北部を舞台にした外伝です。単独でも読めます。スクニューネ共和国物語の後に読むと、ミオやVUISALが登場する場面の背景が分かります。本編6話の後に、カラベイ海軍の付録を収録しています。',

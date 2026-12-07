@@ -11,7 +11,7 @@ const next = (id, progress={}, route='main') => routing.episodes(book(id.split('
 const completed = id => Object.fromEntries(book(id).episodes.map(e => [e.id,{done:true}]));
 
 test('main route and full route preserve the editorial order', () => {
-  assert.deepEqual(routing.routes.main,['karabatan','haropinon','haropinon-2','alrata','sknyune','sknyune-2','sknyune-3','senshuraku']);
+  assert.deepEqual(routing.routes.main,['karabatan','haropinon','haropinon-2','sknyune','sknyune-2','sknyune-3','senshuraku']);
   assert.deepEqual(routing.routes.all,['karabatan','haropinon','haropinon-2','robin-footer','alrata','sknyune','tadaima-shoukaichu','villains','sknyune-2','aduin','sknyune-3','maid-of-sun','concealer','sheriff','ura-haropinon','automata','senshuraku']);
   assert.equal(catalog.length,17);
   assert.ok(catalog.every(b => !b.hidden));
@@ -59,7 +59,8 @@ test('sequel numbers are preserved and full route inserts Villains',()=>{
   assert.equal(next('automata/episode-06',{},'all'),'senshuraku/ep1');
   assert.equal(next('senshuraku/ep10',{},'all'),undefined);
   assert.equal(next('sknyune-3/ep23',{},'all'),'maid-of-sun/ep1');
-  assert.equal(next('haropinon-2/ep18'),'alrata/part-1-chapter-1');
+  assert.equal(next('haropinon-2/ep18'),'sknyune/ep1');
+  assert.deepEqual(book('alrata').labels,['外伝','前作読了推奨']);
   assert.equal(next('haropinon-2/ep18',{},'all'),'robin-footer/ep1');
   assert.equal(next('robin-footer/ep8',{},'all'),'alrata/part-1-chapter-1');
   assert.equal(next('alrata/part-1-chapter-7'),'alrata/part-2-chapter-1');
