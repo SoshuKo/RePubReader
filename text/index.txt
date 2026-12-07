@@ -103,7 +103,7 @@ EP0はカラバァタン共和国物語の読了者向けプロローグです�
 - EP11 本文txt: https://soshuko.github.io/RePubReader/novels/sknyune/ep11.txt
 
 ## 只今ショウカイ中
-カラベイ北部を舞台にした外伝です。単独でも読めます。スクニューネ共和国物語の後に読むと、ミオやVUISALが登場する場面の背景が分かります。
+カラベイ北部を舞台にした外伝です。単独でも読めます。スクニューネ共和国物語の後に読むと、ミオやVUISALが登場する場面の背景が分かります。本編6話の後に、カラベイ海軍の付録を収録しています。
 作品のテキスト目次: https://soshuko.github.io/RePubReader/text/tadaima-shoukaichu.txt
 - EP01　只今紹介中 本文txt: https://soshuko.github.io/RePubReader/novels/tadaima-shoukaichu/ep01.txt
 - EP02　只今照会中 本文txt: https://soshuko.github.io/RePubReader/novels/tadaima-shoukaichu/ep02.txt
@@ -111,6 +111,7 @@ EP0はカラバァタン共和国物語の読了者向けプロローグです�
 - EP04　只今警戒中 本文txt: https://soshuko.github.io/RePubReader/novels/tadaima-shoukaichu/ep04.txt
 - EP05　只今展開中 本文txt: https://soshuko.github.io/RePubReader/novels/tadaima-shoukaichu/ep05.txt
 - EP06　只今哨戒中 本文txt: https://soshuko.github.io/RePubReader/novels/tadaima-shoukaichu/ep06.txt
+- 只今ショウカイ中　付録 本文txt: https://soshuko.github.io/RePubReader/novels/tadaima-shoukaichu/appendix.txt
 
 ## 悪役の幕間
 スクニューネ共和国物語の後、スクニューネ共和国物語Ⅱの前をおすすめします。

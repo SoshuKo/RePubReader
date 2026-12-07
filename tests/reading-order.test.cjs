@@ -49,7 +49,8 @@ test('sequel numbers are preserved and full route inserts Villains',()=>{
   assert.equal(next('haropinon/ep12'),'haropinon-2/ep13');
   assert.equal(next('sknyune/ep11'),'sknyune-2/ep12');
   assert.equal(next('sknyune/ep11',{},'all'),'tadaima-shoukaichu/ep01');
-  assert.equal(next('tadaima-shoukaichu/ep06',{},'all'),'villains/ep1');
+  assert.equal(next('tadaima-shoukaichu/ep06',{},'all'),'tadaima-shoukaichu/appendix');
+  assert.equal(next('tadaima-shoukaichu/appendix',{},'all'),'villains/ep1');
   assert.equal(next('villains/ep5',{},'all'),'sknyune-2/ep12');
   assert.equal(next('sknyune-2/ep17'),'sknyune-3/ep18');
   assert.equal(next('sknyune-2/ep17',{},'all'),'aduin/ep01');

@@ -24,7 +24,7 @@ class Article(HTMLParser):
 class ReaderContent(unittest.TestCase):
     def test_source_fidelity_and_all_episodes(self):
         manifest=json.loads((ROOT/'content/manifest.json').read_text())
-        counts={'karabatan':9,'haropinon':13,'haropinon-2':6,'sknyune':11,'sknyune-2':6,'ura-haropinon':6,'maid-of-sun':6,'concealer':6,'sheriff':12,'villains':5,'automata':6,'robin-footer':8,'alrata':20,'sknyune-3':6,'aduin':7,'tadaima-shoukaichu':6,'senshuraku':10,'a741e9d3c60f':1,'b82d6f41a907':1}
+        counts={'karabatan':9,'haropinon':13,'haropinon-2':6,'sknyune':11,'sknyune-2':6,'ura-haropinon':6,'maid-of-sun':6,'concealer':6,'sheriff':12,'villains':5,'automata':6,'robin-footer':8,'alrata':20,'sknyune-3':6,'aduin':7,'tadaima-shoukaichu':7,'senshuraku':10,'a741e9d3c60f':1,'b82d6f41a907':1}
         for item in manifest:
             raw=(ROOT/'content'/item['file']).read_bytes()
             self.assertEqual(hashlib.sha256(raw).hexdigest(),item['sha256'])
@@ -33,6 +33,7 @@ class ReaderContent(unittest.TestCase):
             remaining=[]
             for i, line in enumerate(source.splitlines()):
                 if item['id'] in {'robin-footer','alrata','sknyune-3','aduin','tadaima-shoukaichu','senshuraku'} and i == 0:continue
+                if item['id'] == 'tadaima-shoukaichu' and line == '只今ショウカイ中　付録':continue
                 if item['id'] == 'alrata' and re.fullmatch(r'(?:第[一二三]部|[一二三四五六七])　.+',line):continue
                 if item['id'] in {'sknyune-3','aduin','tadaima-shoukaichu','senshuraku'} and re.fullmatch(r'EP[0-9]+(?:　.+|「.+」)',line):continue
                 if re.fullmatch(r'偽書0[12][:：].*',line):continue
@@ -60,7 +61,7 @@ class ReaderContent(unittest.TestCase):
                                  [line for line in remaining if line.strip()], item['file'])
             else:
                 self.assertEqual(normalize(''.join(actual)),normalize(''.join(remaining)),item['file'])
-        self.assertEqual(sum(counts.values()),145)
+        self.assertEqual(sum(counts.values()),146)
 
     def test_new_works_discoverable_with_parts_and_subtitles(self):
         import xml.etree.ElementTree as ET
@@ -88,11 +89,16 @@ class ReaderContent(unittest.TestCase):
                 self.assertIn(work,(ROOT/page).read_text(),page)
             self.assertTrue((ROOT/'novels'/slug/(chapter+'.html')).exists())
             self.assertTrue((ROOT/'text'/(slug+'.txt')).exists())
-        self.assertNotIn('只今ショウカイ中　付録',(ROOT/'content/只今ショウカイ中.txt').read_text())
+        appendix='novels/tadaima-shoukaichu/appendix'
+        work=(ROOT/'novels/tadaima-shoukaichu/index.html').read_text()
+        self.assertIn('全7話',work)
+        self.assertIn(appendix+'.html',work)
+        self.assertIn(appendix+'.txt',(ROOT/'text/index.html').read_text())
+        self.assertIn('カラベイ海軍 第1艦隊資料',(ROOT/(appendix+'.txt')).read_text())
         self.assertNotIn('novels/senshuraku/ep1.txt',(ROOT/'text/index.html').read_text())
         self.assertNotIn('novels/senshuraku/ep1.html',(ROOT/'sitemap.xml').read_text())
         index=json.loads((ROOT/'search-index.json').read_text())
-        for slug,count,spoiler in (('senshuraku',10,True),('tadaima-shoukaichu',6,False)):
+        for slug,count,spoiler in (('senshuraku',10,True),('tadaima-shoukaichu',7,False)):
             entries=[e for e in index if e['path'].startswith(f'novels/{slug}/')]
             self.assertEqual(len(entries),count)
             self.assertTrue(all(e['spoiler']==spoiler for e in entries))

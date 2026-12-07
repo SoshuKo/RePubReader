@@ -79,6 +79,13 @@ def import_new_episodes(slug, title, raw):
                 yield f'part-{i+1}-chapter-{j+1}', chapter[0], part[0], body.strip('\n')
         return
 
+    appendix = None
+    if slug == 'tadaima-shoukaichu':
+        mark = re.search(r'^只今ショウカイ中　付録$', raw, re.M)
+        if not mark:
+            raise ValueError(f'Missing appendix: {title}')
+        appendix = ('appendix', mark[0], title, raw[mark.end():].strip('\n'))
+        raw = raw[:mark.start()]
     matches = list(TITLED_EPISODE.finditer(raw))
     for i, episode in enumerate(matches):
         body = raw[episode.end():matches[i+1].start() if i+1<len(matches) else len(raw)]
@@ -93,6 +100,8 @@ def import_new_episodes(slug, title, raw):
                 preface = raw[:episode.start()].split('\n', 1)[1].strip('\n')
                 body = preface + '\n\n' + body.lstrip('\n')
         yield 'ep' + episode[1], heading, title, body.strip('\n')
+    if appendix:
+        yield appendix
 
 
 def parse_book(slug,title,filename,logo):
