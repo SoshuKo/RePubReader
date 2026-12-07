@@ -24,7 +24,7 @@ class Article(HTMLParser):
 class ReaderContent(unittest.TestCase):
     def test_source_fidelity_and_all_episodes(self):
         manifest=json.loads((ROOT/'content/manifest.json').read_text())
-        counts={'karabatan':9,'haropinon':13,'haropinon-2':6,'sknyune':11,'sknyune-2':6,'ura-haropinon':6,'maid-of-sun':6,'concealer':6,'sheriff':12,'villains':5,'automata':6,'robin-footer':8,'alrata':20,'sknyune-3':6,'aduin':7,'a741e9d3c60f':1,'b82d6f41a907':1}
+        counts={'karabatan':9,'haropinon':13,'haropinon-2':6,'sknyune':11,'sknyune-2':6,'ura-haropinon':6,'maid-of-sun':6,'concealer':6,'sheriff':12,'villains':5,'automata':6,'robin-footer':8,'alrata':20,'sknyune-3':6,'aduin':7,'tadaima-shoukaichu':6,'senshuraku':10,'a741e9d3c60f':1,'b82d6f41a907':1}
         for item in manifest:
             raw=(ROOT/'content'/item['file']).read_bytes()
             self.assertEqual(hashlib.sha256(raw).hexdigest(),item['sha256'])
@@ -32,9 +32,9 @@ class ReaderContent(unittest.TestCase):
             # Remove only standalone work/volume/episode headings, never prose.
             remaining=[]
             for i, line in enumerate(source.splitlines()):
-                if item['id'] in {'robin-footer','alrata','sknyune-3','aduin'} and i == 0:continue
+                if item['id'] in {'robin-footer','alrata','sknyune-3','aduin','tadaima-shoukaichu','senshuraku'} and i == 0:continue
                 if item['id'] == 'alrata' and re.fullmatch(r'(?:第[一二三]部|[一二三四五六七])　.+',line):continue
-                if item['id'] in {'sknyune-3','aduin'} and re.fullmatch(r'EP[0-9]+　.+',line):continue
+                if item['id'] in {'sknyune-3','aduin','tadaima-shoukaichu','senshuraku'} and re.fullmatch(r'EP[0-9]+(?:　.+|「.+」)',line):continue
                 if re.fullmatch(r'偽書0[12][:：].*',line):continue
                 if re.fullmatch(r'EP\d+(?:\.\d+)?|Anomaly\d+[:：].*|第[一二三四五六七八九十百\d]+話[\s　].*',line):continue
                 if line in ('燃費不良オートマタ','悪役の幕間','メイド・オブ・サン','裏: ハーロピノン共和国物語','コンシーラー: 超常部門対策課','スクニューネ共和国物語_v2（統合版）','スクニューネ共和国物語Ⅱ（統合版）','三次元保安官','三次元保安官 Dreams for the Future','三次元保安官 Awakening'):continue
@@ -55,12 +55,12 @@ class ReaderContent(unittest.TestCase):
                 self.assertTrue(split_text.startswith(episode['title']+'\n\n'))
                 self.assertEqual([line for line in split_text.splitlines()[2:] if line.strip()],[line.rstrip('\n') for line in parser.body])
             normalize=lambda s:re.sub(r'\s','',s)
-            if item['id'] in {'robin-footer','alrata','sknyune-3','aduin'}:
+            if item['id'] in {'robin-footer','alrata','sknyune-3','aduin','tadaima-shoukaichu','senshuraku'}:
                 self.assertEqual([line.rstrip('\n') for line in actual],
                                  [line for line in remaining if line.strip()], item['file'])
             else:
                 self.assertEqual(normalize(''.join(actual)),normalize(''.join(remaining)),item['file'])
-        self.assertEqual(sum(counts.values()),129)
+        self.assertEqual(sum(counts.values()),145)
 
     def test_new_works_discoverable_with_parts_and_subtitles(self):
         import xml.etree.ElementTree as ET
@@ -68,7 +68,7 @@ class ReaderContent(unittest.TestCase):
         for slug, first in {'robin-footer':'ep1','alrata':'part-1-chapter-1','sknyune-3':'ep18','aduin':'ep01'}.items():
             work=f'novels/{slug}/index.html'
             episode=f'novels/{slug}/{first}.html'
-            for path in ('index.html','reader.html','reading-order.html','feed.xml','sitemap.xml','site-status.html'):
+            for path in ('index.html','reader.html','reading-order.html','feed.xml','sitemap.xml'):
                 self.assertIn(work,(ROOT/path).read_text(),path)
             self.assertIn(f'text/{slug}.txt',(ROOT/'text/index.txt').read_text())
             self.assertTrue(any(e['path']==episode and e['text'] for e in index))
@@ -79,6 +79,25 @@ class ReaderContent(unittest.TestCase):
         self.assertIn('EP1　第一話　野良犬たちの天幕',(ROOT/'novels/robin-footer/index.html').read_text())
         self.assertIn('novels/sknyune-3/ep18.html',(ROOT/'novels/sknyune-2/ep17.html').read_text())
         ET.parse(ROOT/'feed.xml')
+
+    def test_finale_and_new_side_story(self):
+        new_entries={'tadaima-shoukaichu':'ep01','senshuraku':'ep1'}
+        for slug,chapter in new_entries.items():
+            work=f'novels/{slug}/index.html'
+            for page in ('index.html','reader.html','reading-order.html','site-status.html','feed.xml'):
+                self.assertIn(work,(ROOT/page).read_text(),page)
+            self.assertTrue((ROOT/'novels'/slug/(chapter+'.html')).exists())
+            self.assertTrue((ROOT/'text'/(slug+'.txt')).exists())
+        self.assertNotIn('只今ショウカイ中　付録',(ROOT/'content/只今ショウカイ中.txt').read_text())
+        self.assertNotIn('novels/senshuraku/ep1.txt',(ROOT/'text/index.html').read_text())
+        self.assertNotIn('novels/senshuraku/ep1.html',(ROOT/'sitemap.xml').read_text())
+        index=json.loads((ROOT/'search-index.json').read_text())
+        for slug,count,spoiler in (('senshuraku',10,True),('tadaima-shoukaichu',6,False)):
+            entries=[e for e in index if e['path'].startswith(f'novels/{slug}/')]
+            self.assertEqual(len(entries),count)
+            self.assertTrue(all(e['spoiler']==spoiler for e in entries))
+        self.assertIn('EP1「開演前」',(ROOT/'novels/senshuraku/ep1.html').read_text())
+        self.assertIn('EP01　只今紹介中',(ROOT/'novels/tadaima-shoukaichu/ep01.html').read_text())
 
     def test_links_ids_and_retirement(self):
         for p in [ROOT/'index.html',ROOT/'reader.html',ROOT/'reading-order.html',*ROOT.glob('novels/**/*.html')]:
@@ -108,7 +127,7 @@ class ReaderContent(unittest.TestCase):
         self.assertIn('class="colophon-mark"',(ROOT/'index.html').read_text())
 
     def test_spoiler_gates_and_static_navigation(self):
-        for slug in ['sheriff','ura-haropinon']:
+        for slug in ['sheriff','ura-haropinon','senshuraku']:
             for p in (ROOT/'novels'/slug).glob('*.html'):
                 source=p.read_text()
                 self.assertIn('ネタバレ注意：本作品には、亜空世界全体に関わる重大な情報が含まれます。共和国物語シリーズを読了してからお読みいただくことを強く推奨します。',source)

@@ -90,6 +90,18 @@
     "episodes": 7
   },
   {
+    "id": "tadaima-shoukaichu",
+    "file": "只今ショウカイ中.txt",
+    "sha256": "babc0c9052a583e4dc66286ac1e2e7deb3502f5dfd0966a2db4e22c367a174bf",
+    "episodes": 6
+  },
+  {
+    "id": "senshuraku",
+    "file": "千秋楽.txt",
+    "sha256": "7d1750dfbb921cc2a37d8cd7db90837750e82585f5274b0170442efdb477f6f7",
+    "episodes": 10
+  },
+  {
     "id": "a741e9d3c60f",
     "file": "偽書01.txt",
     "sha256": "051a9bd75770a7cff425bed6277d0c4db32a0c8fee7bb056cc98d32da658316e",

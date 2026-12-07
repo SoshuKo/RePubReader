@@ -1,5 +1,5 @@
 # ロビンフッター
-更新日: 2026-12-06
+更新日: 2026-12-07
 作品ページ: https://soshuko.github.io/RePubReader/novels/robin-footer/index.html
 マヌルケッタを舞台にした外伝です。単独でも読めます。外伝を含むルートでは、アルラータ共和国物語の前に置いています。
 最初から読む: https://soshuko.github.io/RePubReader/novels/robin-footer/ep1.html

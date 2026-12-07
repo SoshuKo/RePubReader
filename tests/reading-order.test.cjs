@@ -11,9 +11,9 @@ const next = (id, progress={}, route='main') => routing.episodes(book(id.split('
 const completed = id => Object.fromEntries(book(id).episodes.map(e => [e.id,{done:true}]));
 
 test('main route and full route preserve the editorial order', () => {
-  assert.deepEqual(routing.routes.main,['karabatan','haropinon','haropinon-2','alrata','sknyune','sknyune-2','sknyune-3']);
-  assert.deepEqual(routing.routes.all,['karabatan','haropinon','haropinon-2','robin-footer','alrata','sknyune','villains','sknyune-2','aduin','sknyune-3','maid-of-sun','concealer','sheriff','ura-haropinon','automata']);
-  assert.equal(catalog.length,15);
+  assert.deepEqual(routing.routes.main,['karabatan','haropinon','haropinon-2','alrata','sknyune','sknyune-2','sknyune-3','senshuraku']);
+  assert.deepEqual(routing.routes.all,['karabatan','haropinon','haropinon-2','robin-footer','alrata','sknyune','tadaima-shoukaichu','villains','sknyune-2','aduin','sknyune-3','maid-of-sun','concealer','sheriff','ura-haropinon','automata','senshuraku']);
+  assert.equal(catalog.length,17);
   assert.ok(catalog.every(b => !b.hidden));
 });
 test('first Karabatan read follows EP1 EP2 EP0 EP3 and retains EP4.5', () => {
@@ -48,12 +48,15 @@ test('finishing Karabatan can lead to the Haropinon prologue',()=>{
 test('sequel numbers are preserved and full route inserts Villains',()=>{
   assert.equal(next('haropinon/ep12'),'haropinon-2/ep13');
   assert.equal(next('sknyune/ep11'),'sknyune-2/ep12');
-  assert.equal(next('sknyune/ep11',{},'all'),'villains/ep1');
+  assert.equal(next('sknyune/ep11',{},'all'),'tadaima-shoukaichu/ep01');
+  assert.equal(next('tadaima-shoukaichu/ep06',{},'all'),'villains/ep1');
   assert.equal(next('villains/ep5',{},'all'),'sknyune-2/ep12');
   assert.equal(next('sknyune-2/ep17'),'sknyune-3/ep18');
   assert.equal(next('sknyune-2/ep17',{},'all'),'aduin/ep01');
   assert.equal(next('aduin/ep07',{},'all'),'sknyune-3/ep18');
-  assert.equal(next('sknyune-3/ep23'),undefined);
+  assert.equal(next('sknyune-3/ep23'),'senshuraku/ep1');
+  assert.equal(next('automata/episode-06',{},'all'),'senshuraku/ep1');
+  assert.equal(next('senshuraku/ep10',{},'all'),undefined);
   assert.equal(next('sknyune-3/ep23',{},'all'),'maid-of-sun/ep1');
   assert.equal(next('haropinon-2/ep18'),'alrata/part-1-chapter-1');
   assert.equal(next('haropinon-2/ep18',{},'all'),'robin-footer/ep1');

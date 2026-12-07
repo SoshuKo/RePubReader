@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from reading_order import MAIN, ALL, WARNING, ordered_episodes
 
-UPDATED = '2026-12-06'
+UPDATED = '2026-12-07'
 RETIRED = [
     ('登場人物辞典', 'characters.html'),
     ('用語辞典', 'glossary.html'),
@@ -14,6 +14,7 @@ RETIRED = [
 
 def warning(book, episode=None):
     if book['spoiler']:
+        if book['id']=='senshuraku': return WARNING + ' 本編のみではスクニューネ共和国物語Ⅲの後、外伝を含む場合はルートの最後をおすすめします。'
         return WARNING + (' 三次元保安官の読了後をおすすめします。' if book['id']=='ura-haropinon' else '')
     if episode and episode['id']=='haropinon/ep0':
         return 'このEP0はカラバァタン共和国物語の読了者向けプロローグです。未読の方はEP1からお読みください。'
@@ -31,7 +32,7 @@ def build_text_access(books, write, base):
     public={b['id']:b for b in books if not b['hidden']}
     chapter_count=sum(len(b['episodes']) for b in public.values())
     retired='・'.join(name for name,_ in RETIRED)
-    status=f'''<p><a href="{base}">RePubS</a></p><h1>サイトの更新情報</h1><p>更新日：<time datetime="{UPDATED}">{UPDATED}</time></p><p>新版の小説{len(public)}作品・{chapter_count}話を公開しています。本文は各話ごとのページとtxtで読めます。</p><h2>追加した作品</h2><ul>{''.join(f'<li><a href="{base+b["path"]}">{html.escape(b["title"])}</a></li>' for b in (public[k] for k in ('robin-footer','alrata','sknyune-3','aduin')))}</ul><h2>旧ページについて</h2><p>{retired}、Taswar、りぷにす、Axar、旧版の小説は公開を終了しました。</p><p>検索結果にこれらが表示される場合がありますが、現在の掲載内容ではありません。削除したページのURLは404（ページなし）を返します。</p><p><a href="{base}reader.html">現在の作品一覧</a> ／ <a href="{base}text/index.html">テキスト目次</a> ／ <a href="{base}reading-order.html">推奨読書順</a></p>'''
+    status=f'''<p><a href="{base}">RePubS</a></p><h1>サイトの更新情報</h1><p>更新日：<time datetime="{UPDATED}">{UPDATED}</time></p><p>新版の小説{len(public)}作品・{chapter_count}話を公開しています。本文は各話ごとのページとtxtで読めます。</p><h2>追加した作品</h2><ul>{''.join(f'<li><a href="{base+b["path"]}">{html.escape(b["title"])}</a></li>' for b in (public[k] for k in ('tadaima-shoukaichu','senshuraku')))}</ul><h2>旧ページについて</h2><p>{retired}、Taswar、りぷにす、Axar、旧版の小説は公開を終了しました。</p><p>検索結果にこれらが表示される場合がありますが、現在の掲載内容ではありません。削除したページのURLは404（ページなし）を返します。</p><p><a href="{base}reader.html">現在の作品一覧</a> ／ <a href="{base}text/index.html">テキスト目次</a> ／ <a href="{base}reading-order.html">推奨読書順</a></p>'''
     write('site-status.html',plain_page('サイトの更新情報',status,base+'site-status.html'))
     write('site-status.json',json.dumps(dict(updated=UPDATED,current_catalog=base+'text/index.txt',
         reading_order=base+'reading-order.html',retired=[dict(name=name,url=base+path,status=404) for name,path in RETIRED]),ensure_ascii=False,indent=2)+'\n')
@@ -107,6 +108,6 @@ def build_text_access(books, write, base):
 
 カラバァタン共和国物語はEP1から。推奨順はEP1 → EP2 → EP0 → EP3 → EP4 → EP4.5 → EP5 → EP6 → EP7です。
 ハーロピノン共和国物語のEP0は前作読了者向けで、未読の方はEP1からです。
-三次元保安官・裏：ハーロピノン共和国物語には重大なネタバレがあります。本文を読む前に作品ページの案内を確認してください。
+三次元保安官・裏：ハーロピノン共和国物語・千秋楽には重大なネタバレがあります。本文を読む前に作品ページの案内を確認してください。
 '''
     write('llms.txt',llms)
