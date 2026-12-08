@@ -102,6 +102,12 @@
     "episodes": 10
   },
   {
+    "id": "sakura-tsukiyo",
+    "file": "桜月夜.txt",
+    "sha256": "85f33416c51ee7ec15c00178bda23358da41a4496e4910c63667e92ae8c8f1f2",
+    "episodes": 6
+  },
+  {
     "id": "a741e9d3c60f",
     "file": "偽書01.txt",
     "sha256": "051a9bd75770a7cff425bed6277d0c4db32a0c8fee7bb056cc98d32da658316e",

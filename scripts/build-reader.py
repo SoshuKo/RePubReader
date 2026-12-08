@@ -31,6 +31,7 @@ BOOKS = [
  ('aduin','アデューン！','アデューン！.txt',None),
  ('tadaima-shoukaichu','只今ショウカイ中','只今ショウカイ中.txt',None),
  ('senshuraku','亜空世界　最終章『千秋楽』','千秋楽.txt',None),
+ ('sakura-tsukiyo','桜月夜','桜月夜.txt',None),
  (HIDDEN[0],'偽書01：EPisodeEucomis','偽書01.txt',None),
  (HIDDEN[1],'偽書02：EPisodeSnowdrop','偽書02.txt',None),
 ]
@@ -52,7 +53,8 @@ SYNOPSES = {
  "aduin": "1996年秋、リポーツ。Aduīnの新人ミナツは、希望していた「猫」こと家電部門ではなく、地下の録音室にいる「魚」こと音楽部門に配属される。相棒は「ワン」と鳴きながら企画を量産する試作AI。予算も実績もない部署で、まだ誰にも聴かせるつもりのない音を拾う。",
 
  "tadaima-shoukaichu": "1999年春、カラベイ北部。艦艇雑誌を手放さない新人タイラン・カイの配属先は、雑誌に写真すら載っていない哨戒艦「カウ」。最初の仕事は錆落としで、国境の海では向こうの艇にも同じ年頃の見張りがいる。国防省で新型機の導入が進む一方、小さな艦の乗組員たちは今日も海に出る。",
- "senshuraku": "2000年8月。VUISALは初めてのウォール公演に向けて海を渡る。ヴィオンたちを迎えたのは、初めて来た街で掲げられた「おかえりなさい」の横断幕。一方、ヘリエンの病室には今週も白い百合が届く。舞台の開演が近づくころ、遠く離れた場所で続いてきた物語が交わり始める。"
+ "senshuraku": "2000年8月。VUISALは初めてのウォール公演に向けて海を渡る。ヴィオンたちを迎えたのは、初めて来た街で掲げられた「おかえりなさい」の横断幕。一方、ヘリエンの病室には今週も白い百合が届く。舞台の開演が近づくころ、遠く離れた場所で続いてきた物語が交わり始める。",
+ "sakura-tsukiyo": "2000年4月、リュウランド皇国のメイコウ。サヤ・ハルゼラは、子どものころに覚えた祝詞のとおり、境内の桜の下から淡い紫の石を見つける。頭の中の声「つきちゃん」が止めるのも聞かず、石を両手で包むと、指の隙間から百十年前の春の光がこぼれた。",
 }
 
 HEADING = re.compile(r'^(?:EP\d+(?:\.\d+)?|Anomaly\d+[:：].+|第[一二三四五六七八九十百\d]+話[\s　].+)$',re.M)
@@ -110,7 +112,7 @@ def parse_book(slug,title,filename,logo):
         body=raw.split('\n',1)[1].strip()
         e=dict(id=f'{slug}/text',title=title,group=title,path=f'novels/{slug}/text.html',body=body,characters=len(re.sub(r'\s','',body)))
         return decorate(dict(id=slug,title=title,source=filename,logo=None,path=f'novels/{slug}/index.html',episodes=[e],characters=e['characters'],sha256=hashlib.sha256((ROOT/'content'/filename).read_bytes()).hexdigest()))
-    if slug in {'robin-footer', 'alrata', 'sknyune-3', 'aduin', 'tadaima-shoukaichu', 'senshuraku'}:
+    if slug in {'robin-footer', 'alrata', 'sknyune-3', 'aduin', 'tadaima-shoukaichu', 'senshuraku', 'sakura-tsukiyo'}:
         episodes = [
             dict(id=f'{slug}/{token}', title=heading, group=group,
                  path=f'novels/{slug}/{token}.html', body=body,
@@ -231,6 +233,7 @@ def protect(body,book,episode=None):
     prologue=episode and episode['id']=='haropinon/ep0'
     if not book['spoiler'] and not prologue: return body
     warning=WARNING
+    if book['id']=='sakura-tsukiyo': warning+=' 裏：ハーロピノン共和国物語の読了後をおすすめします。'
     if book['id']=='senshuraku': warning+=' 本編のみではスクニューネ共和国物語Ⅲの後、外伝を含む場合はルートの最後をおすすめします。'
     if book['id']=='ura-haropinon': warning+=' 三次元保安官を読了してからお読みいただくことをおすすめします。'
     if prologue: warning='このEP0はカラバァタン共和国物語の読了者向けプロローグです。未読の方にはEP1からの読書をおすすめします。'
@@ -342,7 +345,7 @@ def build():
             search_entries.append(dict(book=b['title'],title=e['title'],path=e['path'],text=e['body'],spoiler=bool(b['spoiler'])))
     write('search-index.json',json.dumps(search_entries,ensure_ascii=False,separators=(',',':'))+'\n')
     search_script="""<script>(()=>{const form=document.getElementById('global-search-form'),input=document.getElementById('global-search-input'),spoilerBox=document.getElementById('global-search-spoiler'),status=document.getElementById('global-search-status'),list=document.getElementById('global-search-results');let indexPromise;async function run(){const term=input.value.trim();if(!term)return;const includeSpoiler=spoilerBox.checked;status.textContent='検索しています…';list.replaceChildren();try{indexPromise=indexPromise||fetch('search-index.json').then(r=>{if(!r.ok)throw new Error();return r.json();});const entries=await indexPromise;let hits=0;for(const entry of entries){if(entry.spoiler&&!includeSpoiler)continue;let count=0,at=entry.text.indexOf(term),first=at;while(at>=0){count++;at=entry.text.indexOf(term,at+term.length);}if(!count)continue;hits++;const li=document.createElement('li'),a=document.createElement('a');a.href=entry.path;a.textContent=entry.book+' · '+entry.title+(entry.spoiler?'（ネタバレ注意）':'');const snip=document.createElement('p');snip.textContent=(first>30?'…':'')+entry.text.slice(Math.max(0,first-30),first+term.length+50).split(String.fromCharCode(10)).join(' ')+(count>1?'（'+count+'か所）':'');li.append(a,snip);list.append(li);if(hits>=100)break;}status.textContent=hits?hits+'件の話が見つかりました。':'見つかりませんでした。';}catch{status.textContent='検索データを読み込めませんでした。';}}form.addEventListener('submit',e=>{e.preventDefault();run();});spoilerBox.addEventListener('change',()=>{if(input.value.trim())run();});})();</script>"""
-    search_main='<main id="main" class="home"><h1>全文検索</h1><p class="reader-intro">公開中の作品の本文から言葉を探します。初期状態では重大なネタバレのある作品（三次元保安官・裏：ハーロピノン共和国物語・千秋楽）を除きます。「ネタバレを含む」を選ぶとそれらの作品も対象になります。ハーロピノン共和国物語EP0はどちらでも検索できます。</p><form id="global-search-form"><label for="global-search-input">本文中の言葉</label><div class="search-row"><input id="global-search-input" type="search" required maxlength="100"><button type="submit">検索</button></div><label class="setting check"><input type="checkbox" id="global-search-spoiler"> ネタバレのある作品も含める</label></form><p id="global-search-status" role="status"></p><ol id="global-search-results"></ol>'+search_script+'</main>'
+    search_main='<main id="main" class="home"><h1>全文検索</h1><p class="reader-intro">公開中の作品の本文から言葉を探します。初期状態では重大なネタバレのある作品（三次元保安官・裏：ハーロピノン共和国物語・桜月夜・千秋楽）を除きます。「ネタバレを含む」を選ぶとそれらの作品も対象になります。ハーロピノン共和国物語EP0はどちらでも検索できます。</p><form id="global-search-form"><label for="global-search-input">本文中の言葉</label><div class="search-row"><input id="global-search-input" type="search" required maxlength="100"><button type="submit">検索</button></div><label class="setting check"><input type="checkbox" id="global-search-spoiler"> ネタバレのある作品も含める</label></form><p id="global-search-status" role="status"></p><ol id="global-search-results"></ol>'+search_script+'</main>'
     write('search.html',shell('全文検索',search_main,'search.html'))
     characters=json.loads((ROOT/'content/characters.json').read_text(encoding='utf-8'))
     cards=[]

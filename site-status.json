@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-07",
+  "updated": "2026-12-09",
   "current_catalog": "https://soshuko.github.io/RePubReader/text/index.txt",
   "reading_order": "https://soshuko.github.io/RePubReader/reading-order.html",
   "retired": [
@@ -24,5 +24,5 @@
       "status": 404
     }
   ],
-  "revision": "3ce196a8a4dad39c"
+  "revision": "fe51ca6b4ca0cf5b"
 }

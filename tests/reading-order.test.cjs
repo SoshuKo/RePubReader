@@ -12,8 +12,8 @@ const completed = id => Object.fromEntries(book(id).episodes.map(e => [e.id,{don
 
 test('main route and full route preserve the editorial order', () => {
   assert.deepEqual(routing.routes.main,['karabatan','haropinon','haropinon-2','sknyune','sknyune-2','sknyune-3','senshuraku']);
-  assert.deepEqual(routing.routes.all,['karabatan','haropinon','haropinon-2','robin-footer','alrata','sknyune','tadaima-shoukaichu','villains','sknyune-2','aduin','sknyune-3','maid-of-sun','concealer','sheriff','ura-haropinon','automata','senshuraku']);
-  assert.equal(catalog.length,17);
+  assert.deepEqual(routing.routes.all,['karabatan','haropinon','haropinon-2','robin-footer','alrata','sknyune','tadaima-shoukaichu','villains','sknyune-2','aduin','sknyune-3','maid-of-sun','concealer','sheriff','ura-haropinon','sakura-tsukiyo','automata','senshuraku']);
+  assert.equal(catalog.length,18);
   assert.ok(catalog.every(b => !b.hidden));
 });
 test('first Karabatan read follows EP1 EP2 EP0 EP3 and retains EP4.5', () => {
@@ -70,6 +70,8 @@ test('Sheriff volumes and Ura follow the specified order',()=>{
   assert.equal(next('sheriff/episode-06',{},'all'),'sheriff/episode-07');
   assert.equal(next('sheriff/episode-10',{},'all'),'sheriff/episode-11');
   assert.equal(next('sheriff/episode-12',{},'all'),'ura-haropinon/ep1');
+  assert.equal(next('ura-haropinon/ep6',{},'all'),'sakura-tsukiyo/ep01');
+  assert.equal(next('sakura-tsukiyo/ep06',{},'all'),'automata/episode-01');
 });
 test('hidden editions are isolated from both public routes and link 01 to 02',()=>{
   const privateCatalog=JSON.parse(fs.readFileSync(path.join(root,'novels/a741e9d3c60f/catalog.js'),'utf8').replace('window.READER_CATALOG.push(...','').trim().replace(/\);$/,''));

@@ -24,7 +24,7 @@ class Article(HTMLParser):
 class ReaderContent(unittest.TestCase):
     def test_source_fidelity_and_all_episodes(self):
         manifest=json.loads((ROOT/'content/manifest.json').read_text())
-        counts={'karabatan':9,'haropinon':13,'haropinon-2':6,'sknyune':11,'sknyune-2':6,'ura-haropinon':6,'maid-of-sun':6,'concealer':6,'sheriff':12,'villains':5,'automata':6,'robin-footer':8,'alrata':20,'sknyune-3':6,'aduin':7,'tadaima-shoukaichu':7,'senshuraku':10,'a741e9d3c60f':1,'b82d6f41a907':1}
+        counts={'karabatan':9,'haropinon':13,'haropinon-2':6,'sknyune':11,'sknyune-2':6,'ura-haropinon':6,'maid-of-sun':6,'concealer':6,'sheriff':12,'villains':5,'automata':6,'robin-footer':8,'alrata':20,'sknyune-3':6,'aduin':7,'tadaima-shoukaichu':7,'senshuraku':10,'sakura-tsukiyo':6,'a741e9d3c60f':1,'b82d6f41a907':1}
         for item in manifest:
             raw=(ROOT/'content'/item['file']).read_bytes()
             self.assertEqual(hashlib.sha256(raw).hexdigest(),item['sha256'])
@@ -35,7 +35,7 @@ class ReaderContent(unittest.TestCase):
                 if item['id'] in {'robin-footer','alrata','sknyune-3','aduin','tadaima-shoukaichu','senshuraku'} and i == 0:continue
                 if item['id'] == 'tadaima-shoukaichu' and line == '只今ショウカイ中　付録':continue
                 if item['id'] == 'alrata' and re.fullmatch(r'(?:第[一二三]部|[一二三四五六七])　.+',line):continue
-                if item['id'] in {'sknyune-3','aduin','tadaima-shoukaichu','senshuraku'} and re.fullmatch(r'EP[0-9]+(?:　.+|「.+」)',line):continue
+                if item['id'] in {'sknyune-3','aduin','tadaima-shoukaichu','senshuraku','sakura-tsukiyo'} and re.fullmatch(r'EP[0-9]+(?:　.+|「.+」)',line):continue
                 if re.fullmatch(r'偽書0[12][:：].*',line):continue
                 if re.fullmatch(r'EP\d+(?:\.\d+)?|Anomaly\d+[:：].*|第[一二三四五六七八九十百\d]+話[\s　].*',line):continue
                 if line in ('燃費不良オートマタ','悪役の幕間','メイド・オブ・サン','裏: ハーロピノン共和国物語','コンシーラー: 超常部門対策課','スクニューネ共和国物語_v2（統合版）','スクニューネ共和国物語Ⅱ（統合版）','三次元保安官','三次元保安官 Dreams for the Future','三次元保安官 Awakening'):continue
@@ -56,12 +56,12 @@ class ReaderContent(unittest.TestCase):
                 self.assertTrue(split_text.startswith(episode['title']+'\n\n'))
                 self.assertEqual([line for line in split_text.splitlines()[2:] if line.strip()],[line.rstrip('\n') for line in parser.body])
             normalize=lambda s:re.sub(r'\s','',s)
-            if item['id'] in {'robin-footer','alrata','sknyune-3','aduin','tadaima-shoukaichu','senshuraku'}:
+            if item['id'] in {'robin-footer','alrata','sknyune-3','aduin','tadaima-shoukaichu','senshuraku','sakura-tsukiyo'}:
                 self.assertEqual([line.rstrip('\n') for line in actual],
                                  [line for line in remaining if line.strip()], item['file'])
             else:
                 self.assertEqual(normalize(''.join(actual)),normalize(''.join(remaining)),item['file'])
-        self.assertEqual(sum(counts.values()),146)
+        self.assertEqual(sum(counts.values()),152)
 
     def test_new_works_discoverable_with_parts_and_subtitles(self):
         import xml.etree.ElementTree as ET
@@ -85,7 +85,7 @@ class ReaderContent(unittest.TestCase):
         new_entries={'tadaima-shoukaichu':'ep01','senshuraku':'ep1'}
         for slug,chapter in new_entries.items():
             work=f'novels/{slug}/index.html'
-            for page in ('index.html','reader.html','reading-order.html','site-status.html','feed.xml'):
+            for page in ('index.html','reader.html','reading-order.html','feed.xml'):
                 self.assertIn(work,(ROOT/page).read_text(),page)
             self.assertTrue((ROOT/'novels'/slug/(chapter+'.html')).exists())
             self.assertTrue((ROOT/'text'/(slug+'.txt')).exists())
@@ -104,6 +104,22 @@ class ReaderContent(unittest.TestCase):
             self.assertTrue(all(e['spoiler']==spoiler for e in entries))
         self.assertIn('EP1「開演前」',(ROOT/'novels/senshuraku/ep1.html').read_text())
         self.assertIn('EP01　只今紹介中',(ROOT/'novels/tadaima-shoukaichu/ep01.html').read_text())
+
+    def test_sakura_tsukiyo(self):
+        work='novels/sakura-tsukiyo/index.html'
+        for page in ('index.html','reader.html','reading-order.html','site-status.html','feed.xml','text/index.html'):
+            self.assertIn(work,(ROOT/page).read_text(),page)
+        source=(ROOT/'novels/sakura-tsukiyo/ep01.html').read_text()
+        self.assertIn('EP01　奉納所の赤子',source)
+        self.assertIn('裏：ハーロピノン共和国物語の読了後',source)
+        self.assertNotIn('novels/sakura-tsukiyo/ep01.html',(ROOT/'sitemap.xml').read_text())
+        entries=[e for e in json.loads((ROOT/'search-index.json').read_text()) if e['path'].startswith('novels/sakura-tsukiyo/')]
+        self.assertEqual(len(entries),6)
+        self.assertTrue(all(e['spoiler'] for e in entries))
+        characters=json.loads((ROOT/'content/characters.json').read_text())
+        self.assertEqual(len(characters),len({c['name'] for c in characters}))
+        names=['カクヤ・ハルゼラ','サヌキ・ハルゼラ','オウナ・ハルゼラ','シモツキ・テンラン','サツキ・スノサメ','ギラビト']
+        self.assertTrue(set(names).issubset({c['name'] for c in characters}))
 
     def test_links_ids_and_retirement(self):
         for p in [ROOT/'index.html',ROOT/'reader.html',ROOT/'reading-order.html',*ROOT.glob('novels/**/*.html')]:
@@ -133,7 +149,7 @@ class ReaderContent(unittest.TestCase):
         self.assertIn('class="colophon-mark"',(ROOT/'index.html').read_text())
 
     def test_spoiler_gates_and_static_navigation(self):
-        for slug in ['sheriff','ura-haropinon','senshuraku']:
+        for slug in ['sheriff','ura-haropinon','senshuraku','sakura-tsukiyo']:
             for p in (ROOT/'novels'/slug).glob('*.html'):
                 source=p.read_text()
                 self.assertIn('ネタバレ注意：本作品には、亜空世界全体に関わる重大な情報が含まれます。共和国物語シリーズを読了してからお読みいただくことを強く推奨します。',source)

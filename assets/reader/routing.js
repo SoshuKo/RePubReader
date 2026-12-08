@@ -2,7 +2,7 @@
   'use strict';
   const routes = {
     main: ['karabatan','haropinon','haropinon-2','sknyune','sknyune-2','sknyune-3','senshuraku'],
-    all: ['karabatan','haropinon','haropinon-2','robin-footer','alrata','sknyune','tadaima-shoukaichu','villains','sknyune-2','aduin','sknyune-3','maid-of-sun','concealer','sheriff','ura-haropinon','automata','senshuraku']
+    all: ['karabatan','haropinon','haropinon-2','robin-footer','alrata','sknyune','tadaima-shoukaichu','villains','sknyune-2','aduin','sknyune-3','maid-of-sun','concealer','sheriff','ura-haropinon','sakura-tsukiyo','automata','senshuraku']
   };
   function complete(book, progress) {
     return !!book?.episodes.length && book.episodes.every(e => progress[e.id]?.done === true);
