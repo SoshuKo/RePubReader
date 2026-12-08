@@ -106,6 +106,13 @@ class ReaderContent(unittest.TestCase):
         self.assertIn('EP01　只今紹介中',(ROOT/'novels/tadaima-shoukaichu/ep01.html').read_text())
 
     def test_sakura_tsukiyo(self):
+        for page in ('index.html','reader.html'):
+            page_html=(ROOT/page).read_text()
+            genres=re.search(r'<section class="genre-section".*?</section>',page_html,re.S)[0]
+            self.assertNotIn('桜月夜',genres)
+            self.assertIn('ロビンフッター',genres)
+            self.assertIn('novels/sakura-tsukiyo/index.html',page_html)
+
         work='novels/sakura-tsukiyo/index.html'
         for page in ('index.html','reader.html','reading-order.html','site-status.html','feed.xml','text/index.html'):
             self.assertIn(work,(ROOT/page).read_text(),page)

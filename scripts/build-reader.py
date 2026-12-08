@@ -204,7 +204,7 @@ def route_picker():
 
 def genre_entries(books):
     by_id={b['id']:b for b in books}
-    return '<section class="genre-section" aria-labelledby="genres-title"><h2 id="genres-title">好みから選ぶ</h2><div class="genre-entries">'+''.join(f'<a href="{by_id[k]["path"]}"><span>{genre}</span><strong>{by_id[k]["title"]}</strong></a>' for k,genre in GENRES.items())+'</div></section>'
+    return '<section class="genre-section" aria-labelledby="genres-title"><h2 id="genres-title">好みから選ぶ</h2><div class="genre-entries">'+''.join(f'<a href="{by_id[k]["path"]}"><span>{genre}</span><strong>{by_id[k]["title"]}</strong></a>' for k,genre in GENRES.items() if k != 'sakura-tsukiyo')+'</div></section>'
 
 def roadmap(books):
     by_id={b['id']:b for b in books}
