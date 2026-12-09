@@ -158,6 +158,23 @@ def dialogs():
 <dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">この話を検索</h2><button data-close>閉じる</button></div><form id="search-form"><label for="search-input">本文中の言葉</label><div class="search-row"><input id="search-input" type="search" required maxlength="100"><button type="submit">検索</button></div></form><p id="search-status" role="status"></p><ol id="search-results"></ol></dialog>
 <div id="notice" role="status" aria-live="polite"></div>'''
 
+PAGE_DESCRIPTIONS = {
+    'index.html': '相州（Soshu_K）が、共同創作の架空世界「亜空世界」を舞台に書いたWeb小説を公開。作品一覧・推奨読書順のほか、架空鉄道の路線図や創作言語カラバル語も掲載しています。',
+    'reader.html': '亜空世界を舞台にした相州（Soshu_K）のWeb小説一覧。あらすじから気になる作品を選び、各作品の目次・本文へ進めます。',
+    'reading-order.html': '亜空世界のWeb小説の推奨読書順。本編だけの順番と外伝を含む順番、前作の読了がおすすめの作品を案内します。',
+    'characters.html': '亜空世界の小説に登場する人物の一覧。名前、肩書き、概要などから検索できます。',
+}
+
+def breadcrumb_metadata(path, book, episode):
+    crumbs=[('RePubS','index.html'),(book['title'],book['path'])]
+    if episode:
+        crumbs.append((episode['title'],path))
+    data={'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':[
+        {'@type':'ListItem','position':i,'name':name,'item':BASE+quote(target)}
+        for i,(name,target) in enumerate(crumbs,1)
+    ]}
+    return '<script type="application/ld+json">'+json.dumps(data,ensure_ascii=False).replace('<',r'\u003c')+'</script>'
+
 def shell(title,content,path='index.html',book=None,episode=None):
     depth=len(Path(path).parts)-1; prefix='../'*depth
     version=hashlib.sha256(b''.join((ROOT/'assets/reader'/name).read_bytes() for name in ['reader.css','reader.js','routing.js','catalog.js'])).hexdigest()[:12]
@@ -165,13 +182,21 @@ def shell(title,content,path='index.html',book=None,episode=None):
     protected=book and (book['spoiler'] or book['hidden'] or episode and episode['id']=='haropinon/ep0')
     if protected:
         title=book['title']+(' | 本文' if episode else '')
-    synopsis=book.get('synopsis','') if book else ''
-    desc='閲覧前に読書順をご確認ください。' if protected else (synopsis or (f'{book["title"]} {episode["title"]}' if episode else 'Soshu_Kの小説と創作。各作品の目次からお読みいただけます。'))
-    robots='<meta name="robots" content="noindex,nofollow,nosnippet,noimageindex">' if protected else ''
+    if protected:
+        desc='閲覧前に読書順をご確認ください。'
+    elif episode:
+        desc=f'相州（Soshu_K）のWeb小説『{book["title"]}』「{episode["title"]}」の本文。目次と前後の話へのリンクも掲載しています。'
+    elif book:
+        desc=book.get('synopsis') or f'亜空世界のWeb小説『{book["title"]}』の作品紹介・目次・本文。'
+    else:
+        desc=PAGE_DESCRIPTIONS.get(path,'相州（Soshu_K）の亜空世界の小説と創作。')
+    robots=('<meta name="robots" content="noindex,nofollow,nosnippet,noimageindex">' if protected
+            else '<meta name="robots" content="noindex,follow">' if path=='search.html' else '')
+    breadcrumbs=breadcrumb_metadata(path,book,episode) if book and not protected else ''
     private_catalog=f'<script defer src="{prefix}novels/{book["id"]}/catalog.js?v={version}"></script>' if book and book['hidden'] else ''
     text_path=str(Path(path).with_suffix('.txt')) if episode else f'text/{book["id"]}.txt' if book else 'text/index.txt'
     alternate='' if book and book['hidden'] else f'<link rel="alternate" type="text/plain" title="本文・目次のテキスト版" href="{prefix+text_path}"><link rel="help" href="{prefix}llms.txt">'
-    return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | RePubS</title><meta name="description" content="{esc(desc)}"><meta name="theme-color" content="#f7f7f5"><meta name="google-site-verification" content="02NYtmYvbsFZ1hgdCzjDVNtUwTkSz77iIYg7C1UBffs"><link rel="canonical" href="{BASE+path}"><meta property="og:title" content="{esc(title)} | RePubS"><meta property="og:type" content="{'article' if episode else 'website'}"><meta property="og:url" content="{BASE+path}"><meta property="og:description" content="{esc(desc)}"><meta property="og:image" content="{BASE+(book['logo'] if book and book['logo'] else 'assets/images/アイコン.png')}">{robots}{alternate}<link rel="alternate" type="application/atom+xml" title="RePubS 更新情報" href="{prefix}feed.xml"><link rel="icon" href="{prefix}assets/images/アイコン.png"><link rel="manifest" href="{prefix}manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="RePubS"><link rel="apple-touch-icon" href="{prefix}assets/images/アイコン.png"><link rel="stylesheet" href="{prefix}assets/reader/reader.css?v={version}"><script>window.READER_PAGE={config};try{{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('repub-reader-settings-v2')||'{{}}').theme||'light'}}catch{{}}</script><script defer src="{prefix}assets/reader/catalog.js?v={version}"></script>{private_catalog}<script defer src="{prefix}assets/reader/routing.js?v={version}"></script><script defer src="{prefix}assets/reader/reader.js?v={version}"></script></head>
+    return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | RePubS</title><meta name="description" content="{esc(desc)}"><meta name="theme-color" content="#f7f7f5"><meta name="google-site-verification" content="02NYtmYvbsFZ1hgdCzjDVNtUwTkSz77iIYg7C1UBffs"><link rel="canonical" href="{BASE+path}"><meta property="og:title" content="{esc(title)} | RePubS"><meta property="og:type" content="{'article' if episode else 'website'}"><meta property="og:url" content="{BASE+path}"><meta property="og:description" content="{esc(desc)}"><meta property="og:image" content="{BASE+(book['logo'] if book and book['logo'] else 'assets/images/アイコン.png')}">{robots}{breadcrumbs}{alternate}<link rel="alternate" type="application/atom+xml" title="RePubS 更新情報" href="{prefix}feed.xml"><link rel="icon" href="{prefix}assets/images/アイコン.png"><link rel="manifest" href="{prefix}manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="RePubS"><link rel="apple-touch-icon" href="{prefix}assets/images/アイコン.png"><link rel="stylesheet" href="{prefix}assets/reader/reader.css?v={version}"><script>window.READER_PAGE={config};try{{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('repub-reader-settings-v2')||'{{}}').theme||'light'}}catch{{}}</script><script defer src="{prefix}assets/reader/catalog.js?v={version}"></script>{private_catalog}<script defer src="{prefix}assets/reader/routing.js?v={version}"></script><script defer src="{prefix}assets/reader/reader.js?v={version}"></script></head>
 <body class="{'reading' if episode else 'catalog-page'}"><a class="skip-link" href="#main">本文へ移動</a><header class="site-header"><a class="wordmark" href="{prefix}index.html">RePubS</a><nav aria-label="サイト"><a href="{prefix}index.html#novels">小説</a><a href="{prefix}reading-order.html">読書順</a><a href="{prefix}search.html">全文検索</a><a href="{prefix}characters.html">登場人物</a><a class="guide-nav" href="{prefix}index.html#first-guide">はじめての方へ</a><button data-open="bookmarks-dialog">しおり</button><button data-open="settings-dialog">表示設定</button></nav></header>
 {content}
 <footer class="site-footer"><a href="{prefix}index.html">RePubS</a><a href="https://twitter.com/PubRe26174">@PubRe26174</a><a href="{prefix}text/index.html">テキスト目次</a><a href="{prefix}site-status.html">サイトの更新情報</a><a data-refresh href="{Path(path).name}">ページを再読み込み</a><p><a class="colophon-mark" href="{prefix}novels/{HIDDEN[0]}/index.html" rel="nofollow" aria-label="©">©</a> 2026 RePubS. 本文：<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ／ 画像・その他の素材：All rights reserved.</p></footer>{dialogs()}</body></html>'''
@@ -291,13 +316,13 @@ def build():
         hidden_catalog=[b for b in catalog if b['hidden']]
         write(f'novels/{hidden_id}/catalog.js','window.READER_CATALOG.push(...'+json.dumps(hidden_catalog,ensure_ascii=False,separators=(',',':'))+');\n')
     cards=''.join(f'''<article class="book"><a class="book-cover" href="{b['path']}">{logo_html(b)}</a><div class="book-info"><h3><a href="{b['path']}">{esc(b['title'])}</a></h3>{labels(b)}<p class="muted">全{len(b['episodes'])}話 <span class="divider">／</span> {b['characters']:,}字</p>{f'<p class="synopsis">{esc(b["synopsis"])}</p>' if b.get("synopsis") else ""}<div class="book-progress" data-progress="{b['id']}"></div><a class="continue-link" data-continue="{b['id']}" hidden>続きから読む</a></div></article>''' for b in public)
-    guide=''.join(f'<a href="{url}"><img src="assets/images/{im}" alt="" width="48" height="48"><span>{label}</span></a>' for url,im,label in [('reader.html','小説アイコン.png','小説を読む'),('地理/realtimemap.html','地理アイコン.png','リアルタイム路線図を見る'),('言語/karabar-overview.html','言語アイコン.png','カラバル語を知る'),('観光/visit.html','観光アイコン.png','カラベイを知る')])
+    guide=''.join(f'<a href="{url}"><img src="assets/images/{im}" alt="" width="48" height="48"><span>{label}</span></a>' for url,im,label in [('reader.html','小説アイコン.png','小説を読む'),('地理/realtimemap.html','地理アイコン.png','架空鉄道の路線図を見る'),('言語/karabar-overview.html','言語アイコン.png','創作言語カラバル語を知る'),('観光/visit.html','観光アイコン.png','カラベイを知る')])
     related='''<details id="related"><summary>関連ページ</summary><div class="related-grid"><div><h3>地理</h3><a href="地理/geo.html">カラベイ地理アーカイブ</a><a href="地理/trainmap.html">カラベイ総合乗換案内</a><a href="地理/realtimemap.html">鉄道リアルタイムマップ</a></div><div><h3>言語</h3><a href="言語/karabar-overview.html">カラバル語概要・文法解説</a><a href="言語/fullgrammar.html">カラバル語 文法総覧</a><a href="言語/langdictionary.html">カラバル語オンライン辞書</a></div><div><h3>観光・その他</h3><a href="観光/visit.html">カラベイ観光局</a><a href="その他/visa-top.html">ファストビザ申請</a></div></div></details>'''
     community='''<nav class="community-links" aria-label="亜空世界の公式リンク"><a class="community-card community-wiki" href="https://subspaceworld.miraheze.org/wiki/%E3%83%A1%E3%82%A4%E3%83%B3%E3%83%9A%E3%83%BC%E3%82%B8"><span class="community-icon"><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5A5 5 0 0 0 8.5 5H3v13h5.5a5 5 0 0 1 3.5 1.5A5 5 0 0 1 15.5 18H21V5h-5.5A5 5 0 0 0 12 6.5Zm0 0v13"/><path d="M6 9h3m-3 4h3m6-4h3m-3 4h3"/></svg></span><span class="community-copy"><strong>亜空世界Wiki</strong><small>公式Wikiで世界設定を読む</small></span><span class="community-arrow" aria-hidden="true">↗</span></a><a class="community-card community-discord" href="https://discord.gg/vY48vaDcY5"><span class="community-icon"><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a6.5 6.5 0 0 1-6.5 6.5H9l-5 3v-5.3a6.5 6.5 0 0 1 4.5-11.2h5a6.5 6.5 0 0 1 6.5 6.5Z"/><path d="M8 11h.01m4 0h.01m4 0h.01" stroke-width="3"/></svg></span><span class="community-copy"><strong>Discordに参加</strong><small>協同創作機構「亜空世界」</small></span><span class="community-arrow" aria-hidden="true">↗</span></a></nav>'''
-    home=f'''<main id="main" class="home"><section class="opening"><div class="hero"><img id="century" src="assets/images/Century.GIF" alt="Century" width="1376" height="768" fetchpriority="high"><button id="animation-toggle" class="animation-toggle" aria-pressed="false">GIFを止める</button></div><section id="first-guide" class="first-guide"><h1>はじめての方へ</h1><p>このサイトは協同創作機構『亜空世界』の参加者「Soshu_K」の創作まとめページです。</p><div class="guide-links">{guide}</div>{community}</section></section><section class="reading-entry"><h2>どこから読みますか</h2><p>気になる作品から自由にどうぞ。読む順番に迷ったら、<a href="reading-order.html">推奨読書順</a>をご覧ください。</p></section>{genre_entries(public)}<section id="novels"><div class="section-title"><h2>小説</h2><span class="muted">{len(public)}作品</span></div><div class="books">{cards}</div></section><section class="access-counter"><p>あなたは <span id="access-count">―</span> 人目の訪問者です</p></section>{related}</main>'''
-    write('index.html',shell('小説',home))
+    home=f'''<main id="main" class="home"><section class="opening"><div class="hero"><img id="century" src="assets/images/Century.GIF" alt="Century" width="1376" height="768" fetchpriority="high"><button id="animation-toggle" class="animation-toggle" aria-pressed="false">GIFを止める</button></div><section id="first-guide" class="first-guide"><h1>はじめての方へ</h1><p>協同創作機構「亜空世界」の参加者、相州（Soshu_K）の創作サイトです。亜空世界を舞台にしたWeb小説、架空鉄道の路線図、創作言語カラバル語を公開しています。</p><div class="guide-links">{guide}</div>{community}</section></section><section class="reading-entry"><h2>どこから読みますか</h2><p>気になる作品から自由にどうぞ。読む順番に迷ったら、<a href="reading-order.html">推奨読書順</a>をご覧ください。</p></section>{genre_entries(public)}<section id="novels"><div class="section-title"><h2>小説</h2><span class="muted">{len(public)}作品</span></div><div class="books">{cards}</div></section><section class="access-counter"><p>あなたは <span id="access-count">―</span> 人目の訪問者です</p></section>{related}</main>'''
+    write('index.html',shell('亜空世界のWeb小説・架空世界創作',home))
     reader_index='<main id="main" class="home reader-index"><h1>小説を読む</h1><p class="reader-intro">気になる作品から自由にお読みください。<a href="reading-order.html">推奨読書順を見る</a></p>'+genre_entries(public)+'<div class="books">'+cards+'</div></main>'
-    write('reader.html',shell('小説リーダー',reader_index,'reader.html'))
+    write('reader.html',shell('亜空世界のWeb小説一覧',reader_index,'reader.html'))
     write('reading-order.html',shell('推奨読書順','<main id="main" class="home order-page">'+roadmap(public)+'</main>','reading-order.html'))
     paths=['index.html','reader.html','reading-order.html']
     for b in books:
@@ -362,18 +387,18 @@ def build():
     feed_entries=''.join(f'<entry><title>{esc(b["title"])}</title><link href="{BASE+b["path"]}"/><id>{BASE+b["path"]}</id><updated>{UPDATED}T00:00:00Z</updated><summary>{esc(b["note"] or (b["title"]+" 全"+str(len(b["episodes"]))+"話"))}</summary></entry>' for b in public)
     write('feed.xml','<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>RePubS 更新情報</title><link href="'+BASE+'feed.xml" rel="self"/><link href="'+BASE+'"/><id>'+BASE+'</id><updated>'+UPDATED+'T00:00:00Z</updated>'+feed_entries+'</feed>')
     build_text_access(books,write,BASE)
-    paths += ['text/index.html','site-status.html','search.html','characters.html']
-    txt_paths=['text/index.txt','llms.txt','site-status.json','feed.xml']
-    for b in public:
-        txt_paths.append(f'text/{b["id"]}.txt')
-        if not b['spoiler']:
-            for e in b['episodes']:
-                if e['id']=='haropinon/ep0': continue
-                txt_paths.append(str(Path(e['path']).with_suffix('.txt')))
-    paths += txt_paths
-    generated_paths=set(paths)
-    paths += [str(p.relative_to(ROOT)) for folder in ['地理','言語','観光','その他'] for p in sorted((ROOT/folder).glob('*.html'))]
-    write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{BASE+quote(p)}</loc>'+ (f'<lastmod>{UPDATED}</lastmod>' if p in generated_paths else '') + '</url>' for p in paths)+'</urlset>')
+    # Submit the preferred, indexable HTML pages. Plain-text alternatives and
+    # the feed remain accessible via their existing links, not competing entries.
+    paths += ['text/index.html','site-status.html','characters.html']
+    paths += [str(p.relative_to(ROOT)) for folder in ['地理','言語','観光','その他']
+              for p in sorted((ROOT/folder).glob('*.html')) if p.name not in {'fast-visa.html','visa-status.html'}]
+    lastmod={'index.html':UPDATED,'reader.html':UPDATED,'text/index.html':UPDATED,
+             '地理/realtimemap.html':UPDATED,'言語/karabar-overview.html':UPDATED,
+             '言語/fullgrammar.html':UPDATED,'言語/langdictionary.html':UPDATED}
+    write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n'
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+          +''.join(f'<url><loc>{BASE+quote(p)}</loc>'+ (f'<lastmod>{lastmod[p]}</lastmod>' if p in lastmod else '') + '</url>\n' for p in paths)
+          +'</urlset>\n')
     write('content/manifest.json',json.dumps([dict(id=b['id'],file=b['source'],sha256=b['sha256'],episodes=len(b['episodes'])) for b in books],ensure_ascii=False,indent=2)+'\n')
     revision=finalize_pages(ROOT,GENERATED,BASE)
     print(f'Revision {revision}')

@@ -231,4 +231,32 @@ class ReaderContent(unittest.TestCase):
         urls={e.find('s:loc',ns).text:e for e in sitemap}
         self.assertIsNotNone(urls['https://soshuko.github.io/RePubReader/text/index.html'].find('s:lastmod',ns))
 
+    def test_search_metadata_and_sitemap(self):
+        from html import unescape
+        from xml.etree import ElementTree as ET
+        base='https://soshuko.github.io/RePubReader/'
+        urls=[entry[0].text for entry in ET.parse(ROOT/'sitemap.xml').getroot()]
+        self.assertEqual(len(urls),len(set(urls)))
+        for url in urls:
+            self.assertTrue(url.startswith(base) and url.endswith('.html'),url)
+            source=(ROOT/unquote(url.removeprefix(base))).read_text()
+            canonical=re.search(r'<link rel="canonical" href="([^"]+)"',source)[1]
+            self.assertEqual(canonical,url)
+            self.assertNotRegex(source,r'<meta name="robots" content="[^"]*noindex')
+        self.assertIn(base+'novels/karabatan/ep1.html',urls)
+        self.assertNotIn(base+'search.html',urls)
+        self.assertNotIn(base+'novels/haropinon/ep0.html',urls)
+        self.assertIn('亜空世界のWeb小説',(ROOT/'index.html').read_text())
+        def episode(n): return (ROOT/f'novels/karabatan/ep{n}.html').read_text()
+        def description(source):
+            return unescape(re.search(r'<meta name="description" content="([^"]+)"',source)[1])
+        self.assertNotEqual(description(episode(1)),description(episode(2)))
+        data=json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',episode(1))[1])
+        self.assertEqual(data['@type'],'BreadcrumbList')
+        self.assertEqual([c['item'] for c in data['itemListElement']],
+                         [base+'index.html',base+'novels/karabatan/index.html',base+'novels/karabatan/ep1.html'])
+        protected=(ROOT/'novels/sakura-tsukiyo/ep01.html').read_text()
+        self.assertIn('noindex,nofollow,nosnippet',protected)
+        self.assertNotIn('BreadcrumbList',protected)
+
 if __name__=='__main__':unittest.main()
