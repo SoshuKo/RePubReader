@@ -45,3 +45,5 @@ dialog{background:var(--paper);color:var(--ink);width:min(540px,calc(100% - 24px
 .community-card:hover{border-color:var(--community-accent);background:color-mix(in srgb,var(--community-accent) 18%,var(--bg))}
 .community-card:hover strong{text-decoration:underline}
 .community-card:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+.comment-status{text-align:center;margin:.6rem 0 0}.comment-status:empty{margin:0}

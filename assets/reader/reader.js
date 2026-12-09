@@ -358,16 +358,106 @@
         }).catch(()=>{clapButton.disabled=false;announce('拍手を記録できませんでした。時間をおいてお試しください。');});
       });
     }
-    $('#load-anon-comments')?.addEventListener('click',e=>{
-      const shortname=e.target.dataset.disqusShortname;if(!shortname)return;
-      e.target.hidden=true;
-      window.disqus_config=function(){this.page.url=new URL(episode.path,'https://soshuko.github.io/RePubReader/').href;this.page.identifier='reader-v2/'+episode.id;this.page.title=book.title+' '+episode.title;};
-      const sc=document.createElement('script');sc.src='https://'+shortname+'.disqus.com/embed.js';sc.setAttribute('data-timestamp',String(Date.now()));sc.onerror=()=>{e.target.hidden=false;announce('コメント欄を読み込めませんでした。');};document.body.append(sc);
+    function commentLoader(button, status, mount) {
+      if(!button)return;
+      if(!status){
+        status=document.createElement('p');
+        status.className='comment-status muted small';
+        status.setAttribute('role','status');
+        button.after(status);
+      }
+      const originalLabel=button.textContent;
+      let attempt=0, slowTimer, timeout, loading=false;
+      const clear=()=>{clearTimeout(slowTimer);clearTimeout(timeout);};
+      button.addEventListener('click',()=>{
+        if(loading)return;
+        const current=++attempt;
+        let rejected=false;
+        const ifCurrent=fn=>()=>{if(current===attempt)fn();};
+        const start=()=>{
+          clear();
+          loading=true;
+          button.disabled=true;
+          button.textContent=originalLabel;
+          status.textContent='コメント欄を読み込んでいます…';
+          slowTimer=setTimeout(()=>{status.textContent='コメント欄の接続に時間がかかっています…';},8000);
+          timeout=setTimeout(()=>fail(false),45000);
+        };
+        const fail=(terminal=true)=>{
+          if(current!==attempt)return;
+          if(terminal)rejected=true;
+          clear();
+          loading=false;
+          button.hidden=false;
+          button.disabled=false;
+          button.textContent='コメント欄を再読み込み';
+          status.textContent=navigator.onLine
+            ?'コメント欄を開けませんでした。必要に応じて、このサイトのコンテンツブロッカーの設定を確認してから再試行してください。'
+            :'オフラインではコメント欄を開けません。接続してから再試行してください。';
+        };
+        const ready=ifCurrent(()=>{
+          if(rejected)return;
+          clear();
+          loading=false;
+          button.disabled=false;
+          button.hidden=true;
+          status.textContent='';
+        });
+        start();
+        if(!navigator.onLine){fail();return;}
+        try{mount({ready,fail});}catch{fail();}
+      });
+    }
+    const disqusButton=$('#load-anon-comments');
+    let disqusScript;
+    commentLoader(disqusButton,$('#disqus-status'),({ready,fail})=>{
+      const shortname=disqusButton.dataset.disqusShortname;
+      const config=function(){
+        this.page.url=new URL(episode.path,'https://soshuko.github.io/RePubReader/').href;
+        this.page.identifier='reader-v2/'+episode.id;
+        this.page.title=book.title+' '+episode.title;
+        this.callbacks.onReady.push(ready);
+      };
+      if(window.DISQUS?.reset){
+        window.DISQUS.reset({reload:true,config});
+        return;
+      }
+      window.disqus_config=config;
+      disqusScript?.remove();
+      const script=disqusScript=document.createElement('script');
+      script.async=true;
+      script.src='https://'+shortname+'.disqus.com/embed.js';
+      script.onerror=()=>{script.remove();fail();};
+      $('#disqus_thread').after(script);
     });
-    $('#load-comments').addEventListener('click',e=>{
-      e.target.hidden=true;const s=document.createElement('script');s.src='https://giscus.app/client.js';s.async=true;s.crossOrigin='anonymous';
+    let giscusAttempt;
+    const giscusThread=$('#comments-thread');
+    if(giscusThread)window.addEventListener('message',event=>{
+      const frame=giscusThread.querySelector('.giscus-frame');
+      if(event.origin!=='https://giscus.app'||!frame||event.source!==frame.contentWindow)return;
+      const message=event.data?.giscus;
+      if(typeof message?.error==='string' && !/discussion not found|bad credentials|invalid state value|state has expired/i.test(message.error)){
+        giscusAttempt?.fail();
+      }else if(Number(message?.resizeHeight)>0){
+        giscusAttempt?.ready();
+      }
+    });
+    commentLoader($('#load-comments'),$('#giscus-status'),attempt=>{
+      giscusAttempt=attempt;
+      const frame=giscusThread.querySelector('.giscus-frame');
+      if(frame){
+        frame.src=frame.src;
+        return;
+      }
+      giscusThread.replaceChildren();
+      const script=document.createElement('script');
+      script.src='https://giscus.app/client.js';
+      script.async=true;
+      script.crossOrigin='anonymous';
       const attrs={repo:'SoshuKo/RePubReader','repo-id':'R_kgDORr7bUw',category:'Announcements','category-id':'DIC_kwDORr7bU84C5BUP',mapping:'specific',term:'reader-v2/'+episode.id,strict:'1','reactions-enabled':'1','input-position':'bottom',theme:settings.theme==='dark'?'dark':'light',lang:'ja'};
-      Object.entries(attrs).forEach(([k,v])=>s.setAttribute('data-'+k,v));s.onerror=()=>{e.target.hidden=false;announce('コメントを読み込めませんでした。時間をおいてお試しください。');};$('#comments-thread').append(s);
+      Object.entries(attrs).forEach(([k,v])=>script.setAttribute('data-'+k,v));
+      script.onerror=()=>{script.remove();attempt.fail();};
+      giscusThread.append(script);
     });
     function resumeReading(){
       if(!canRead())return;

@@ -48,9 +48,10 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 静的アセットはキャッシュ優先で返し、裏で更新する
+  // バージョン付きアセットはHTMLが指定した版だけを使う。
+  // 別バージョンのスクリプトを返すと新旧の画面と動作が食い違う。
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then(hit => {
+    caches.match(request, { ignoreSearch: !url.searchParams.has('v') }).then(hit => {
       const network = fetch(request)
         .then(response => {
           if (response && response.ok) {
