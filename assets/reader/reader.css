@@ -32,3 +32,16 @@ dialog{background:var(--paper);color:var(--ink);width:min(540px,calc(100% - 24px
 .site-header nav::-webkit-scrollbar{display:none}
 .site-header nav>a,.site-header nav button{white-space:nowrap;flex-shrink:0}
 @media(max-width:650px){.site-header{min-height:62px}.reading .site-header{min-height:56px}.site-header nav{gap:14px}}
+
+/* The two official community links on the first-visit guide. */
+.community-links{display:grid;gap:8px;margin-top:16px}
+.community-card{--community-accent:#146756;display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:11px;min-height:62px;padding:8px 11px;border:1px solid var(--line);border-inline-start:4px solid var(--community-accent);border-radius:10px;background:color-mix(in srgb,var(--community-accent) 11%,var(--bg));text-decoration:none}
+.community-discord{--community-accent:#4754bd}
+.community-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:9px;background:var(--community-accent);color:#fff}
+.community-copy{display:grid;gap:1px;min-width:0;line-height:1.4;overflow-wrap:anywhere}
+.community-copy strong{font-size:.94rem}
+.community-copy small{font-size:.75rem;color:var(--ink)}
+.community-arrow{font-size:1.05rem;font-weight:700;color:var(--ink)}
+.community-card:hover{border-color:var(--community-accent);background:color-mix(in srgb,var(--community-accent) 18%,var(--bg))}
+.community-card:hover strong{text-decoration:underline}
+.community-card:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
