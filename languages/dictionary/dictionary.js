@@ -1,10 +1,11 @@
 (() => {
   'use strict';
-  const {normalize,buildRecord,score,readUrl,writeUrl}=window.RepubDictionary;
+  const {normalize,buildRecord,score,readUrl,writeUrl,coinageUrl}=window.RepubDictionary;
   const byId=id=>document.getElementById(id);
   const query=byId('dict-query'), langSelect=byId('dict-lang'), compare=byId('dict-compare'),
     form=byId('dict-form'), status=byId('dict-status'), results=byId('dict-results'),
     next=byId('dict-next'), more=byId('dict-more');
+  const coinage=byId('dict-coinage');
   const fmt=new Intl.NumberFormat('ja-JP');
   const alphabet=new Intl.Collator('und',{numeric:true,sensitivity:'base'});
   const PAGE=60;
@@ -31,11 +32,17 @@
     }
     return cache.get(language.id);
   }
+  function updateCoinage() {
+    if(!coinage)return;
+    const selected=catalog?.find(item=>item.id===langSelect.value);
+    coinage.href=coinageUrl(coinage.dataset,query.value,selected?.name).href;
+  }
   function fromUrl(){
     const state=readUrl(new URL(location.href));
     query.value=state.q;
     langSelect.value=catalog.some(l=>l.id===state.lang)?state.lang:'';
     compare.checked=state.compare;
+    updateCoinage();
   }
   function state(){
     return {q:query.value.trim(),lang:langSelect.value,compare:compare.checked};
@@ -175,6 +182,7 @@
   function replaceAndSearch(){
     clearTimeout(timer);
     history.replaceState(null,'',urlFor(state()));
+    updateCoinage();
     run();
   }
   async function init(){
@@ -192,6 +200,7 @@
         replaceAndSearch();
       });
       query.addEventListener('input',event=>{
+        updateCoinage();
         if(event.isComposing)return;
         clearTimeout(timer);
         timer=setTimeout(replaceAndSearch,280);
@@ -201,6 +210,7 @@
       langSelect.addEventListener('change',replaceAndSearch);
       compare.addEventListener('change',replaceAndSearch);
       more.addEventListener('click',showMore);
+      coinage?.addEventListener('click',updateCoinage);
       addEventListener('popstate',()=>{clearTimeout(timer);fromUrl();run();});
       fromUrl();
       run();

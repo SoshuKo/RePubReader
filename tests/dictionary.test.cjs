@@ -54,3 +54,12 @@ test('links preserve human-friendly, language-filtered searches',()=>{
  assert.equal(url.hash,'#top');
  assert.equal(search.readUrl(new URL('https://example.test/?lang=../unsafe')).lang,'');
 });
+
+test('coinage request prefills the typed meaning and the selected language, if any',()=>{
+ const config={formUrl:'https://docs.google.com/forms/d/e/example/viewform',meaningEntry:'entry.123',languageEntry:'entry.456'};
+ const url=search.coinageUrl(config,' 終電を逃す & Ça? ','アルディア語');
+ assert.equal(url.searchParams.get('entry.123'),'終電を逃す & Ça?');
+ assert.equal(url.searchParams.get('entry.456'),'アルディア語');
+ assert.equal(search.coinageUrl(config,'','').searchParams.has('entry.123'),false);
+ assert.equal(search.coinageUrl(config,'水','').searchParams.has('entry.456'),false);
+});

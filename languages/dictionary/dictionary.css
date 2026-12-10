@@ -27,3 +27,5 @@
 .dict-meaning{font-size:.83rem;color:var(--accent)}
 .dict-next{display:flex;justify-content:center;margin-top:1rem}
 @media(max-width:600px){.dict-controls{grid-template-columns:minmax(0,1fr) auto}.dict-controls label:first-child{grid-column:1/-1}#dict-results{grid-template-columns:minmax(0,1fr)}}
+
+.dict-coinage{font-size:.88rem;margin:.65rem 0 .5rem}

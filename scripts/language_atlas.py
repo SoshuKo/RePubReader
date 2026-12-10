@@ -3,7 +3,7 @@ import hashlib
 import json
 import re
 from html import escape
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 GROUPS = (
     ('valaria', 'ヴァラリア語派', ('valaria', 'south-valaria', 'lotraz', 'lefal')),
@@ -54,7 +54,7 @@ def shell(path, title, desc, body, nav, active, versions):
     prefix = '../'*path.count('/')
     full = f'{title} | RePubS'
     more = (f'<link rel="stylesheet" href="dictionary.css?v={versions["dictionary"]}">'
-            f'<script src="search.js" defer></script><script src="dictionary.js?v={versions["dict_js"]}" defer></script>' if active=="dictionary" else '')
+            f'<script src="search.js?v={versions["dict_search"]}" defer></script><script src="dictionary.js?v={versions["dict_js"]}" defer></script>' if active=="dictionary" else '')
     canonical = BASE+quote(path)
     info = {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i,"name":name,"item":BASE+quote(url)} for i,(name,url) in enumerate(nav,1)]}
     ld = json.dumps(info, ensure_ascii=False).replace('<','\\u003c')
@@ -139,6 +139,26 @@ def redirect(title,target):
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} | RePubS</title><meta name="robots" content="noindex, follow"><link rel="canonical" href="{e(BASE+target)}"><meta http-equiv="refresh" content="0; url=../{e(target)}"></head><body><main><p>このページは移転しました。自動で切り替わらない場合は、<a href="../{e(target)}">{e(title)}を開く</a>。</p></main></body></html>\n'''
 
 
+def coinage_form(root):
+    config = root / '_language_content' / 'settings' / 'coinage-form.json'
+    if not config.is_file():
+        return ''
+    data=json.loads(config.read_text(encoding='utf-8'))
+    url=urlsplit(data['url'])
+    if (url.scheme!='https' or url.netloc!='docs.google.com' or
+        not re.fullmatch(r'/forms/d/e/[A-Za-z0-9_-]+/viewform',url.path) or url.query or url.fragment):
+        raise ValueError('Expected the public Google Forms response URL, not the edit URL')
+    meaning=data['meaning']
+    language=data['language']
+    if any(not re.fullmatch(r'entry\.\d+', k) for k in (meaning,language)) or meaning==language:
+        raise ValueError('Expected verified and distinct prefilling field identifiers')
+    return (
+        f'<p class="dict-coinage"><a id="dict-coinage" href="{e(data["url"])}" '
+        f'data-form-url="{e(data["url"])}" data-meaning-entry="{e(meaning)}" data-language-entry="{e(language)}" '
+        'rel="noreferrer">造語を依頼する（Googleフォーム）</a></p>'
+    )
+
+
 def build_language_atlas(root, write):
     docs={}
     groups=[]
@@ -163,6 +183,7 @@ def build_language_atlas(root, write):
         'atlas':hashlib.sha256((root/'languages'/'atlas.css').read_bytes()).hexdigest()[:12],
         'dictionary':hashlib.sha256((root/'languages'/'dictionary'/'dictionary.css').read_bytes()).hexdigest()[:12],
         'dict_js':hashlib.sha256((root/'languages'/'dictionary'/'dictionary.js').read_bytes()).hexdigest()[:12],
+        'dict_search':hashlib.sha256((root/'languages'/'dictionary'/'search.js').read_bytes()).hexdigest()[:12],
     }
     nav=[('RePubS','index.html'),('亜空世界の言語',H_PATH)]
     intro=f'''<header class="atlas-intro"><h1 class="atlas-icon-heading"><img src="{href('../',ICON)}" width="40" height="40" alt="">亜空世界の言語</h1>
@@ -170,7 +191,7 @@ def build_language_atlas(root, write):
 <div class="atlas-buttons"><a class="primary-link" href="dictionary/index.html">横断辞書</a><a class="primary-link" href="grammar/index.html">文法ガイド</a></div></header>
 <section aria-labelledby="language-title"><h2 class="toc-heading" id="language-title">言語一覧</h2>{language_list(groups,'../')}</section>'''
     write(H_PATH,shell(H_PATH,'亜空世界の言語案内・創作言語', '架空世界「亜空世界」の創作言語を紹介。アルディア語、ヴァラリア語派などの読者向け文法と、言語横断辞書。',intro,nav,'home',versions))
-    dict_source=(root/'_language_content'/'dictionary.html').read_text(encoding='utf-8')
+    dict_source=(root/'_language_content'/'dictionary.html').read_text(encoding='utf-8').replace('<!-- COINAGE_FORM -->',coinage_form(root))
     write(D_PATH,shell(D_PATH,'言語横断辞書','亜空世界の創作言語を語形、発音、日本語の意味で横断検索。アルディア語やヴァラリア語など10言語を掲載。',dict_source,nav+[('横断辞書',D_PATH)],'dictionary',versions))
     nav=nav+[('文法ガイド',G_PATH)]
     grammar_index=f'''<header class="atlas-intro"><h1>文法ガイド</h1><p class="reader-intro">言語を選ぶと、発音・表記・文の組み立てを章ごとに読めます。</p></header>

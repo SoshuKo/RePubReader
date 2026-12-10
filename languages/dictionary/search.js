@@ -70,5 +70,12 @@
     }
     return next;
   }
-  return Object.freeze({normalize,fold,meaningTokens,buildRecord,score,readUrl,writeUrl});
+  function coinageUrl(config, meaning, language) {
+    const next=new URL(config.formUrl);
+    next.searchParams.set('usp','pp_url');
+    if(meaning.trim())next.searchParams.set(config.meaningEntry,meaning.trim().slice(0,128));
+    if(language)next.searchParams.set(config.languageEntry,language);
+    return next;
+  }
+  return Object.freeze({normalize,fold,meaningTokens,buildRecord,score,readUrl,writeUrl,coinageUrl});
 });
