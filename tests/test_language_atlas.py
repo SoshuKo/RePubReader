@@ -33,6 +33,22 @@ class LanguageAtlasTest(unittest.TestCase):
             self.assertIn(page,listed)
             self.assertTrue((ROOT/page).is_file())
 
+    def test_language_pages_share_the_novel_site_style(self):
+        home=(ROOT/'languages/index.html').read_text(encoding='utf-8')
+        self.assertNotIn('<svg',home)
+        self.assertNotIn('atlas-hero',home)
+        self.assertIn('言語一覧',home)
+        self.assertIn('言語アイコン',unquote(home))
+        for page in ('index.html','grammar/index.html','grammar/aldia.html','dictionary/index.html'):
+            html=(ROOT/'languages'/page).read_text(encoding='utf-8')
+            self.assertIn('assets/reader/reader.css?v=',html)
+            self.assertIn('class="site-header atlas-header"',html)
+            self.assertIn('class="site-footer atlas-footer"',html)
+            self.assertIn('repub-reader-settings-v2',html)
+        dictionary=(ROOT/'languages/dictionary/index.html').read_text(encoding='utf-8')
+        self.assertIn('<button type="submit" id="dict-submit">',dictionary)
+        self.assertIn('<button type="button" data-meaning="水">',dictionary)
+
     def test_all_grammar_articles_have_linked_chapters_and_curated_content(self):
         curated=sorted((ROOT/'_language_content').glob('*.json'))
         self.assertEqual(len(curated),10)

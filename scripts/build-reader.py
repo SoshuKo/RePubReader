@@ -268,9 +268,9 @@ def protect(body,book,episode=None):
     extra='<a href="ep1.html">EP1から読む</a>' if prologue else ''
     return body[:start]+f'''<section class="spoiler-warning" id="spoiler-warning"><h1>読む前に</h1><p>{warning}</p></section><details id="spoiler-gate" data-prologue="{'true' if prologue else 'false'}"><summary>内容を了承して読む</summary><div class="protected-content">{protected}</div></details><nav class="spoiler-options" aria-label="閲覧前の選択">{extra}<a href="../../reading-order.html">推奨読書順を確認する</a><a href="../../reader.html">作品一覧に戻る</a></nav>'''+body[end:]
 
-def write(path,content):
+def write(path,content,*,reader_controls=True):
     GENERATED.add(path)
-    if path.endswith('.html'):
+    if reader_controls and path.endswith('.html'):
         # Native navigation remains usable while optional controls wait for JS.
         content=re.sub(r'<button\b', '<button data-enhance hidden', content)
         content=re.sub(r'<label class="(route-picker|chapter-picker)"', r'<label data-enhance hidden class="\1"', content)
@@ -390,7 +390,7 @@ def build():
     build_text_access(books,write,BASE)
     # Submit the preferred, indexable HTML pages. Plain-text alternatives and
     # the feed remain accessible via their existing links, not competing entries.
-    language_paths=build_language_atlas(ROOT, write)
+    language_paths=build_language_atlas(ROOT, lambda path, content: write(path, content, reader_controls=False))
     paths += ['text/index.html','site-status.html','characters.html',*language_paths]
     paths += [str(p.relative_to(ROOT)) for folder in ['地理','観光','その他']
               for p in sorted((ROOT/folder).glob('*.html')) if p.name not in {'fast-visa.html','visa-status.html'}]

@@ -1,0 +1,27 @@
+<header class="atlas-intro">
+  <h1>言語横断辞書</h1>
+  <p class="reader-intro" id="dict-total"></p>
+</header>
+ <section class="dict-panel" aria-label="辞書検索">
+  <form id="dict-form" role="search" action="./index.html">
+   <div class="dict-controls">
+    <label>語形・発音・日本語 <input type="search" name="q" id="dict-query" placeholder="例：水、zal、град" autocomplete="off" spellcheck="false" maxlength="128" enterkeyhint="search" aria-describedby="dict-help"></label>
+    <label>範囲 <select name="lang" id="dict-lang"><option value="">すべての言語</option></select></label>
+    <button type="submit" id="dict-submit">検索</button>
+   </div>
+   <label class="dict-compare-control"><input name="compare" id="dict-compare" type="checkbox" value="1"><span>同じ日本語の語義で比べる</span></label>
+  </form>
+  <p id="dict-help" class="dict-help">比較では、日本語の語義が一致する単語を並べます。意味の範囲や使い方は言語ごとに異なります。</p>
+  <div class="dict-samples" id="dict-samples" aria-label="比較の例" hidden><span>比べてみる</span>
+   <button type="button" data-meaning="水">水</button>
+   <button type="button" data-meaning="家">家</button>
+   <button type="button" data-meaning="本">本</button>
+   <button type="button" data-meaning="ありがとう">ありがとう</button>
+  </div>
+ </section>
+ <section class="dict-output" aria-labelledby="dict-results-heading">
+  <div class="dict-results-head"><h2 id="dict-results-heading" tabindex="-1">検索結果</h2><p id="dict-status" role="status" aria-atomic="true">検索を準備しています…</p></div>
+  <div id="dict-results" aria-busy="false"></div>
+  <div class="dict-next" id="dict-next" hidden><button type="button" id="dict-more">さらに表示</button></div>
+ </section>
+ <noscript><p>横断検索には JavaScript が必要です。文法は <a href="../grammar/index.html">文法ガイド</a>から読めます。</p></noscript>
