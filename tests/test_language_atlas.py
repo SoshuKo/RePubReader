@@ -64,7 +64,17 @@ class LanguageAtlasTest(unittest.TestCase):
         pages=[(ROOT/'languages'/path).read_text() for path in ('index.html','grammar/index.html')]
         self.assertEqual(len(by_id),20)
         self.assertIn('20言語',pages[0])
-        self.assertIn('南ドゥラム語派',pages[0])
+        for page in pages:
+            for family, members in {
+                'ダハレジネ語族': ('deltai',),
+                'ヨウフォン語族': ('nurketo',),
+                'ドルマルト語族': ('karabar','knyuun'),
+            }.items():
+                self.assertEqual(page.count(f'<h3>{family}</h3>'),1)
+                group=page.split(f'<h3>{family}</h3>',1)[1].split('</ul>',1)[0]
+                self.assertEqual(re.findall(r'\?lang=([a-z-]+)',group),list(members))
+            for retired_label in ('北ドゥラム語派','南ドゥラム語派','ケルヒグ・スマリャフ語派','ヌルケト語派'):
+                self.assertNotIn(f'<h3>{retired_label}</h3>',page)
         for key in NEW:
             for page in pages:
                 self.assertIn(f'?lang={key}',page)

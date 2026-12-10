@@ -12,10 +12,9 @@ GROUPS = (
     ('tinebris', 'トラヴ＝テルモー語派', ('germania', 'metia', 'trini')),
     ('more', 'アルディア語派', ('aldia',)),
     ('alt-dur', 'アルト・ドゥール語族', ('soran', 'torska', 'durgu', 'tamak')),
-    ('nurketo', 'ヌルケト語派', ('nurketo',)),
-    ('kelhig', 'ケルヒグ・スマリャフ語派', ('deltai',)),
-    ('north-duram', '北ドゥラム語派', ('knyuun',)),
-    ('south-duram', '南ドゥラム語派', ('karabar',)),
+    ('youfon', 'ヨウフォン語族', ('nurketo',)),
+    ('daharezine', 'ダハレジネ語族', ('deltai',)),
+    ('dolmart', 'ドルマルト語族', ('karabar', 'knyuun')),
     ('ishweyen', 'イシュウェイエン語族', ('fokoi', 'riten')),
 )
 BASE = 'https://soshuko.github.io/RePubReader/'
