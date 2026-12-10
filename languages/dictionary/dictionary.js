@@ -4,7 +4,7 @@
   const byId=id=>document.getElementById(id);
   const query=byId('dict-query'), langSelect=byId('dict-lang'), compare=byId('dict-compare'),
     form=byId('dict-form'), status=byId('dict-status'), results=byId('dict-results'),
-    next=byId('dict-next'), more=byId('dict-more'), samples=byId('dict-samples');
+    next=byId('dict-next'), more=byId('dict-more');
   const fmt=new Intl.NumberFormat('ja-JP');
   const alphabet=new Intl.Collator('und',{numeric:true,sensitivity:'base'});
   const PAGE=60;
@@ -187,11 +187,6 @@
         langSelect.append(option);
       }
       byId('dict-total').textContent=catalog.length+'言語 ／ '+fmt.format(catalog.reduce((sum,l)=>sum+l.count,0))+'件';
-      samples.hidden=false;
-      samples.addEventListener('click',event=>{
-        const sample=event.target.closest('[data-meaning]');
-        if(sample)pivot(sample.dataset.meaning);
-      });
       form.addEventListener('submit',event=>{
         event.preventDefault();
         replaceAndSearch();

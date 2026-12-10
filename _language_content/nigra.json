@@ -1,264 +1,1538 @@
 {
-  "id": "nigra",
-  "name": "ニグラ語",
-  "native": "",
-  "intro": "ニグラシオ共和国の公用語です。ニャウガティル語と同じ語族ですが、母音の長さではなく、反り舌の子音や人称で変わる動詞が目を引きます。目的語に対格と分格のどちらを選ぶかは、とくに否定文の読み方を左右します。",
-  "facts": [
-    [
-      "系統",
-      "ウドゥルグ・ラプログ語族・アセティロ系"
-    ],
-    [
-      "基本語順",
-      "主語 → 動詞 → 目的語"
-    ],
-    [
-      "名詞",
-      "三クラス・六格"
-    ]
-  ],
-  "sections": [
+ "id": "nigra",
+ "name": "ニグラ語",
+ "native": "",
+ "intro": [
+  "ニグラ語はニグラシオ共和国の公用語であり、ウドゥルグ・ラプログ語族のアセティロ系に属する。レスコヴィ語と近縁で、南方ヴァラリア語との接触による影響も見られる。六母音・二十四子音を基本とし、反り舌音と硬軟の区別を持つ。名詞は三つのクラスに分かれ、六格を区別する。動詞は時制と人称に応じて活用する。",
+  "本文では現代標準語の発音・文字・文法を解説し、生活のさまざまな場面で用いる語彙を収録する。ラテン文字とキリル文字を併記し、発音はIPAとカタカナで示す。"
+ ],
+ "parts": [
+  {
+   "id": "part-1",
+   "title": "第1部　音と文字",
+   "part": "1",
+   "sections": [
     {
-      "id": "sounds",
-      "title": "反り舌音とレファル文字",
-      "paragraphs": [
-        "母音は a・e・i・o・u・y の六つで、長短は意味を区別しません。y は舌を中央で高くして唇を丸めずに出す /ɨ/ です。au と oi は二重母音で、ほかの母音連続は原則として別の音節に分かれます。",
-        "sh・zh は標準語では反り舌の摩擦音です。lh は舌の横から息を出す /ɬ/。j は前の子音をやや口蓋化させるときも、独立した音 /j/ を保ちます。複字 ng は /ŋ/、二音を続ける場合は n'g と書き分けます。",
-        "レファル文字を用いる言語で、この案内ではラテン文字とキリル文字の転写を扱います。強勢は原則として最後から二番目の音節、単音節語ではその一音節に置きます。"
-      ],
-      "tables": [
-        {
-          "caption": "ラテン文字での音の目印",
-          "headers": [
-            "綴り",
-            "音価"
-          ],
-          "rows": [
-            [
-              "sh",
-              "/ʂ/"
-            ],
-            [
-              "zh",
-              "/ʐ/"
-            ],
-            [
-              "lh",
-              "/ɬ/"
-            ],
-            [
-              "ng",
-              "/ŋ/"
-            ],
-            [
-              "j",
-              "/j/"
-            ]
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "form": "velora ／ вэлора",
-          "meaning": "こんにちは。",
-          "note": "[ve.ˈlo.ra]"
-        }
-      ]
+     "id": "section-1-01",
+     "title": "1.01　言語の概説",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ニグラ語はニグラシオ共和国の公用語であり、ウドゥルグ・ラプログ語族のアセティロ系に属する。レスコヴィ語と近縁で、南方ヴァラリア語との接触による影響も見られる。六母音・二十四子音を基本とし、反り舌音と硬軟の区別を持つ。名詞は三つのクラスに分かれ、六格を区別する。動詞は時制と人称に応じて活用する。"
+      }
+     ]
     },
     {
-      "id": "nouns",
-      "title": "三クラスと六つの格",
-      "paragraphs": [
-        "人や動物などは通性 A、人が用途を定めた道具・機器は D、自然物や抽象的な概念などは I が基本です。語によって例外があり、クラスは語彙の一部です。",
-        "主格は主語と補語、与格は受け手、属格は所有者や起点、処格は静かな位置や時点、対格は限定した目的語、分格は不定量・部分量を示します。以下の語尾は基本形です。軟系列にも形があり、単複の標識は格より先に置きます。"
-      ],
-      "tables": [
-        {
-          "caption": "クラス別の基本格語尾",
-          "headers": [
-            "格",
-            "A 通性",
-            "D 道具",
-            "I その他"
-          ],
-          "rows": [
-            [
-              "主格",
-              "無標",
-              "無標",
-              "無標"
-            ],
-            [
-              "対格",
-              "-a",
-              "-am",
-              "-o"
-            ],
-            [
-              "与格",
-              "-u",
-              "-u",
-              "-u"
-            ],
-            [
-              "属格",
-              "-en",
-              "-av",
-              "-en"
-            ],
-            [
-              "分格",
-              "-e",
-              "-es",
-              "-e"
-            ],
-            [
-              "処格",
-              "-o",
-              "-on",
-              "-on"
-            ]
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "form": "iz piram pika.",
-          "meaning": "私は子供を見る。",
-          "note": "pika は A 型 pik の対格。"
-        },
-        {
-          "form": "ves piran ba xago.",
-          "meaning": "私たちは二つの石を見る。",
-          "note": "数詞の後ろは単数形。xago は格を示す。"
-        }
-      ]
+     "id": "section-1-02",
+     "title": "1.02　母音",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "a /a/、e /e/、i /i/、o /o/、u /u/、y /ɨ/ の六母音を区別する。長短の音素対立はない。y は非円唇中舌狭母音である。au /au̯/ と oi /oi̯/ は一つの母音核をなす。その他の異母音連続および同母音連続は原則として別々の音節をなす。"
+      }
+     ]
     },
     {
-      "id": "verbs",
-      "title": "動詞の人称・時制・相",
-      "paragraphs": [
-        "辞書形は語根＋-ly です。定形では子音末の語根に e を補い、時制標識、次いで人称語尾を置きます。過去は de、未来は re、現在は時制標識を付けません。主語は人称語尾と文脈で分かるときに省けます。",
-        "進行 dur・完了 vek・習慣 sena は独立した語で、動詞の前に一つだけ置けます。否定辞 ma があるときは相標識に続き、定形動詞のすぐ前になります。"
-      ],
-      "tables": [
-        {
-          "caption": "piraly「見る」の一人称単数",
-          "headers": [
-            "時制",
-            "形"
-          ],
-          "rows": [
-            [
-              "現在",
-              "piram"
-            ],
-            [
-              "過去",
-              "piradem"
-            ],
-            [
-              "未来",
-              "pirarem"
-            ]
-          ]
-        },
-        {
-          "caption": "人称語尾",
-          "headers": [
-            "人称",
-            "単数",
-            "複数"
-          ],
-          "rows": [
-            [
-              "一人称",
-              "-m",
-              "-n"
-            ],
-            [
-              "二人称",
-              "-s",
-              "-d"
-            ],
-            [
-              "三人称",
-              "無標",
-              "-ns"
-            ]
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "form": "Iz dur nuvem davge.",
-          "meaning": "水を飲んでいます。"
-        }
-      ]
+     "id": "section-1-03",
+     "title": "1.03　子音と異音",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "両唇音 m p b、唇歯音 f v、歯茎音 n t d s z ts dz r l lh、反り舌音 sh zh tsh dzh、軟口蓋音 ng k g x、硬口蓋音 j を区別する。lh /ɬ/ は側面摩擦音で、弱い摩擦を伴う [ɬ̞] でも発音される。ts /t͡s/ とは別音である。n は k・g の前で [ŋ] となる。標準語では語末の有声子音を保持する。"
+      }
+     ]
     },
     {
-      "id": "negation",
-      "title": "否定で変わる、量の読み方",
-      "paragraphs": [
-        "肯定文では、対象が特定されない量なら分格、数詞で量が限られる場合や対象が限定される場合は対格が基本です。否定＋分格なら、その対象への行為が全くなかったことを表します。否定＋対格は、限定された対象への行為が完遂されていないことを表しますが、一部でも行ったとは限りません。"
-      ],
-      "examples": [
-        {
-          "form": "iz omerem zele.",
-          "meaning": "私は卵をいくらか食べる。",
-          "note": "肯定＋分格"
-        },
-        {
-          "form": "iz ma omeredem zele.",
-          "meaning": "私は卵を一つも食べなかった。",
-          "note": "否定＋分格"
-        },
-        {
-          "form": "iz ma omeredem zelo.",
-          "meaning": "私はその卵を食べきらなかった。",
-          "note": "否定＋対格"
-        }
-      ]
+     "id": "section-1-04",
+     "title": "1.04　硬音と軟音",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "母音系列は a : ja、e : je、y : i、o : jo、u : ju に対応する。ja、je、jo、ju は /j/ と母音の連続である。子音の後の j は先行子音に軽い口蓋化を伴うことがあるが、独立の /j/ を保持する。i の前でも軽い口蓋化が起こり得る。子音の硬軟を独立音素としては数えない。語末や子音前の j も /j/ と発音する。"
+      }
+     ]
     },
     {
-      "id": "clauses",
-      "title": "名詞句とさまざまな文",
-      "paragraphs": [
-        "形容詞は名詞の前で、名詞のクラス・数・格・硬軟に一致します。属格の所有者や jen で導く関係節は名詞の後ろ。受け手を伴う場合は動詞の後ろに与格、次に直接目的語を置きます。",
-        "諾否疑問には文末の ne を使います。疑問詞は節頭に置き、ne は重ねません。受動は被動対象を主格にし、係詞 vorly の定形と受動分詞を用います。行為者を明示するなら ve に属格を続けます。",
-        "可能・義務・願望などは法動詞に不定形を続けて表します。命令形は定形基体に単数相手なら -k、複数相手なら -ket を付け、禁止には前に ma を添えます。"
-      ],
-      "examples": [
-        {
-          "form": "Xu doles velly ne?",
-          "meaning": "行けますか。"
-        },
-        {
-          "form": "Iz mavem nuvly.",
-          "meaning": "飲みたいです。"
-        }
-      ]
+     "id": "section-1-05",
+     "title": "1.05　音節構造と強勢",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "基本音節 (C)(C)(C)V(C)(C)(C)。一般語では語末2子音までが基本で、複合語・借用語では3子音も現れる。語頭は任意の単子音、子音群は以下の許容集合とする（反り舌・側面摩擦・破擦音の多字転写は一子音）：",
+        "bj bl br d dj dr dv fj fl fr gj gl gr gv kj kl kr kv lj mj nj pj pl pr rj sh shk shp shr sht sj sk skr sl sp spr sr st str sv tj tr tshr tv vj vl vr vsk x xj xl xr xt z zj zl zr zv zvr",
+        "さらに C+j を許す。母音間では最大の許容頭子音群を後音節に移し、残りを前音節の末尾とする。強勢は後ろから第2音節に置く。単音節語では唯一の音節に置く。二重母音は1音節として数え、格語尾や活用語尾を付けた後も同じ規則を適用する。"
+       ]
+      }
+     ]
     },
     {
-      "id": "words",
-      "title": "複合語と日常のひと言",
-      "paragraphs": [
-        "複合語では修飾する語基と中心の語基を e でつなぎます。前の語基が母音で終わる場合は ne を使います。子音で終わる語幹に付く -ar は行為者を表し、fendar は「書き手」です。"
-      ],
-      "examples": [
-        {
-          "form": "nuvedavg ／ нувэдавг",
-          "meaning": "飲料水。"
-        },
-        {
-          "form": "daver ／ давэр",
-          "meaning": "ありがとう。"
-        },
-        {
-          "form": "merasha ／ мэраша",
-          "meaning": "すみません。"
-        }
-      ]
+     "id": "section-1-06",
+     "title": "1.06　文字と転写",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ニグラ語はレファル文字を用い、e を表す独自の字を含む。je、jo、ju、ja はそれぞれ一字で表され、破擦音は二字の組み合わせで表す。本書ではラテン文字とキリル文字による転写を併記する。複字は長いものから読み、dzh/tsh、dz/ts、zh/sh/lh/ng を一音として扱う。n と g が別音の場合は n'g と書き、ng /ŋ/ と区別する。"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "ラテン",
+        "キリル",
+        "音価"
+       ],
+       "rows": [
+        [
+         "a",
+         "а",
+         "/a/"
+        ],
+        [
+         "e",
+         "э",
+         "/e/"
+        ],
+        [
+         "i",
+         "и",
+         "/i/"
+        ],
+        [
+         "o",
+         "о",
+         "/o/"
+        ],
+        [
+         "u",
+         "у",
+         "/u/"
+        ],
+        [
+         "y",
+         "ы",
+         "/ɨ/"
+        ],
+        [
+         "b",
+         "б",
+         "/b/"
+        ],
+        [
+         "v",
+         "в",
+         "/v/"
+        ],
+        [
+         "g",
+         "г",
+         "/ɡ/"
+        ],
+        [
+         "d",
+         "д",
+         "/d/"
+        ],
+        [
+         "zh",
+         "ж",
+         "/ʐ/"
+        ],
+        [
+         "z",
+         "з",
+         "/z/"
+        ],
+        [
+         "k",
+         "к",
+         "/k/"
+        ],
+        [
+         "l",
+         "л",
+         "/l/"
+        ],
+        [
+         "m",
+         "м",
+         "/m/"
+        ],
+        [
+         "n",
+         "н",
+         "/n/"
+        ],
+        [
+         "ng",
+         "ң",
+         "/ŋ/"
+        ],
+        [
+         "p",
+         "п",
+         "/p/"
+        ],
+        [
+         "r",
+         "р",
+         "/r/"
+        ],
+        [
+         "s",
+         "с",
+         "/s/"
+        ],
+        [
+         "t",
+         "т",
+         "/t/"
+        ],
+        [
+         "f",
+         "ф",
+         "/f/"
+        ],
+        [
+         "x",
+         "х",
+         "/x/"
+        ],
+        [
+         "lh",
+         "ӆ",
+         "/ɬ/"
+        ],
+        [
+         "sh",
+         "ш",
+         "/ʂ/"
+        ],
+        [
+         "j",
+         "й",
+         "/j/"
+        ],
+        [
+         "ts",
+         "ц",
+         "/t͡s/"
+        ],
+        [
+         "dz",
+         "ѕ",
+         "/d͡z/"
+        ],
+        [
+         "tsh",
+         "ч",
+         "/ʈ͡ʂ/"
+        ],
+        [
+         "dzh",
+         "џ",
+         "/ɖ͡ʐ/"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-1-07",
+     "title": "1.07　方言と外来語",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "南部方言では sh /ʂ/ が [ʃ]、zh /ʐ/ が [ʒ] となり、r にも地域差がある。南方ヴァラリア語からの借用語には元の発音に由来する語末無声子音が見られる。例えば veltmid は veltmit（新聞）として取り入れられた。これは標準語の一般的な語末無声化とは異なる。"
+      }
+     ]
+    },
+    {
+     "id": "section-1-08",
+     "title": "1.08　歴史的な音韻変化",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "レスコヴィ語との比較では、母音の長短と後部歯茎音に違いが見られる。ニグラ語では古い長母音が短母音へと合流し、後部歯茎摩擦音・破擦音が反り舌音へと移った。一方、側面摩擦音 /ɬ/ は保持された。古い唇軟口蓋接近音は v に対応することがあり、水を表す davg などに現れる。これらの歴史的な変化は、現代の曲用・活用に繰り返し適用されるものではない。"
+      }
+     ]
+    },
+    {
+     "id": "section-1-09",
+     "title": "1.09　発音練習・基礎語形",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "次の語を音読する。カタカナは日本語による近似であり、厳密な音価はIPAに従う。"
+      },
+      {
+       "kind": "examples",
+       "rows": [
+        [
+         "dejn",
+         "дэйн",
+         "[ˈdejn]",
+         "デイン",
+         "0"
+        ],
+        [
+         "gavel",
+         "гавэл",
+         "[ˈɡa.vel]",
+         "ガヴェル",
+         "1"
+        ],
+        [
+         "anki",
+         "анки",
+         "[ˈaŋ.ki]",
+         "アンキ",
+         "5"
+        ],
+        [
+         "sjo",
+         "сйо",
+         "[ˈsjo]",
+         "スヨ",
+         "6"
+        ],
+        [
+         "lhagif",
+         "ӆагиф",
+         "[ˈɬa.ɡif]",
+         "ラギフ",
+         "森"
+        ],
+        [
+         "taure",
+         "таурэ",
+         "[ˈtau̯.re]",
+         "タウレ",
+         "太陽"
+        ],
+        [
+         "xjinko",
+         "хйинко",
+         "[ˈxjiŋ.ko]",
+         "フインコ",
+         "雪"
+        ],
+        [
+         "madzh",
+         "маџ",
+         "[ˈmaɖ͡ʐ]",
+         "マジ",
+         "名"
+        ],
+        [
+         "kvel",
+         "квэл",
+         "[ˈkvel]",
+         "クヴェル",
+         "手"
+        ],
+        [
+         "mita",
+         "мита",
+         "[ˈmi.ta]",
+         "ミタ",
+         "耳"
+        ],
+        [
+         "veltmit",
+         "вэлтмит",
+         "[ˈvelt.mit]",
+         "ヴェルトミト",
+         "新聞"
+        ],
+        [
+         "zvantek",
+         "звантэк",
+         "[ˈzvan.tek]",
+         "ズヴァンテク",
+         "電話"
+        ],
+        [
+         "Nygrasjutot",
+         "Ныграсйутот",
+         "[nɨ.ɡra.ˈsju.tot]",
+         "ヌグラスユトト",
+         "ニグラシオ行政地名"
+        ]
+       ]
+      }
+     ]
     }
-  ]
+   ],
+   "blocks": []
+  },
+  {
+   "id": "part-2",
+   "title": "第2部　名詞と格の仕組み・時制と否定の基礎",
+   "part": "2",
+   "sections": [
+    {
+     "id": "section-2-01",
+     "title": "2.01　名詞の六格と三クラス",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "A：人・動物などの通性（性別を文法上区別しない）。D：人が用途を定めた道具・機器（語彙的クラス）。I：自然物・抽象・その他。例外は辞書に記録。主格を辞書形とし、語幹の末尾母音は保持する。レスコヴィ語にも通性・道具・無生物の区別がある。",
+        "格は主格（主語・補語）、対格（限定目的語・到達先）、与格（受取人・受益者）、属格（所有・所属・起点）、分格（不定量・部分量・全否定）、処格（静的位置・場所・時点）。到達点と起点には前置詞を組み合わせる（第3部参照）。A/D/Iの所属によって格語尾が異なる。",
+        "硬系列は通常、軟系列は辞書形が e/i で終わる名詞。系列は複数・格変化後にも固定。軟系列は母音語尾の先頭に j を付加する。ただし I の複数は硬 -yr、軟 -ir。複数標識を先に、格語尾を後に付ける。語幹または中間形が母音で終わる時は、語尾付加直前に n を挿入する。無語尾では挿入しない。n+j は許容される頭子音群である。これは文法的な硬軟系列で、単独子音に新しい音素を追加するものではない。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-02",
+     "title": "2.02　分格・否定",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "肯定文の対格は限定された目的語、分格は不定量・部分量。数詞による数量限定は対格。否定詞 ma を定形動詞の直前に置く。否定＋分格は対象を全く行為していないことを表す（分割できない対象でも可）。否定＋対格は限定対象への行為が完遂されていないという部分否定を表すが、実際に一部を行ったとは必ずしも含意しない。数量詞・焦点の作用域は第3部参照。述語全体の否定に目的語がない場合も ma を使う。alva は全量・全員を表す数量詞である。否定 ma は応答「いいえ」と同形。"
+      }
+     ]
+    },
+    {
+     "id": "section-2-03",
+     "title": "2.03　人称代名詞",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "6人称。性別の区別なし。主格は iz / xu / ir / ves / arki / tar。語彙的に単複を区別するため、複数代名詞でも複数標識は付加しない。全てA型の格語尾を用い、硬軟は名詞規則に従う。odin「誰」はA型、ozor「何」はI型。主語は文脈と人称語尾で復元できれば省略可。所有は属格代名詞を後置する規則。"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "人称",
+        "主格",
+        "対格",
+        "与格",
+        "属格",
+        "分格",
+        "処格"
+       ],
+       "rows": [
+        [
+         "1単",
+         "iz",
+         "iza",
+         "izu",
+         "izen",
+         "ize",
+         "izo"
+        ],
+        [
+         "2単",
+         "xu",
+         "xuna",
+         "xunu",
+         "xunen",
+         "xune",
+         "xuno"
+        ],
+        [
+         "3単",
+         "ir",
+         "ira",
+         "iru",
+         "iren",
+         "ire",
+         "iro"
+        ],
+        [
+         "1複",
+         "ves",
+         "vesa",
+         "vesu",
+         "vesen",
+         "vese",
+         "veso"
+        ],
+        [
+         "2複",
+         "arki",
+         "arkinja",
+         "arkinju",
+         "arkinjen",
+         "arkinje",
+         "arkinjo"
+        ],
+        [
+         "3複",
+         "tar",
+         "tara",
+         "taru",
+         "taren",
+         "tare",
+         "taro"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-04",
+     "title": "2.04　動詞と時制",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "辞書形は語根＋ly。母音末語根はそのまま、子音末語根は有限形にテーマ母音 e を挿入する。定形基体＋時制（現在 ∅、過去 de、未来 re）＋人称語尾（1単 m、2単 s、3単 ∅、1複 n、2複 d、3複 ns）。時制標識は常に母音で終わるため人称語尾の前で新たな母音挿入は不要。例：pira → piraly / piram / piradem / pirarem。係詞 vorly は規則活用。レスコヴィ語と同様に人称変化を持つが、過去形は主語の性によって変化しない。現在は状態・習慣・発話時の行為、過去は発話時以前、未来は予定・予測。相・法・態は第3部。否定は各時制で ma＋定形。"
+      }
+     ]
+    },
+    {
+     "id": "section-2-05",
+     "title": "2.05　格語尾表（主・対・与・属・分・処）",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "A：∅ / -a / -u / -en / -e / -o"
+      },
+      {
+       "kind": "paragraph",
+       "text": "D：∅ / -am / -u / -av / -es / -on"
+      },
+      {
+       "kind": "paragraph",
+       "text": "I：∅ / -o / -u / -en / -e / -on"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "pik（A）",
+        "単：pik / pika / piku / piken / pike / piko",
+        "пик / пика / пику / пикэн / пикэ / пико",
+        "複：piket / piketa / piketu / piketen / pikete / piketo",
+        "пикэт / пикэта / пикэту / пикэтэн / пикэтэ / пикэто"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "mojane（A）",
+        "単：mojane / mojanenja / mojanenju / mojanenjen / mojanenje / mojanenjo",
+        "мойанэ / мойанэнйа / мойанэнйу / мойанэнйэн / мойанэнйэ / мойанэнйо",
+        "複：mojanenjet / mojanenjetja / mojanenjetju / mojanenjetjen / mojanenjetje / mojanenjetjo",
+        "мойанэнйэт / мойанэнйэтйа / мойанэнйэтйу / мойанэнйэтйэн / мойанэнйэтйэ / мойанэнйэтйо"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "jauda（D）",
+        "単：jauda / jaudanam / jaudanu / jaudanav / jaudanes / jaudanon",
+        "йауда / йауданам / йаудану / йауданав / йауданэс / йауданон",
+        "複：jaudanash / jaudanasham / jaudanashu / jaudanashav / jaudanashes / jaudanashon",
+        "йауданаш / йауданашам / йауданашу / йауданашав / йауданашэс / йауданашон"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "davg（I）",
+        "単：davg / davgo / davgu / davgen / davge / davgon",
+        "давг / давго / давгу / давгэн / давгэ / давгон",
+        "複：davgyr / davgyro / davgyru / davgyren / davgyre / davgyron",
+        "давгыр / давгыро / давгыру / давгырэн / давгырэ / давгырон"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "vozni（I）",
+        "単：vozni / vozninjo / vozninju / vozninjen / vozninje / vozninjon",
+        "возни / вознинйо / вознинйу / вознинйэн / вознинйэ / вознинйон",
+        "複：vozninir / vozninirjo / vozninirju / vozninirjen / vozninirje / vozninirjon",
+        "вознинир / вознинирйо / вознинирйу / вознинирйэн / вознинирйэ / вознинирйон"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-06",
+     "title": "2.06　人称・時制の実例",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "piraly（見る）",
+        "現在：piram / piras / pira / piran / pirad / pirans",
+        "пирам / пирас / пира / пиран / пирад / пиранс",
+        "過去：piradem / pirades / pirade / piraden / piraded / piradens",
+        "пирадэм / пирадэс / пирадэ / пирадэн / пирадэд / пирадэнс",
+        "未来：pirarem / pirares / pirare / piraren / pirared / pirarens",
+        "пирарэм / пирарэс / пирарэ / пирарэн / пирарэд / пирарэнс"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "omerly（食べる）",
+        "現在：omerem / omeres / omere / omeren / omered / omerens",
+        "омэрэм / омэрэс / омэрэ / омэрэн / омэрэд / омэрэнс",
+        "過去：omeredem / omeredes / omerede / omereden / omereded / omeredens",
+        "омэрэдэм / омэрэдэс / омэрэдэ / омэрэдэн / омэрэдэд / омэрэдэнс",
+        "未来：omererem / omereres / omerere / omereren / omerered / omererens",
+        "омэрэрэм / омэрэрэс / омэрэрэ / омэрэрэн / омэрэрэд / омэрэрэнс"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "fendly（書く）",
+        "現在：fendem / fendes / fende / fenden / fended / fendens",
+        "фэндэм / фэндэс / фэндэ / фэндэн / фэндэд / фэндэнс",
+        "過去：fendedem / fendedes / fendede / fendeden / fendeded / fendedens",
+        "фэндэдэм / фэндэдэс / фэндэдэ / фэндэдэн / фэндэдэд / фэндэдэнс",
+        "未来：fenderem / fenderes / fendere / fenderen / fendered / fenderens",
+        "фэндэрэм / фэндэрэс / фэндэрэ / фэндэрэн / фэндэрэд / фэндэрэнс"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "tvelily（知る）",
+        "現在：tvelim / tvelis / tveli / tvelin / tvelid / tvelins",
+        "твэлим / твэлис / твэли / твэлин / твэлид / твэлинс",
+        "過去：tvelidem / tvelides / tvelide / tveliden / tvelided / tvelidens",
+        "твэлидэм / твэлидэс / твэлидэ / твэлидэн / твэлидэд / твэлидэнс",
+        "未来：tvelirem / tvelires / tvelire / tveliren / tvelired / tvelirens",
+        "твэлирэм / твэлирэс / твэлирэ / твэлирэн / твэлирэд / твэлирэнс"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "vorly（である）",
+        "現在：vorem / vores / vore / voren / vored / vorens",
+        "ворэм / ворэс / ворэ / ворэн / ворэд / ворэнс",
+        "過去：voredem / voredes / vorede / voreden / voreded / voredens",
+        "ворэдэм / ворэдэс / ворэдэ / ворэдэн / ворэдэд / ворэдэнс",
+        "未来：vorerem / voreres / vorere / voreren / vorered / vorerens",
+        "ворэрэм / ворэрэс / ворэрэ / ворэрэн / ворэрэд / ворэрэнс"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-07",
+     "title": "2.07　数詞・数量",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "0 = dejn",
+        "1 = gavel",
+        "2 = ba",
+        "3 = le",
+        "4 = katoli",
+        "5 = anki",
+        "6 = sjo",
+        "7 = sedeni",
+        "8 = osheti",
+        "9 = ormi",
+        "10 = jeshint",
+        "100 = xalpa",
+        "1000 = volpa",
+        "1000000 = volpyr",
+        "1000000000 = volpash"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "基数は10進法。0 は単独値としてのみ使い、空の位を読まない。千以上の位は億ではなく10^3、10^6、10^9の三桁群で区切る。1倍は位名のみ。範囲は0～999,999,999,999。数詞には名詞の格・数語尾を付けず、数えられる名詞は数詞の直後に単数形で置き、必要な格を名詞に付ける（数量が限定された目的語は対格）。序数は句の最後の語だけを変化させる。序数は不変化限定詞である。0番目も技術的用法で可。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "10・100の倍数は係数＋位名、加算は ja。千以上の係数は1を省略し、2～999の場合は係数＋ven＋位名。三桁群の間は dor。序数は最後の語に em、母音末では n を挿入。分数は分子 del 分母。小数は整数 pet 各桁の数字（0も読む）。負は mur を前置。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "0：dejn ／ 序数：dejnem",
+        "1：gavel ／ 序数：gavelem",
+        "2：ba ／ 序数：banem",
+        "10：jeshint ／ 序数：jeshintem",
+        "11：jeshint ja gavel ／ 序数：jeshint ja gavelem",
+        "20：ba jeshint ／ 序数：ba jeshintem",
+        "21：ba jeshint ja gavel ／ 序数：ba jeshint ja gavelem",
+        "99：ormi jeshint ja ormi ／ 序数：ormi jeshint ja orminem",
+        "100：xalpa ／ 序数：xalpanem",
+        "101：xalpa ja gavel ／ 序数：xalpa ja gavelem",
+        "123：xalpa ja ba jeshint ja le ／ 序数：xalpa ja ba jeshint ja lenem",
+        "1000：volpa ／ 序数：volpanem",
+        "1001：volpa dor gavel ／ 序数：volpa dor gavelem",
+        "2026：ba ven volpa dor ba jeshint ja sjo ／ 序数：ba ven volpa dor ba jeshint ja sjonem",
+        "1234567：volpyr dor ba xalpa ja le jeshint ja katoli ven volpa dor anki xalpa ja sjo jeshint ja sedeni ／ 序数：volpyr dor ba xalpa ja le jeshint ja katoli ven volpa dor anki xalpa ja sjo jeshint ja sedeninem",
+        "1000000000：volpash ／ 序数：volpashem"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-08",
+     "title": "2.08　基本文例",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "iz piram pika.",
+        "Из пирам пика.　私は子供を見る。",
+        "1単 見る.現在 子供.対格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "iz omerem zele.",
+        "Из омэрэм зэлэ.　私は卵をいくらか食べる。",
+        "1単 食べる.現在 卵.分格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "iz ma omeredem zele.",
+        "Из ма омэрэдэм зэлэ.　私は卵を一つも食べなかった。",
+        "1単 否定 食べる.過去 卵.分格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "iz ma omeredem zelo.",
+        "Из ма омэрэдэм зэло.　私はその卵を食べきらなかった。",
+        "1単 否定 食べる.過去 卵.対格。定性は文脈による"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "iz pirarem pika.",
+        "Из пирарэм пика.　私は子供を見るだろう。",
+        "1単 見る.未来 子供.対格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "pik mojanenjen　母の子供",
+        "所有名詞句。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "ba xag　二つの石",
+        "数詞＋単数主格（独立名詞句）"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "ves piran ba xago.",
+        "Вэс пиран ба хаго.　私たちは二つの石を見る。",
+        "数量名詞句は単数形で格標示"
+       ]
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  },
+  {
+   "id": "part-3",
+   "title": "第3部　動詞・形容詞と文章の組み立て",
+   "part": "3",
+   "sections": [
+    {
+     "id": "section-3-01",
+     "title": "3.01　形容詞・一致",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "限定用法の形容詞は名詞の前に置く。名詞クラス A（通性）・D（道具）・I（無生物）、単複、六格および硬軟系列を修飾対象から受け取る。形容詞の辞書形そのものでは硬軟を決めない。母音で終わる形容詞には有語尾の直前に n を挿入する。複数の後に格語尾を付す。A複数 et、D複数 ash、I複数 yr（軟 ir）。A/D軟系列の複数は j を前置。格語尾は以下のとおり（主・対・与・属・分・処）。軟系列の有語尾には j を前置する。",
+        "A ∅ / a / u / en / e / o",
+        "D ∅ / am / u / av / es / on",
+        "I ∅ / o / u / en / e / on",
+        "例：nimi 小さい → nimina pika（小さい子供を、A単対）；bofi 白い → bofinyre xagyre（白い石をいくつか、I複分）；ulima 良い → ulimanjetja mojanenjetja（良い母たちを、A軟複対）。数詞が先行し名詞が単数形を取る場合、形容詞も単数で一致する。数詞・序数・全量限定詞は不変化。複数形容詞はすべて同じ名詞に一致する。述語形容詞は辞書形のまま、係詞 vorly に人称・時制を付す（例17）。",
+        "比較：meri＋形容詞＋tre＋属格（比較基準）。最上級 svel＋形容詞、比較集合は文脈または別の処格句で指定。程度 pre＋形容詞。限定用法では形容詞だけが一致し、meri/svel/pre は不変。時間副詞は文頭・主語直後、様態副詞は原則述語と補語の後。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-02",
+     "title": "3.02　定形動詞・相",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "語根が子音末の場合はテーマ e、母音末ならそのまま。定形基体＋時制（現在 ∅／過去 de／未来 re）＋人称（m/s/∅/n/d/ns）。相標識は独立語で定形の前、ma は定形直前。",
+        "語順：主語＋相（任意）＋ma（任意）＋定形＋補語。相は一つだけ選択する。無標は一般の事態、dur は基準時に進行中、vek は基準時以前に成立した完了とその結果・関連性、sena は反復・習慣。時制の基準は発話時、完了・進行の基準は時制・時間副詞で決まる。vek は特定の目的語を必須にしない。状態動詞の進行や命令など、意味上不自然な組み合わせは通常用いない。相・ma の順序は固定し、否定完了は「完了していない」を表す。目的語の分格・対格による否定の解釈は第2部の規則に従う。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-03",
+     "title": "3.03　不定形・法・命令",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "辞書形 -ly を不定形として使用。mavly（望む）、dolly（可能）、silly（義務）を定形にし、その後に不定形とその補語を置く。下位動詞の主語は原則主節と同じ。時制・人称・否定は法動詞側に置く。ma dol- は不能、ma sil- は義務の不存在で、禁止は下記の命令否定で表す。",
+        "願望・非現実法 lai は節の先頭に置き、通常の定形を従える。1複で勧誘、3人称で願望、条件節内では非現実性を明示できる。条件節そのものは ke を使用。命令：定形基体＋k（2単）、＋ket（2複）。命令では主語を省略できる。禁止は ma＋命令形。1複勧誘は lai＋1複定形。命令形に時制・相は通常付けない。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-04",
+     "title": "3.04　分詞・態",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "能動分詞＝定形基体＋nel、受動分詞＝定形基体＋tek。いずれも限定用法では形容詞と同じ一致を示す。能動分詞は行為者、受動分詞は行為を受けた対象または結果状態を修飾する。分詞そのものは絶対時制を持たない。受動は他動用法を持つ動詞に限る（行く・来る・暮らす・係詞・法動詞などは通常不可）。受動文では被動対象が主格主語、vorly の定形＋受動分詞（不変）が述語。行為者を表すなら ve＋属格。相・否定は係詞にかかる。与格の受取人はそのまま残し、直接目的語を主格化する。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-05",
+     "title": "3.05　文の組み立て",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "無標 SVO。受取人は動詞後の与格、続いて直接目的語。名詞句は（数詞／全量限定詞）＋形容詞／分詞＋名詞＋属格所有者＋関係節。数詞後の名詞は単数形。既知の主語は人称語尾で復元可能なら省略できる。対格・分格目的語を話題化する場合は文頭に出し、書記上コンマ、発話上独立したイントネーションを置く。格は維持。通常の語順としてはSVOを優先し、自由語順といっても全順列を許容するものではない。",
+        "位置：裸の処格。方向：na＋対格。起点：ot＋属格。比較：tre＋属格。受動行為者：ve＋属格。南方ヴァラリア語との接触は、形容詞の前置や前置詞の発達にも関係する。名詞クラスと人称活用は固有の文法的特徴である。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-06",
+     "title": "3.06　否定と数量の作用域",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ma は定形直前。否定＋分格は対象への行為量がゼロ、否定＋対格は限定対象の行為が完遂していない（部分を行ったことまでは含意しない）。alva＋対格は全量を明示し、ma＋動詞＋alva 名詞は「全部を～したわけではない」。肯定の不定量は分格、数詞で限定した数量は対格。禁止にも分格・対格の対立を適用する。応答 jo（はい）、ma（いいえ）。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-07",
+     "title": "3.07　疑問・関係節・複文",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "諾否疑問は平叙文の末尾に ne。疑問詞疑問は疑問語を節頭へ（主語なら元の主語位置）。odin はA曲用、ozor はI曲用。kene/taje/zare/kave は不変の副詞。kati＋単数名詞は数量疑問で、格は名詞に付く。疑問詞のある文には ne を重ねない。返答は jo または ma、必要なら動詞で説明。",
+        "関係節：先行詞（主節内の格）＋jen＋節。関係節内の先行詞対応位置は空所。主語空所では先行詞の人称・数を定形に反映。目的語空所では独立主語と定形を明示する。関係節では主語または直接目的語に対応する位置を空所にする。後続する主節の述語との境界をコンマで示す。関係詞 jen 自体は格変化しない。",
+        "補文 te＋定形節（例 tvelily「知る」）。ke＋条件節、続いて主節。dava は理由節を主節の後に導入。vi は並列、zhe は逆接。各節の人称・時制は個別に定める。法・相は節の境界を越えて作用しない。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-08",
+     "title": "3.08　文法の用例",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "〔01〕 iz piram pika.",
+        "私は子供を見る。",
+        "限定目的語・対格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔02〕 iz omerem zele.",
+        "私は卵をいくらか食べる。",
+        "不定量・分格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔03〕 iz ma omeredem zele.",
+        "私は卵を一つも食べなかった。",
+        "否定＋分格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔04〕 iz ma omeredem zelo.",
+        "私はその卵を食べきらなかった。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔05〕 iz ma omeredem alva zelo.",
+        "私は卵を全部食べたわけではない。",
+        "明示的な全量限定詞の作用域。部分を食べたとは含意しない"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔06〕 iz dur nuvem davge.",
+        "私は水を飲んでいる。",
+        "進行相"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔07〕 iz vek omerem zelo.",
+        "私はもう卵を食べ終えた。",
+        "現在完了・結果の現存"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔08〕 iz sena nuvem davge.",
+        "私は習慣として水を飲む。",
+        "習慣相"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔09〕 veta tar dur piradens pika.",
+        "彼らは昨日子供を見ていた。",
+        "過去進行"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔10〕 rava ves vek omereren zelo.",
+        "明日には私たちは卵を食べ終えているだろう。",
+        "未来完了"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔11〕 iz vek ma nuvem davge.",
+        "私は水を一滴も飲んでいない。",
+        "相標識の後に否定"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔12〕 rava ves ma piraren pike.",
+        "私たちは明日、子供を見ないだろう（全否定）。",
+        "未来否定"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔13〕 iz piram nimina pika.",
+        "私は小さな子供を見る。",
+        "形容詞前置・N一致"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔14〕 iz piram bofinyre xagyre.",
+        "私は白い石をいくつか見る。",
+        "複数分格の一致・T形容詞不変"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔15〕 ir dave izu tavanam jaudanam.",
+        "彼は私に新しいペンを与える。",
+        "与格受取人→対格対象"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔16〕 iz piram gorano xelnano.",
+        "私は大きな山を見る。",
+        "母音末名詞・連結子音"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔17〕 mojanenjet vorens ulima.",
+        "母たちは良い。",
+        "述語形容詞は両言語とも辞書形（数・格一致は限定用法のみ）"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔18〕 xelna vore meri gora tre xagen.",
+        "山は石より大きい。",
+        "比較標識＋形容詞＋比較基準（N属格、T奪格）"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔19〕 xelna vore svel gora.",
+        "この集合で山が最も大きい。",
+        "最上級。比較集合は談話から補う"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔20〕 davg vore pre ulima.",
+        "水はとても良い。",
+        "程度副詞"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔21〕 iz lesem sora.",
+        "私はゆっくり読む。",
+        "様態副詞は述語の後"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔22〕 iz velem na lhagifo.",
+        "私は森へ行く。",
+        "方向の前置詞＋格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔23〕 iz deredem ot lhagifen.",
+        "私は森から来た。",
+        "起点 N ot＋属格、T裸の奪格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔24〕 ves norelen xelnanon.",
+        "私たちは山で暮らす。",
+        "裸の処格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔25〕 iz piram pika mojanenjen.",
+        "私は母の子供を見る。",
+        "所有者の位置：N後置、T前置"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔26〕 mojane izen derede.",
+        "私の母は来た。",
+        "属格代名詞による所有"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔27〕 iz piram ba xago.",
+        "私は二つの石を見る。",
+        "数詞＋単数名詞"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔28〕 iz piram ulimanjetja mojanenjetja.",
+        "私は良い母たちを見る。",
+        "N軟系列・複数一致"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔29〕 iz mavem nuvly davge.",
+        "私は水を飲みたい。",
+        "法動詞＋不定形＋目的語"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔30〕 xu doles lesly.",
+        "君は読むことができる。",
+        "可能"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔31〕 rava ves silen velly.",
+        "私たちは明日行かなければならない。",
+        "義務"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔32〕 iz ma dolem lesly.",
+        "私は読むことができない。",
+        "法動詞への否定"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔33〕 nuvek davge.",
+        "水を飲みなさい。",
+        "単数命令"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔34〕 dereket.",
+        "（君たち）来なさい。",
+        "複数命令"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔35〕 ma omerek zele.",
+        "卵を一つも食べるな。",
+        "禁止"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔36〕 lai ves murelen.",
+        "対話しましょう。",
+        "勧誘"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔37〕 lai ir dere.",
+        "彼が来ますように。",
+        "願望法"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔38〕 lesenel pik",
+        "読む子供",
+        "能動分詞の限定用法"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔39〕 fendetek madzh",
+        "書かれた名前",
+        "受動分詞。書く行為の被動対象"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔40〕 iz piram fendeteko madzho.",
+        "私は書かれた名前を見る。",
+        "分詞の形容詞的な曲用"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔41〕 madzh vorede fendetek.",
+        "名前は書かれた。",
+        "受動：係詞＋無変化の述語分詞"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔42〕 madzh vorede fendetek ve ejsen.",
+        "名前は父によって書かれた。",
+        "受動行為者"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔43〕 xu piras pika ne?",
+        "君は子供を見るか。",
+        "諾否疑問・文末助詞"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔44〕 odin derede?",
+        "誰が来たのか。",
+        "主語疑問：疑問詞を主語位置に置く"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔45〕 ozoro xu leses?",
+        "君は何を読むのか。",
+        "目的語疑問：N前置、T原位置"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔46〕 kene xu noreles?",
+        "君はどこで暮らすのか。",
+        "場所疑問"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔47〕 taje xu dereres?",
+        "君はいつ来るのか。",
+        "時間疑問"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔48〕 zare xu veles?",
+        "君はなぜ行くのか。",
+        "理由疑問"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔49〕 kave xu leses?",
+        "君はどのように読むのか。",
+        "様態疑問"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔50〕 kati xago xu piras?",
+        "君はいくつの石を見るのか。",
+        "疑問限定詞＋単数名詞"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔51〕 pik jen derede, nuve davge.",
+        "来た子供が水を飲む。",
+        "主語関係節。関係節内の主語空所は明示主語原則の例外。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔52〕 iz piram madzho jen ejs fendede.",
+        "私は父が書いた名前を見る。",
+        "対格先行詞。関係節内の目的語空所"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔53〕 iz tvelim te xu dereres.",
+        "私は君が来ると知っている。",
+        "補文"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔54〕 ke xu deres, ves murelen.",
+        "君が来るなら、私たちは対話する。",
+        "条件節。現在は未確定条件にも使用"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔55〕 iz nuvem davge, vi xu leses.",
+        "私は水を飲む、そして君は読む。",
+        "等位接続"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔56〕 iz velem, zhe ir ma dere.",
+        "私は行くが、彼は来ない。",
+        "逆接"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔57〕 iz murelem dava xu deres.",
+        "私は君が来るので対話する。",
+        "理由節（主節＋接続詞＋理由）"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔58〕 piradem pika.",
+        "私は子供を見た。（主語省略対照）",
+        "人称語尾から主語を復元する。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔59〕 xago, iz piram.",
+        "私はその石を見る。（石を話題化）",
+        "有標話題化：独立イントネーションと格。Tでも可能だが通常SVO"
+       ]
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  },
+  {
+   "id": "part-4",
+   "title": "第4部　語形成と暮らしの表現",
+   "part": "4",
+   "sections": [
+    {
+     "id": "section-4-01",
+     "title": "4.01　語形成",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "語幹に接辞を加えたり、複数の語基を組み合わせたりして新しい語を作ることができる。",
+        "動詞・形容詞語幹から名詞：行為者 -ar（母音末 -nar）、行為・性質の抽象名詞 -ina（母音末 -nina）。ニグラ語は行為者A、抽象I。",
+        "複合語：修飾語基＋連結母音＋主要語基。e、母音末 ne。全体を一語として強勢規則を適用する。動詞を構成要素とする場合は語幹を用いる。語義は辞書に登録された慣用的意味を優先。複合語も一般の音節構造に従う。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "nuvedavg нувэдавг [nu.ˈve.davɡ] — 飲料水（nuvly＋連結母音＋davg）",
+        "ojzhenedavg ойжэнэдавг [oj.ʐe.ˈne.davɡ] — 海水（ojzhe＋連結母音＋davg）",
+        "ruskanedavg русканэдавг [ru.ska.ˈne.davɡ] — 川の水（ruska＋連結母音＋davg）",
+        "xjinkonexelna хйинконэхэлна [xjiŋ.ko.ne.ˈxel.na] — 雪山（xjinko＋連結母音＋xelna）",
+        "lhagifezele ӆагифэзэлэ [ɬa.ɡi.fe.ˈze.le] — 森林地帯（lhagif＋連結母音＋zele）",
+        "jerobetavel йэробэтавэл [je.ro.be.ˈta.vel] — 木製の机（jerob＋連結母音＋tavel）",
+        "kvelefend квэлэфэнд [kve.ˈle.fend] — 手書き（kvel＋連結母音＋fendly）",
+        "xelnanevolo хэлнанэволо [xel.na.ne.ˈvo.lo] — 山道（xelna＋連結母音＋volo）",
+        "volhjurenedavg воӆйурэнэдавг [vo.ɬju.re.ˈne.davɡ] — 雨水（volhjure＋連結母音＋davg）",
+        "xtarineshavren хтаринэшаврэн [xta.ri.ne.ˈʂa.vren] — 学校の先生（xtari＋連結母音＋shavren）",
+        "vrestekeremir врэстэкэрэмир [vre.ste.ke.ˈre.mir] — 病院の医師（vrestek＋連結母音＋remir）",
+        "davgebutela давгэбутэла [dav.ɡe.bu.ˈte.la] — 水瓶（davg＋連結母音＋butela）",
+        "notshanevagon ночанэвагон [no.ʈ͡ʂa.ne.ˈva.ɡon] — 夜間列車（notsha＋連結母音＋vagon）",
+        "fendar фэндар [ˈfen.dar] — 書き手（fendly＋ar）",
+        "lesar лэсар [ˈle.sar] — 読み手（lesly＋ar）",
+        "piranar пиранар [pi.ˈra.nar] — 観察者（piraly＋ar）",
+        "talenanar талэнанар [ta.le.ˈna.nar] — 学習者（talenaly＋ar）",
+        "devanar дэванар [de.ˈva.nar] — 働き手（devaly＋ar）",
+        "nuvina нувина [nu.ˈvi.na] — 飲用（nuvly＋ina）",
+        "omerina омэрина [o.me.ˈri.na] — 食事行為（omerly＋ina）",
+        "murelina мурэлина [mu.re.ˈli.na] — 対話・協力（murelly＋ina）",
+        "tvelinina твэлинина [tve.li.ˈni.na] — 認識（tvelily＋ina）",
+        "ulimanina улиманина [u.li.ma.ˈni.na] — 良さ（ulima＋ina）",
+        "goranina горанина [ɡo.ra.ˈni.na] — 大きさ（gora＋ina）"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-02",
+     "title": "4.02　挨拶と応答",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "以下は対話の独立した定型表現として用いる。活用しない。",
+        "velora вэлора [ve.ˈlo.ra] — こんにちは",
+        "denora дэнора [de.ˈno.ra] — おはよう",
+        "vetora вэтора [ve.ˈto.ra] — こんばんは",
+        "velvara вэлвара [vel.ˈva.ra] — さようなら",
+        "daver давэр [ˈda.ver] — ありがとう",
+        "merasha мэраша [me.ˈra.ʂa] — すみません",
+        "mavera мавэра [ma.ˈve.ra] — お願いします"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-03",
+     "title": "4.03　実用的な短文",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "Iz mavem nuvly.",
+        "Из мавэм нувлы. — 飲みたいです。",
+        "Iz dur nuvem davge.",
+        "Из дур нувэм давгэ. — 水を飲んでいます。",
+        "Iz ma tvelim.",
+        "Из ма твэлим. — 知りません。",
+        "Xu doles velly ne?",
+        "Ху долэс вэллы нэ? — 行けますか。",
+        "Daver.",
+        "Давэр. — ありがとうございます。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-04",
+     "title": "4.04　借用語",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "ヴァラリア諸語との接触により、社会・経済・技術などの分野に外来語が見られる。次の表は借用語とその由来を示す。",
+        "gavol — 議会；南方ヴァラリア語 gavol /ˈɡa.vol/；ɡ→g",
+        "zhelar — 法律；南方ヴァラリア語 zhelar /ˈʒe.lɐr/；ʒ→zh、ɐ→a",
+        "zvark — 市場；南方ヴァラリア語 zvark /ˈzvark/；基本字母対応（発音は受入側）",
+        "pravel — 貨幣；南方ヴァラリア語 pravel /ˈpra.vel/；基本字母対応（発音は受入側）",
+        "daztik — 税；南方ヴァラリア語 daztik /ˈda.ztɪk/；ɪ→i",
+        "veltmit — 新聞；南方ヴァラリア語 veltmid /ˈvelt.mɪt/；ɪ→i",
+        "zarntek — 銀行；南方ヴァラリア語 zarntek /ˈzarn.tek/；基本字母対応（発音は受入側）",
+        "xtari — 学校；南方ヴァラリア語 xtari /ˈxta.rɪ/；ɪ→i",
+        "vrestek — 病院；南方ヴァラリア語 vrestek /ˈvre.stek/；基本字母対応（発音は受入側）",
+        "mavstek — 港；南方ヴァラリア語 mavstek /ˈmav.stek/；基本字母対応（発音は受入側）",
+        "zvantek — 電話；南方ヴァラリア語 zvantek /ˈzvan.tek/；基本字母対応（発音は受入側）",
+        "zegtek — コンピューター；南方ヴァラリア語 zegtek /ˈzeɡ.tek/；ɡ→g",
+        "zvanvrek — インターネット；南方ヴァラリア語 zvanvrek /ˈzvan.vrek/；基本字母対応（発音は受入側）",
+        "shrik — パン；南方ヴァラリア語 shrig /ˈʃrik/；ʃ→sh"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-05",
+     "title": "4.05　前置詞",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "前置詞は名詞句の前に置き、次の格を支配する。"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "ve／вэ　受動行為者標識",
+        "属格"
+       ],
+       "rows": [
+        [
+         "na／на　～へ（方向）",
+         "対格"
+        ],
+        [
+         "ot／от　～から（起点）",
+         "属格"
+        ],
+        [
+         "tre／трэ　～より（比較）",
+         "属格"
+        ],
+        [
+         "tol／тол　～まで",
+         "属格"
+        ],
+        [
+         "som／сом　～と一緒に",
+         "属格"
+        ],
+        [
+         "bez／бэз　～なしで",
+         "属格"
+        ],
+        [
+         "para／пара　～のために",
+         "属格"
+        ],
+        [
+         "nade／надэ　～の上に",
+         "属格"
+        ],
+        [
+         "podu／поду　～の下に",
+         "属格"
+        ],
+        [
+         "mezhe／мэжэ　～の間に",
+         "属格"
+        ],
+        [
+         "predo／прэдо　～の前に",
+         "属格"
+        ],
+        [
+         "zadu／заду　～の後ろに",
+         "属格"
+        ],
+        [
+         "inu／ину　～の中に",
+         "属格"
+        ],
+        [
+         "vaxu／ваху　～の外に",
+         "属格"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-06",
+     "title": "4.06　動詞の用法",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "他動性は辞書に記録。自動詞・状態動詞は原則として受動不可、他動詞は直接目的語を主語化できる場合のみ受動可。進行相は動的用法に限る。完了相は完結点・結果のある用法、習慣相は反復可能な用法に適用する。多義・比喩的転用では個別判断。"
+      }
+     ]
+    },
+    {
+     "id": "section-4-07",
+     "title": "4.07　前置詞の補足",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "som piken — 子供と一緒に（属格）",
+        "bez davgen — 水なしで（属格）",
+        "nade xagen — 石の上に（属格）",
+        "na xago — 石の方へ（対格、方向）"
+       ]
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  }
+ ]
 }

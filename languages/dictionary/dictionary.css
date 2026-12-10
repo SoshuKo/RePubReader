@@ -5,9 +5,7 @@
 .dict-compare-control{display:flex;align-items:center;gap:.4rem;font-size:.9rem;margin-top:.65rem;min-height:2.35rem;cursor:pointer}
 .dict-compare-control input{width:1.1rem;height:1.1rem;margin:0;accent-color:var(--accent)}
 .dict-help,.dict-context{font-size:.85rem;color:var(--muted);margin:.1rem 0 0}
-.dict-samples{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .55rem;margin-top:.7rem}
-.dict-samples span,.dict-pivot>span{font-size:.8rem;color:var(--muted)}
-.dict-samples button{font-size:.83rem;padding:.2rem .47rem}
+.dict-pivot>span{font-size:.8rem;color:var(--muted)}
 .dict-output{margin:1.8rem 0}
 .dict-results-head{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:.4rem;border-bottom:1px solid var(--ink);margin-bottom:.25rem}
 .dict-results-head h2{margin:0 0 .48rem;font-size:1.16rem}

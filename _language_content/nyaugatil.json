@@ -1,219 +1,1558 @@
 {
-  "id": "nyaugatil",
-  "name": "ニャウガティル語",
-  "native": "",
-  "intro": "ニャウガティル連合共和国の公用語です。長母音の綴り、七つの格、主語によって姿を変えない動詞が特徴です。近縁のニグラ語と並べて読むと、否定や疑問文の違いがよく分かります。",
-  "facts": [
-    [
-      "系統",
-      "ウドゥルグ・ラプログ語族・ニャウガティル語群"
-    ],
-    [
-      "基本語順",
-      "主語 → 動詞 → 目的語"
-    ],
-    [
-      "名詞",
-      "文法性なし・七格"
-    ]
-  ],
-  "sections": [
+ "id": "nyaugatil",
+ "name": "ニャウガティル語",
+ "native": "",
+ "intro": [
+  "ニャウガティル語はニャウガティル連合共和国の公用語であり、ウドゥルグ・ラプログ語族のニャウガティル語群に属する。レスコヴィ語やニグラ語と同族であるが、独自の音韻と文法を持ち、北方ヴァラリア語の影響も受けている。六種類の母音に長短の区別があり、軟口蓋鼻音や円唇化した子音などが特徴的である。名詞は七格を区別するが、文法性はなく、動詞は人称によって変化しない。",
+  "本文では現代標準語の発音・文字・文法を解説し、生活のさまざまな場面で用いる語彙を収録する。ラテン文字とキリル文字を併記し、発音はIPAとカタカナで示す。"
+ ],
+ "parts": [
+  {
+   "id": "part-1",
+   "title": "第1部　音と文字",
+   "part": "1",
+   "sections": [
     {
-      "id": "sounds",
-      "title": "長母音の綴りと強勢",
-      "paragraphs": [
-        "母音の長短を区別し、長母音は aa・ee・ii・oo・uu・yy のように字を重ねます。y は /y/ の母音で、唇を丸めて「イ」の舌の位置で発音します。",
-        "単独の i は異なる母音の隣で /j/ になり、ii は長母音として優先して読みます。最初に現れる長母音または二重母音 au を含む音節に強勢を置き、どちらもなければ語頭の音節を強く読みます。",
-        "g /ŋ/ と n /ɲ/ は別の鼻音です。また c /kʷ/ は唇を丸めて発音し、k /k/ と区別します。ラテン文字とキリル文字の転写を併記します。"
-      ],
-      "examples": [
-        {
-          "form": "moianee ／ моиањээ",
-          "meaning": "母。",
-          "note": "i は滑音、ee は長母音。"
-        },
-        {
-          "form": "veelor ／ вээлор",
-          "meaning": "こんにちは。",
-          "note": "[ˈve̞ː.ɫʊɹ̠]"
-        }
-      ]
+     "id": "section-1-01",
+     "title": "1.01　言語の概説",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ニャウガティル語はニャウガティル連合共和国の公用語であり、ウドゥルグ・ラプログ語族のニャウガティル語群に属する。レスコヴィ語やニグラ語と同族であるが、独自の音韻と文法を持ち、北方ヴァラリア語の影響も受けている。六種類の母音に長短の区別があり、軟口蓋鼻音や円唇化した子音などが特徴的である。名詞は七格を区別するが、文法性はなく、動詞は人称によって変化しない。"
+      }
+     ]
     },
     {
-      "id": "nouns",
-      "title": "七格を一つの曲用で",
-      "paragraphs": [
-        "文法性はなく、名詞の格語尾は一系列です。複数にするには格語尾の前に -el を置きます。語幹が母音で終わると、有音の語尾を付ける箇所に r を挿入します。",
-        "属格は所有・所属、処格は静的な位置や時点、奪格は出発点や由来を示します。受け手や方向には与格、数量が限られる対象には対格、不定量には分格を使います。属格の所有者は名詞の前。数詞の直後の名詞は単数で、文中の役割に応じて格を取ります。"
-      ],
-      "tables": [
-        {
-          "caption": "piik「子供」の格",
-          "headers": [
-            "格",
-            "単数",
-            "複数"
-          ],
-          "rows": [
-            [
-              "主格",
-              "piik",
-              "piikel"
-            ],
-            [
-              "対格",
-              "piikam",
-              "piikelam"
-            ],
-            [
-              "与格",
-              "piikur",
-              "piikelur"
-            ],
-            [
-              "属格",
-              "piiken",
-              "piikelen"
-            ],
-            [
-              "分格",
-              "piikis",
-              "piikelis"
-            ],
-            [
-              "処格",
-              "piikol",
-              "piikelol"
-            ],
-            [
-              "奪格",
-              "piikeg",
-              "piikeleg"
-            ]
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "form": "moianeeren piik",
-          "meaning": "母の子供。"
-        },
-        {
-          "form": "vees pyr goal woram.",
-          "meaning": "私たちは二つの石を見る。"
-        }
-      ]
+     "id": "section-1-02",
+     "title": "1.02　母音",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "前舌母音 i /ɪ/、e /e̞/、y /y/、後舌母音 o /ʊ/、u /u/、広母音 a /a/ を区別する。y はフランス語の u に近い円唇前舌狭母音である。o と u は音質が異なる。長母音は aa /aː/、ee /e̞ː/、ii /ɪː/、oo /ʊː/、uu /uː/、yy /yː/ と綴る。"
+      }
+     ]
     },
     {
-      "id": "verbs",
-      "title": "時制と相の組み合わせ",
-      "paragraphs": [
-        "動詞には人称変化がないので、定形節では主語を原則明示します。辞書形は子音末なら -en、母音末なら -ren。過去にはそれぞれ -at と -t を使い、未来は語根の前に独立した vae を置きます。",
-        "相には進行 duul、完了 vaal、習慣 seen があり、時制とは別に選びます。未来なら vae の後、否定するなら ma の前に相の標識を置きます。現在・過去でも、否定の ma は時制形の直前です。"
-      ],
-      "tables": [
-        {
-          "caption": "pyren「見る」から作る形",
-          "headers": [
-            "時制",
-            "形"
-          ],
-          "rows": [
-            [
-              "現在",
-              "pyr"
-            ],
-            [
-              "過去",
-              "pyrat"
-            ],
-            [
-              "未来",
-              "vae pyr"
-            ]
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "form": "em pyr piikam.",
-          "meaning": "私は子供を見る。"
-        },
-        {
-          "form": "em vae pyr piikam.",
-          "meaning": "私は子供を見るだろう。"
-        },
-        {
-          "form": "Em duul nuv dawgis.",
-          "meaning": "水を飲んでいます。"
-        }
-      ]
+     "id": "section-1-03",
+     "title": "1.03　子音と異音",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "基本子音字は18字である。c /kʷ/ は唇を丸めて発音し、k /k/ と区別する。g /ŋ/ は独立した軟口蓋鼻音、n /ɲ/ は硬口蓋鼻音、l /ɫ/ は軟口蓋化した側面接近音、r /ɹ̠/ は後寄りの接近音である。h /x/ は軟口蓋摩擦音、x /ð/ は有声歯摩擦音、z /ɕ/ は歯茎硬口蓋摩擦音である。w /ʋ/ は v /v/ と区別し、音節末では息の強い [ʋ̥] となる。それ以外の語末有声子音は保持する。"
+      }
+     ]
     },
     {
-      "id": "negation",
-      "title": "対格を否定しても、部分否定とは限らない",
-      "paragraphs": [
-        "分格は数量がはっきりしない対象を示す格で、否定しただけで自動的に付くわけではありません。否定＋分格では数量がゼロになります。一方、否定＋対格は特定の対象への行為を否定し、ニグラ語のように完遂だけを否定する規則ではありません。",
-        "全量を打ち消して「全部を～したわけではない」と言うには、alv を対格の名詞句の前に添えられます。"
-      ],
-      "examples": [
-        {
-          "form": "em omel xelis.",
-          "meaning": "私は卵をいくらか食べる。"
-        },
-        {
-          "form": "em ma omelat xelis.",
-          "meaning": "私は卵を一つも食べなかった。"
-        },
-        {
-          "form": "em ma omelat xelam.",
-          "meaning": "私はその卵を食べなかった。"
-        }
-      ]
+     "id": "section-1-04",
+     "title": "1.04　母音連続と滑音",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "au は /au̯/ の二重母音である。単独の i は異なる母音に隣接すると /j/ となり、後続母音があれば後の音節に、なければ前の音節に属する。ii は長母音として優先して読む。eis /e̞js/、moianee /mʊ.ja.ɲe̞ː/、niasaal /ɲja.saːɫ/ がその例である。その他の異母音連続は別々の音節をなす（goal /ŋʊ.aɫ/）。y は常に母音である。"
+      }
+     ]
     },
     {
-      "id": "clauses",
-      "title": "形容詞・疑問・命令",
-      "paragraphs": [
-        "形容詞は名詞の前に置き、格や数で形を変えません。諾否疑問には文末に ka を置きます。疑問詞は尋ねる要素がもともとある位置に残し、ka は重ねません。関係節では名詞の後に ren を置きます。",
-        "可能・義務・願望を表す動詞の後ろに不定形を続けます。命令は ha＋語根、禁止は ha ma＋語根。受動では varen の時制形と受動分詞を組み合わせ、行為者を示すなら be に奪格を続けます。"
-      ],
-      "examples": [
-        {
-          "form": "nim piikelam",
-          "meaning": "小さい子供たちを。",
-          "note": "nim は変わらず、数と格は名詞に付く。"
-        },
-        {
-          "form": "Hu dral welen ka?",
-          "meaning": "行けますか。"
-        },
-        {
-          "form": "laa vees mow",
-          "meaning": "対話しましょう。"
-        }
-      ]
+     "id": "section-1-05",
+     "title": "1.05　音節構造と強勢",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "基本音節 (C)(C)(C)V(C)(C)(C)。一般語は末尾2子音まで、複合語や借用語では3子音も現れる。任意の単子音のほか、頭子音群の許容集合：",
+        "bl br cl cr cv dr fl fr gl gn gr gsh hl hr ht hv kl kn kr ks pl pr sk skr sl sn sp spr sr st str sv tr vl vr xv xvr zm zr zvr",
+        "さらに C+j（j は IPA、綴り i）を許す。語中は最大の許容頭子音群を後音節に振り分ける。gasl、niisl の -sl /sɫ/ や delm の -lm /ɫm/ などの語末子音群がある。強勢は最初の長母音または au を含む音節に置く。それらがない語では第1音節に置く。語尾を加えた場合も同じ規則を適用する。閉音節であるだけでは強勢の優先条件にならない。"
+       ]
+      }
+     ]
     },
     {
-      "id": "words",
-      "title": "新しい語と会話",
-      "paragraphs": [
-        "語幹の後ろの -or（母音末は -ror）は行為者、-in（母音末は -rin）は行為・性質を表す名詞を作ります。複合語はふつう a、前の語基が母音末なら ra でつなぎます。"
-      ],
-      "examples": [
-        {
-          "form": "nuvadawg ／ њувадаўң",
-          "meaning": "飲料水。"
-        },
-        {
-          "form": "dawer ／ даўэр",
-          "meaning": "ありがとう。"
-        },
-        {
-          "form": "mewera ／ мэўэра",
-          "meaning": "お願いします。"
-        }
-      ]
+     "id": "section-1-06",
+     "title": "1.06　文字と転写",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "一般語のラテン字母は24字で、j・q は用いない。本書ではラテン文字とキリル文字による転写を併記する。長母音は双方で二重字とし、i が滑音になる場合も и と綴る。古い綴りの sh と gg はそれぞれ һ、ҕ と転写する。"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "ラテン",
+        "キリル",
+        "音価"
+       ],
+       "rows": [
+        [
+         "a",
+         "а",
+         "/a/"
+        ],
+        [
+         "e",
+         "э",
+         "/e̞/"
+        ],
+        [
+         "i",
+         "и",
+         "/ɪ/"
+        ],
+        [
+         "o",
+         "о",
+         "/ʊ/"
+        ],
+        [
+         "u",
+         "у",
+         "/u/"
+        ],
+        [
+         "y",
+         "ӱ",
+         "/y/"
+        ],
+        [
+         "b",
+         "б",
+         "/b/"
+        ],
+        [
+         "c",
+         "қ",
+         "/kʷ/"
+        ],
+        [
+         "d",
+         "д",
+         "/d/"
+        ],
+        [
+         "f",
+         "ф",
+         "/f/"
+        ],
+        [
+         "g",
+         "ң",
+         "/ŋ/"
+        ],
+        [
+         "h",
+         "х",
+         "/x/"
+        ],
+        [
+         "k",
+         "к",
+         "/k/"
+        ],
+        [
+         "l",
+         "л",
+         "/ɫ/"
+        ],
+        [
+         "m",
+         "м",
+         "/m/"
+        ],
+        [
+         "n",
+         "њ",
+         "/ɲ/"
+        ],
+        [
+         "p",
+         "п",
+         "/p/"
+        ],
+        [
+         "r",
+         "р",
+         "/ɹ̠/"
+        ],
+        [
+         "s",
+         "с",
+         "/s/"
+        ],
+        [
+         "t",
+         "т",
+         "/t/"
+        ],
+        [
+         "v",
+         "в",
+         "/v/"
+        ],
+        [
+         "w",
+         "ў",
+         "/ʋ/"
+        ],
+        [
+         "x",
+         "ҙ",
+         "/ð/"
+        ],
+        [
+         "z",
+         "щ",
+         "/ɕ/"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-1-07",
+     "title": "1.07　古い綴りと外来語",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "国名 Niaggatil では gg が [ŋɡ] を表し、国歌題名の Gshaw では sh が /ɕ/ を表す。一般語では gg は [ŋŋ]、sh は /sx/ の連続として読む。国号 Mowagmesmiil Niaggatil は慣用的にモファウメスミル・ニャウガティルと呼ばれる。mow は対話・協力・連帯を含む語である。北方ヴァラリア語からの借用では、元の /x/ は h、/z/ は x、/ʃ/ は z で表される。"
+      }
+     ]
+    },
+    {
+     "id": "section-1-08",
+     "title": "1.08　歴史的な音韻変化",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "同族語との比較では、古い円唇化した軟口蓋子音が c に、側面摩擦音が sl に対応する。例えば、ニグラ語 kvel（手）に対して cel、lhagif（森）に対して slagiif がある。母音間の破裂音の弱化と短い語末母音の脱落も特徴的で、mita（耳）に対して myd、volo（道）に対して vol が対応する。古い母音の長短は現代語にも残っている。歴史的な弱化や脱落は現代の曲用・活用には適用しない。"
+      }
+     ]
+    },
+    {
+     "id": "section-1-09",
+     "title": "1.09　発音練習・基礎語形",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "次の語を音読する。カタカナは日本語による近似であり、厳密な音価はIPAに従う。"
+      },
+      {
+       "kind": "examples",
+       "rows": [
+        [
+         "delm",
+         "дэлм",
+         "[ˈde̞ɫm]",
+         "デルム",
+         "0"
+        ],
+        [
+         "evel",
+         "эвэл",
+         "[ˈe̞.ve̞ɫ]",
+         "エヴェル",
+         "1"
+        ],
+        [
+         "goal",
+         "ңоал",
+         "[ˈŋʊ.aɫ]",
+         "ングアル",
+         "2"
+        ],
+        [
+         "lool",
+         "лоол",
+         "[ˈɫʊːɫ]",
+         "ルール",
+         "3"
+        ],
+        [
+         "tom",
+         "том",
+         "[ˈtʊm]",
+         "トゥム",
+         "4"
+        ],
+        [
+         "vam",
+         "вам",
+         "[ˈvam]",
+         "ヴァム",
+         "5"
+        ],
+        [
+         "pymig",
+         "пӱмиң",
+         "[ˈpy.mɪŋ]",
+         "プミン",
+         "6"
+        ],
+        [
+         "dyum",
+         "дӱум",
+         "[ˈdy.um]",
+         "ドゥウム",
+         "7"
+        ],
+        [
+         "gasl",
+         "ңасл",
+         "[ˈŋasɫ]",
+         "ンガスル",
+         "8"
+        ],
+        [
+         "pyam",
+         "пӱам",
+         "[ˈpy.am]",
+         "プアム",
+         "9"
+        ],
+        [
+         "niisl",
+         "њиисл",
+         "[ˈɲɪːsɫ]",
+         "ニィースル",
+         "10"
+        ],
+        [
+         "niasaal",
+         "њиасаал",
+         "[ɲja.ˈsaːɫ]",
+         "ンヤサール",
+         "100"
+        ],
+        [
+         "giasaal",
+         "ңиасаал",
+         "[ŋja.ˈsaːɫ]",
+         "ンヤサール",
+         "1000"
+        ],
+        [
+         "slagiif",
+         "слаңииф",
+         "[sɫa.ˈŋɪːf]",
+         "スランギーフ",
+         "森"
+        ],
+        [
+         "hiigko",
+         "хииңко",
+         "[ˈxɪːŋ.kʊ]",
+         "ヒーンク",
+         "雪"
+        ],
+        [
+         "cel",
+         "қэл",
+         "[ˈkʷe̞ɫ]",
+         "クェル",
+         "手"
+        ],
+        [
+         "myd",
+         "мӱд",
+         "[ˈmyd]",
+         "ムド",
+         "耳"
+        ],
+        [
+         "Mowagmesmiil Niaggatil",
+         "Моўаңмэсмиил Њиаҕатил",
+         "[mʊ.ʋaŋ.me̞s.ˈmɪːɫ] [ˈɲja.ŋɡa.tɪɫ]",
+         "ムワンメスミール・ンヤンガティル",
+         "ニャウガティル連合共和国"
+        ],
+        [
+         "Mowagmesmiil",
+         "Моўаңмэсмиил",
+         "[mʊ.ʋaŋ.me̞s.ˈmɪːɫ]",
+         "ムワンメスミール",
+         "連合共和国"
+        ],
+        [
+         "Mow",
+         "Моў",
+         "[ˈmʊʋ̥]",
+         "ムフ",
+         "対話する、協力する、連帯する"
+        ],
+        [
+         "Niaggatil",
+         "Њиаҕатил",
+         "[ˈɲja.ŋɡa.tɪɫ]",
+         "ンヤンガティル",
+         "ニャウガティル"
+        ],
+        [
+         "Gshaw mow,dylaun ksyaafaugluam.",
+         "Ңһаў моў,дӱлауњ ксӱаафауңлуам.",
+         "[ˈŋɕaʋ̥] [ˈmʊʋ̥] [dy.ˈɫau̯ɲ] [ksy.ˈaː.fau̯.ŋɫu.am]",
+         "ンシャフ・ムフ・ドゥラウン・クスアーファウンルアム",
+         "話そう、何度でも"
+        ]
+       ]
+      }
+     ]
     }
-  ]
+   ],
+   "blocks": []
+  },
+  {
+   "id": "part-2",
+   "title": "第2部　名詞と格の仕組み・時制と否定の基礎",
+   "part": "2",
+   "sections": [
+    {
+     "id": "section-2-01",
+     "title": "2.01　名詞の七格、単一曲用",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "名詞に文法性・道具クラスを設けない。語彙的な有生性は語義として扱う。主格は無語尾、対格 am、与格 ur、属格 en、分格 is、処格 ol、奪格 eg。複数標識 el を格語尾の前に付ける。母音で終わる語幹には有語尾の直前に r を挿入し、母音の連続による不意の長音化や i の滑音化を避ける。語幹の長母音はそのまま保つ。例：moianee → moianeerel（複数主格）→ moianeerelen（複数属格）。歴史的な母音間子音弱化は現代の曲用には適用しない。",
+        "主格：主語・補語、対格：特定・全体を捉えた対象、与格：受取人・受益者・方向、属格：所有・所属、分格：不定量・一部、処格：静的位置・時点、奪格：出発点・由来。分格と奪格は別の機能。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-02",
+     "title": "2.02　分格・否定",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ma を現在・過去の動詞直前に置く。未来は vae ma＋語根。分格は否定によって強制されず、肯定・否定とも不定量を示す。否定＋分格は量の存在を否定（卵を一つも食べなかった等）。否定＋対格は特定対象への行為を否定するだけで、ニグラ語の部分否定規則を共有しない。全量限定詞 alv に否定がかかる文は部分否定だが、その語順・作用域は第3部参照。ma は応答「いいえ」と同形。"
+      }
+     ]
+    },
+    {
+     "id": "section-2-03",
+     "title": "2.03　人称代名詞",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "6人称。性別なし。em / hu / er / vees / hur / ten。各形は単複を語彙的に表し、複数標識 el は重ねない。格語尾は一般名詞と同じ。oxin「誰」、oxor「何」も同じ。主語は原則として明示する。所有は属格代名詞の前置。"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "人称",
+        "主格",
+        "対格",
+        "与格",
+        "属格",
+        "分格",
+        "処格",
+        "奪格"
+       ],
+       "rows": [
+        [
+         "1単",
+         "em",
+         "emam",
+         "emur",
+         "emen",
+         "emis",
+         "emol",
+         "emeg"
+        ],
+        [
+         "2単",
+         "hu",
+         "huram",
+         "hurur",
+         "huren",
+         "huris",
+         "hurol",
+         "hureg"
+        ],
+        [
+         "3単",
+         "er",
+         "eram",
+         "erur",
+         "eren",
+         "eris",
+         "erol",
+         "ereg"
+        ],
+        [
+         "1複",
+         "vees",
+         "veesam",
+         "veesur",
+         "veesen",
+         "veesis",
+         "veesol",
+         "veeseg"
+        ],
+        [
+         "2複",
+         "hur",
+         "huram",
+         "hurur",
+         "huren",
+         "huris",
+         "hurol",
+         "hureg"
+        ],
+        [
+         "3複",
+         "ten",
+         "tenam",
+         "tenur",
+         "tenen",
+         "tenis",
+         "tenol",
+         "teneg"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-04",
+     "title": "2.04　動詞と時制",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "辞書形は子音末語根＋en、母音末語根＋ren。現在形は語根、過去は子音末＋at、母音末＋t、未来は独立標識 vae＋語根。人称活用なし。現在・過去の否定は ma＋時制形、未来否定は vae ma＋語根。例：pyr → pyren / pyr / pyrat / vae pyr。mow（対話する・協力する・連帯する）の不定形は mowen である。係詞 varen は規則型。相・法・態は第3部。"
+      }
+     ]
+    },
+    {
+     "id": "section-2-05",
+     "title": "2.05　格語尾表（主・対・与・属・分・処・奪）",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "∅ / -am / -ur / -en / -is / -ol / -eg"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "piik（単一）",
+        "単：piik / piikam / piikur / piiken / piikis / piikol / piikeg",
+        "пиик / пиикам / пиикур / пиикэњ / пиикис / пиикол / пиикэң",
+        "複：piikel / piikelam / piikelur / piikelen / piikelis / piikelol / piikeleg",
+        "пиикэл / пиикэлам / пиикэлур / пиикэлэњ / пиикэлис / пиикэлол / пиикэлэң"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "moianee（単一）",
+        "単：moianee / moianeeram / moianeerur / moianeeren / moianeeris / moianeerol / moianeereg",
+        "моиањээ / моиањээрам / моиањээрур / моиањээрэњ / моиањээрис / моиањээрол / моиањээрэң",
+        "複：moianeerel / moianeerelam / moianeerelur / moianeerelen / moianeerelis / moianeerelol / moianeereleg",
+        "моиањээрэл / моиањээрэлам / моиањээрэлур / моиањээрэлэњ / моиањээрэлис / моиањээрэлол / моиањээрэлэң"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "dawg（単一）",
+        "単：dawg / dawgam / dawgur / dawgen / dawgis / dawgol / dawgeg",
+        "даўң / даўңам / даўңур / даўңэњ / даўңис / даўңол / даўңэң",
+        "複：dawgel / dawgelam / dawgelur / dawgelen / dawgelis / dawgelol / dawgeleg",
+        "даўңэл / даўңэлам / даўңэлур / даўңэлэњ / даўңэлис / даўңэлол / даўңэлэң"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "cel（単一）",
+        "単：cel / celam / celur / celen / celis / celol / celeg",
+        "қэл / қэлам / қэлур / қэлэњ / қэлис / қэлол / қэлэң",
+        "複：celel / celelam / celelur / celelen / celelis / celelol / celeleg",
+        "қэлэл / қэлэлам / қэлэлур / қэлэлэњ / қэлэлис / қэлэлол / қэлэлэң"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-06",
+     "title": "2.06　人称・時制の実例",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "pyren（見る）",
+        "現在：pyr / pyr / pyr / pyr / pyr / pyr",
+        "пӱр / пӱр / пӱр / пӱр / пӱр / пӱр",
+        "過去：pyrat / pyrat / pyrat / pyrat / pyrat / pyrat",
+        "пӱрат / пӱрат / пӱрат / пӱрат / пӱрат / пӱрат",
+        "未来：vae pyr / vae pyr / vae pyr / vae pyr / vae pyr / vae pyr",
+        "ваэ пӱр / ваэ пӱр / ваэ пӱр / ваэ пӱр / ваэ пӱр / ваэ пӱр"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "omelen（食べる）",
+        "現在：omel / omel / omel / omel / omel / omel",
+        "омэл / омэл / омэл / омэл / омэл / омэл",
+        "過去：omelat / omelat / omelat / omelat / omelat / omelat",
+        "омэлат / омэлат / омэлат / омэлат / омэлат / омэлат",
+        "未来：vae omel / vae omel / vae omel / vae omel / vae omel / vae omel",
+        "ваэ омэл / ваэ омэл / ваэ омэл / ваэ омэл / ваэ омэл / ваэ омэл"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "fenen（書く）",
+        "現在：fen / fen / fen / fen / fen / fen",
+        "фэњ / фэњ / фэњ / фэњ / фэњ / фэњ",
+        "過去：fenat / fenat / fenat / fenat / fenat / fenat",
+        "фэњат / фэњат / фэњат / фэњат / фэњат / фэњат",
+        "未来：vae fen / vae fen / vae fen / vae fen / vae fen / vae fen",
+        "ваэ фэњ / ваэ фэњ / ваэ фэњ / ваэ фэњ / ваэ фэњ / ваэ фэњ"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "telen（知る）",
+        "現在：tel / tel / tel / tel / tel / tel",
+        "тэл / тэл / тэл / тэл / тэл / тэл",
+        "過去：telat / telat / telat / telat / telat / telat",
+        "тэлат / тэлат / тэлат / тэлат / тэлат / тэлат",
+        "未来：vae tel / vae tel / vae tel / vae tel / vae tel / vae tel",
+        "ваэ тэл / ваэ тэл / ваэ тэл / ваэ тэл / ваэ тэл / ваэ тэл"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "varen（である）",
+        "現在：var / var / var / var / var / var",
+        "вар / вар / вар / вар / вар / вар",
+        "過去：varat / varat / varat / varat / varat / varat",
+        "варат / варат / варат / варат / варат / варат",
+        "未来：vae var / vae var / vae var / vae var / vae var / vae var",
+        "ваэ вар / ваэ вар / ваэ вар / ваэ вар / ваэ вар / ваэ вар"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "mowen（対話する・協力する・連帯する）",
+        "現在：mow / mow / mow / mow / mow / mow",
+        "моў / моў / моў / моў / моў / моў",
+        "過去：mowat / mowat / mowat / mowat / mowat / mowat",
+        "моўат / моўат / моўат / моўат / моўат / моўат",
+        "未来：vae mow / vae mow / vae mow / vae mow / vae mow / vae mow",
+        "ваэ моў / ваэ моў / ваэ моў / ваэ моў / ваэ моў / ваэ моў"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-07",
+     "title": "2.07　数詞・数量",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "0 = delm",
+        "1 = evel",
+        "2 = goal",
+        "3 = lool",
+        "4 = tom",
+        "5 = vam",
+        "6 = pymig",
+        "7 = dyum",
+        "8 = gasl",
+        "9 = pyam",
+        "10 = niisl",
+        "100 = niasaal",
+        "1000 = giasaal",
+        "1000000 = giaselm",
+        "1000000000 = giasalv"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "基数は10進法。0 は単独値としてのみ使い、空の位を読まない。千以上の位は億ではなく10^3、10^6、10^9の三桁群で区切る。1倍は位名のみ。範囲は0～999,999,999,999。数詞には名詞の格・数語尾を付けず、数えられる名詞は数詞の直後に単数形で置き、必要な格を名詞に付ける（数量が限定された目的語は対格）。序数は句の最後の語だけを変化させる。序数は不変化限定詞である。0番目も技術的用法で可。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "10・100の倍数は位名＋係数、加算は es。千以上の係数は1を省略し、2～999の場合は位名＋ar＋係数。三桁群の間は dal。序数は最後の語に il、母音末では r を挿入。分数は分母 mer 分子。小数は整数 sil 各桁の数字（0も読む）。負は mur を前置。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "0：delm ／ 序数：delmil",
+        "1：evel ／ 序数：evelil",
+        "2：goal ／ 序数：goalil",
+        "10：niisl ／ 序数：niislil",
+        "11：niisl es evel ／ 序数：niisl es evelil",
+        "20：niisl goal ／ 序数：niisl goalil",
+        "21：niisl goal es evel ／ 序数：niisl goal es evelil",
+        "99：niisl pyam es pyam ／ 序数：niisl pyam es pyamil",
+        "100：niasaal ／ 序数：niasaalil",
+        "101：niasaal es evel ／ 序数：niasaal es evelil",
+        "123：niasaal es niisl goal es lool ／ 序数：niasaal es niisl goal es loolil",
+        "1000：giasaal ／ 序数：giasaalil",
+        "1001：giasaal dal evel ／ 序数：giasaal dal evelil",
+        "2026：giasaal ar goal dal niisl goal es pymig ／ 序数：giasaal ar goal dal niisl goal es pymigil",
+        "1234567：giaselm dal giasaal ar niasaal goal es niisl lool es tom dal niasaal vam es niisl pymig es dyum ／ 序数：giaselm dal giasaal ar niasaal goal es niisl lool es tom dal niasaal vam es niisl pymig es dyumil",
+        "1000000000：giasalv ／ 序数：giasalvil"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-08",
+     "title": "2.08　基本文例",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "em pyr piikam.",
+        "Эм пӱр пиикам.　私は子供を見る。",
+        "1単 見る.現在 子供.対格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "em omel xelis.",
+        "Эм омэл ҙэлис.　私は卵をいくらか食べる。",
+        "1単 食べる.現在 卵.分格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "em ma omelat xelis.",
+        "Эм ма омэлат ҙэлис.　私は卵を一つも食べなかった。",
+        "1単 否定 食べる.過去 卵.分格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "em ma omelat xelam.",
+        "Эм ма омэлат ҙэлам.　私はその卵を食べなかった。",
+        "1単 否定 食べる.過去 卵.対格。定性は文脈による"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "em vae pyr piikam.",
+        "Эм ваэ пӱр пиикам.　私は子供を見るだろう。",
+        "1単 見る.未来 子供.対格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "moianeeren piik　母の子供",
+        "所有名詞句。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "goal wor　二つの石",
+        "数詞＋単数主格（独立名詞句）"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "vees pyr goal woram.",
+        "Вээс пӱр ңоал ўорам.　私たちは二つの石を見る。",
+        "数量名詞句は単数形で格標示"
+       ]
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  },
+  {
+   "id": "part-3",
+   "title": "第3部　動詞・形容詞と文章の組み立て",
+   "part": "3",
+   "sections": [
+    {
+     "id": "section-3-01",
+     "title": "3.01　形容詞・限定詞",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "形容詞に格・数・クラスの一致はない。名詞前置の限定用法と係詞 varen に続く述語用法で辞書形が同じ。例えば nim piik（小さい子供）、nim piikam（小さい子供を）、nim piikelam（小さい子供たちを）。名詞のみ格語尾を受ける。比較：meer＋形容詞＋ter＋奪格基準、最上級 sveel＋形容詞、程度 pre＋形容詞。限定用法も不変。数詞・序数・alv は不変で数詞後の名詞は単数。時間副詞は節頭または主語直後、様態副詞は述語と補語の後。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-02",
+     "title": "3.02　定形動詞・相",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "人称変化なし。現在＝語根、過去＝子音末 at／母音末 t、未来＝vae＋語根。相助詞 duul（進行）、vaal（完了）、seen（習慣）は独立語で、未来標識の後、否定の前に置く。時制と相を区別し、無標は一般事態、duul は基準時に進行中、vaal は基準時以前の完了とその結果・関連性、seen は反復・習慣。相は原則一つ。現在・過去・未来いずれにも組合せ可能だが、状態動詞の進行や語用的に無意味な組合せは標準用法としない。",
+        "語順：主語＋vae（未来のみ）＋相（任意）＋ma（任意）＋時制形＋補語。単純未来否定は従来どおり vae ma＋語根。未来完了否定は vae vaal ma＋語根。相と否定の順序は固定。否定完了は「完了していない」。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-03",
+     "title": "3.03　不定形・法・命令",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "子音末＋en、母音末＋ren の辞書形を不定形に用いる。meven（望む）、dralen（可能）、sulen（義務）を定形にして不定形を続ける。下位主語は原則主節と同じで不定形は無時制。否定は法動詞側に置き、ma sul は義務がない意。禁止は ha ma で表す。",
+        "願望・非現実法 laa は節頭＋主語＋定形。1複では勧誘、3人称では願望、条件節内で非現実を明示できる。命令は ha＋語根、禁止は ha ma＋語根。単数相手の主語は省略できるが明示するなら hu ha、複数は hur ha。命令の人称語尾・時制はない。例：laa vees mow（対話しましょう）。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-04",
+     "title": "3.04　分詞・態",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "能動分詞は語根＋il、受動分詞は語根＋um。母音末語根は r を挿入する。限定形は名詞に先行し、格・数による変化はない。能動は行為者、受動は被動対象・結果状態。分詞には絶対時制なし。直接目的語を主格化し、varen の時制形＋受動分詞で受動述語。行為者は be＋奪格。相・否定は係詞にかかる。受取人の与格は保つ。受動は他動用法のみ、行く・来る・暮らす・係詞・法動詞などでは原則不可。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-05",
+     "title": "3.05　文の組み立て",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "基本 SVO。独立した定形節の主語は原則明示する。例外は単数相手への命令、関係節で先行詞が主語となる空所等。受取人は動詞直後の与格、その後に直接目的語。名詞句は属格所有者＋（数詞／全量限定詞）＋形容詞／分詞＋名詞＋関係節。格語尾は名詞だけに付き、数詞で数えた名詞は単数。時間副詞は節頭に置ける。談話上の目的語話題化は文頭にコンマを伴って許容するが、無標ではない。名詞句全体の格標識は主要部名詞に維持。",
+        "位置：裸の処格。方向：to＋与格、起点：裸の奪格。比較：ter＋奪格、受動行為者：be＋奪格。北方ヴァラリア語と形容詞前置・所有者前置などの語順に共通点があるが、格や動詞の体系は異なる。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-06",
+     "title": "3.06　否定と数量の作用域",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ma は現在・過去時制形の直前、未来では vae（および相）の後。分格は不定量・部分量を表し、否定の強制格ではない。否定＋分格は不定量への行為を否定（ゼロ量）、否定＋対格はその特定対象への行為を否定し、Nの部分否定を自動的には表さない。全量限定詞 alv を対格名詞句の直前に置いた場合、ma＋動詞＋alv 名詞は全量に対する否定（全部を～したわけではない）を優先する。一部を行ったことまでは含意しない。肯定の数詞限定は対格。応答 eo（はい）、ma（いいえ）。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-07",
+     "title": "3.07　疑問・関係節・複文",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "諾否疑問は文末 ka。疑問代名詞 oxin/oxor は一般曲用で原位置に残す。cen（どこ）、taan（いつ）、xare（なぜ）、cave（どのように）は不変で動詞または補語の後。cat＋単数名詞は数量疑問で、名詞に格語尾。疑問詞のある文では ka を重ねない。主語疑問は主語の位置、目的語疑問は目的語位置。応答は eo/ma または独立の文。",
+        "関係節は先行詞＋ren＋定形節。先行詞の対応位置を空所にし、主語対応の場合のみ関係節内で主語省略可能。主節は先行詞を含む名詞句が主語となる（例51）。関係化の対象は主語または直接目的語である。節境界をコンマで明示する。補文 se＋定形節、条件 tan＋節、理由は主節＋daar＋節、並列 en、逆接 ze。独立節の主語は原則各節に置く。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-08",
+     "title": "3.08　文法の用例",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "〔01〕 em pyr piikam.",
+        "私は子供を見る。",
+        "限定目的語・対格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔02〕 em omel xelis.",
+        "私は卵をいくらか食べる。",
+        "不定量・分格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔03〕 em ma omelat xelis.",
+        "私は卵を一つも食べなかった。",
+        "否定＋分格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔04〕 em ma omelat xelam.",
+        "私はその卵を食べなかった。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔05〕 em ma omelat alv xelam.",
+        "私は卵を全部食べたわけではない。",
+        "明示的な全量限定詞の作用域。部分を食べたとは含意しない"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔06〕 em duul nuv dawgis.",
+        "私は水を飲んでいる。",
+        "進行相"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔07〕 em vaal omel xelam.",
+        "私はもう卵を食べ終えた。",
+        "現在完了・結果の現存"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔08〕 em seen nuv dawgis.",
+        "私は習慣として水を飲む。",
+        "習慣相"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔09〕 veet ten duul pyrat piikam.",
+        "彼らは昨日子供を見ていた。",
+        "過去進行"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔10〕 raav vees vae vaal omel xelam.",
+        "明日には私たちは卵を食べ終えているだろう。",
+        "未来完了"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔11〕 em vaal ma nuv dawgis.",
+        "私は水を一滴も飲んでいない。",
+        "相標識の後に否定"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔12〕 raav vees vae ma pyr piikis.",
+        "私たちは明日、子供を見ないだろう（全否定）。",
+        "未来否定"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔13〕 em pyr nim piikam.",
+        "私は小さな子供を見る。",
+        "形容詞前置・N一致"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔14〕 em pyr bofii worelis.",
+        "私は白い石をいくつか見る。",
+        "複数分格の一致・T形容詞不変"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔15〕 er daw emur taav iaudam.",
+        "彼は私に新しいペンを与える。",
+        "与格受取人→対格対象"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔16〕 em pyr goor helnaaram.",
+        "私は大きな山を見る。",
+        "母音末名詞・連結子音"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔17〕 moianeerel var ulim.",
+        "母たちは良い。",
+        "述語形容詞は両言語とも辞書形（数・格一致は限定用法のみ）"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔18〕 helnaa var meer goor ter woreg.",
+        "山は石より大きい。",
+        "比較標識＋形容詞＋比較基準（N属格、T奪格）"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔19〕 helnaa var sveel goor.",
+        "この集合で山が最も大きい。",
+        "最上級。比較集合は談話から補う"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔20〕 dawg var pre ulim.",
+        "水はとても良い。",
+        "程度副詞"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔21〕 em les soor.",
+        "私はゆっくり読む。",
+        "様態副詞は述語の後"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔22〕 em wel to slagiifur.",
+        "私は森へ行く。",
+        "方向の前置詞＋格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔23〕 em derat slagiifeg.",
+        "私は森から来た。",
+        "起点 N ot＋属格、T裸の奪格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔24〕 vees norl helnaarol.",
+        "私たちは山で暮らす。",
+        "裸の処格"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔25〕 em pyr moianeeren piikam.",
+        "私は母の子供を見る。",
+        "所有者の位置：N後置、T前置"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔26〕 emen moianee derat.",
+        "私の母は来た。",
+        "属格代名詞による所有"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔27〕 em pyr goal woram.",
+        "私は二つの石を見る。",
+        "数詞＋単数名詞"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔28〕 em pyr ulim moianeerelam.",
+        "私は良い母たちを見る。",
+        "N軟系列・複数一致"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔29〕 em mev nuven dawgis.",
+        "私は水を飲みたい。",
+        "法動詞＋不定形＋目的語"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔30〕 hu dral lesen.",
+        "君は読むことができる。",
+        "可能"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔31〕 raav vees sul welen.",
+        "私たちは明日行かなければならない。",
+        "義務"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔32〕 em ma dral lesen.",
+        "私は読むことができない。",
+        "法動詞への否定"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔33〕 ha nuv dawgis.",
+        "水を飲みなさい。",
+        "単数命令"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔34〕 hur ha der.",
+        "（君たち）来なさい。",
+        "複数命令"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔35〕 ha ma omel xelis.",
+        "卵を一つも食べるな。",
+        "禁止"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔36〕 laa vees mow.",
+        "対話しましょう。",
+        "勧誘"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔37〕 laa er der.",
+        "彼が来ますように。",
+        "願望法"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔38〕 lesil piik",
+        "読む子供",
+        "能動分詞の限定用法"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔39〕 fenum maz",
+        "書かれた名前",
+        "受動分詞。書く行為の被動対象"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔40〕 em pyr fenum mazam.",
+        "私は書かれた名前を見る。",
+        "分詞の形容詞的な曲用"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔41〕 maz varat fenum.",
+        "名前は書かれた。",
+        "受動：係詞＋無変化の述語分詞"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔42〕 maz varat fenum be eiseg.",
+        "名前は父によって書かれた。",
+        "受動行為者"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔43〕 hu pyr piikam ka?",
+        "君は子供を見るか。",
+        "諾否疑問・文末助詞"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔44〕 oxin derat?",
+        "誰が来たのか。",
+        "主語疑問：疑問詞を主語位置に置く"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔45〕 hu les oxoram?",
+        "君は何を読むのか。",
+        "目的語疑問：N前置、T原位置"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔46〕 hu norl cen?",
+        "君はどこで暮らすのか。",
+        "場所疑問"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔47〕 hu vae der taan?",
+        "君はいつ来るのか。",
+        "時間疑問"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔48〕 hu wel xare?",
+        "君はなぜ行くのか。",
+        "理由疑問"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔49〕 hu les cave?",
+        "君はどのように読むのか。",
+        "様態疑問"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔50〕 hu pyr cat woram?",
+        "君はいくつの石を見るのか。",
+        "疑問限定詞＋単数名詞"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔51〕 piik ren derat, nuv dawgis.",
+        "来た子供が水を飲む。",
+        "主語関係節。関係節内の主語空所は明示主語原則の例外。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔52〕 em pyr mazam ren eis fenat.",
+        "私は父が書いた名前を見る。",
+        "対格先行詞。関係節内の目的語空所"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔53〕 em tel se hu vae der.",
+        "私は君が来ると知っている。",
+        "補文"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔54〕 tan hu der, vees mow.",
+        "君が来るなら、私たちは対話する。",
+        "条件節。現在は未確定条件にも使用"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔55〕 em nuv dawgis, en hu les.",
+        "私は水を飲む、そして君は読む。",
+        "等位接続"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔56〕 em wel, ze er ma der.",
+        "私は行くが、彼は来ない。",
+        "逆接"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔57〕 em mow daar hu der.",
+        "私は君が来るので対話する。",
+        "理由節（主節＋接続詞＋理由）"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔58〕 em pyrat piikam.",
+        "私は子供を見た。（主語省略対照）",
+        "主語を明示する。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "〔59〕 woram, em pyr.",
+        "私はその石を見る。（石を話題化）",
+        "有標話題化：独立イントネーションと格。Tでも可能だが通常SVO"
+       ]
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  },
+  {
+   "id": "part-4",
+   "title": "第4部　語形成と暮らしの表現",
+   "part": "4",
+   "sections": [
+    {
+     "id": "section-4-01",
+     "title": "4.01　語形成",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "語幹に接辞を加えたり、複数の語基を組み合わせたりして新しい語を作ることができる。",
+        "動詞・形容詞語幹から名詞：行為者 -or（母音末 -ror）、行為・性質の抽象名詞 -in（母音末 -rin）。ニャウガティル語は行為者・抽象名詞とも単一曲用。",
+        "複合語：修飾語基＋連結母音＋主要語基。a、母音末 ra。全体を一語として強勢規則を適用する。動詞を構成要素とする場合は語幹を用いる。語義は辞書に登録された慣用的意味を優先。複合語も一般の音節構造に従う。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "nuvadawg њувадаўң [ˈɲu.va.daʋ̥ŋ] — 飲料水（nuven＋連結母音＋dawg）",
+        "oizeradawg оищэрадаўң [ˈʊj.ɕe̞.ɹ̠a.daʋ̥ŋ] — 海水（oize＋連結母音＋dawg）",
+        "ruuskaaradawg руускаарадаўң [ˈɹ̠uː.skaː.ɹ̠a.daʋ̥ŋ] — 川の水（ruuskaa＋連結母音＋dawg）",
+        "hiigkorahelnaa хииңкорахэлњаа [ˈxɪːŋ.kʊ.ɹ̠a.xe̞ɫ.ɲaː] — 雪山（hiigko＋連結母音＋helnaa）",
+        "slagiifaxeele слаңиифаҙээлэ [sɫa.ˈŋɪː.fa.ðe̞ː.ɫe̞] — 森林地帯（slagiif＋連結母音＋xeele）",
+        "ierobataavl иэробатаавл [je̞.ɹ̠ʊ.ba.ˈtaːvɫ] — 木製の机（ierob＋連結母音＋taavl）",
+        "celafen қэлафэњ [ˈkʷe̞.ɫa.fe̞ɲ] — 手書き（cel＋連結母音＋fenen）",
+        "helnaaravol хэлњааравол [xe̞ɫ.ˈɲaː.ɹ̠a.vʊɫ] — 山道（helnaa＋連結母音＋vol）",
+        "vosliuureeradawg вослиуурээрадаўң [vʊs.ˈɫjuː.ɹ̠e̞ː.ɹ̠a.daʋ̥ŋ] — 雨水（vosliuuree＋連結母音＋dawg）",
+        "htarirazaarn хтариращаарњ [xta.ɹ̠ɪ.ɹ̠a.ˈɕaːɹ̠ɲ] — 学校の先生（htari＋連結母音＋zaarn）",
+        "vrestekareem врэстэкарээм [vɹ̠e̞.ste̞.ka.ˈɹ̠e̞ːm] — 病院の医師（vrestek＋連結母音＋reem）",
+        "dawgabuutl даўңабуутл [daʋ̥.ŋa.ˈbuːtɫ] — 水瓶（dawg＋連結母音＋buutl）",
+        "noozhawagoon њоощхаўаңооњ [ˈɲʊːɕ.xa.ʋa.ŋʊːɲ] — 夜間列車（noozh＋連結母音＋wagoon）",
+        "fenor фэњор [ˈfe̞.ɲʊɹ̠] — 書き手（fenen＋or）",
+        "lesor лэсор [ˈɫe̞.sʊɹ̠] — 読み手（lesen＋or）",
+        "pyror пӱрор [ˈpy.ɹ̠ʊɹ̠] — 観察者（pyren＋or）",
+        "taalenor таалэњор [ˈtaː.ɫe̞.ɲʊɹ̠] — 学習者（taalenen＋or）",
+        "deewor дээўор [ˈde̞ː.ʋʊɹ̠] — 働き手（deewen＋or）",
+        "nuvin њувињ [ˈɲu.vɪɲ] — 飲用（nuven＋in）",
+        "omelin омэлињ [ˈʊ.me̞.ɫɪɲ] — 食事行為（omelen＋in）",
+        "mowin моўињ [ˈmʊ.ʋɪɲ] — 対話・協力（mowen＋in）",
+        "ulimin улимињ [ˈu.ɫɪ.mɪɲ] — 良さ（ulim＋in）",
+        "goorin ңоорињ [ˈŋʊː.ɹ̠ɪɲ] — 大きさ（goor＋in）"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-02",
+     "title": "4.02　挨拶と応答",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "以下は対話の独立した定型表現として用いる。活用しない。",
+        "veelor вээлор [ˈve̞ː.ɫʊɹ̠] — こんにちは",
+        "deenor дээњор [ˈde̞ː.ɲʊɹ̠] — おはよう",
+        "veetor вээтор [ˈve̞ː.tʊɹ̠] — こんばんは",
+        "welvar ўэлвар [ˈʋe̞ɫ.vaɹ̠] — さようなら",
+        "dawer даўэр [ˈda.ʋe̞ɹ̠] — ありがとう",
+        "meeraz мээращ [ˈme̞ː.ɹ̠aɕ] — すみません",
+        "mewera мэўэра [ˈme̞.ʋe̞.ɹ̠a] — お願いします"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-03",
+     "title": "4.03　実用的な短文",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "Em mev nuven.",
+        "Эм мэв њувэњ. — 飲みたいです。",
+        "Em duul nuv dawgis.",
+        "Эм дуул њув даўңис. — 水を飲んでいます。",
+        "Em ma tel.",
+        "Эм ма тэл. — 知りません。",
+        "Hu dral welen ka?",
+        "Ху драл ўэлэњ ка? — 行けますか。",
+        "Dawer.",
+        "Даўэр. — ありがとうございます。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-04",
+     "title": "4.04　借用語",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "ヴァラリア諸語との接触により、社会・経済・技術などの分野に外来語が見られる。次の表は借用語とその由来を示す。",
+        "avol — 議会；北方ヴァラリア語 avol /ˈa.vol/；基本字母対応（発音は受入側）",
+        "zelar — 法律；北方ヴァラリア語 zhelar /ˈʒe.lar/；ʒ→z",
+        "xvark — 市場；北方ヴァラリア語 zvark /ˈzvark/；z→x",
+        "pravel — 貨幣；北方ヴァラリア語 pravel /ˈpra.vel/；基本字母対応（発音は受入側）",
+        "daxtik — 税；北方ヴァラリア語 daztik /ˈda.ztik/；z→x",
+        "veltmid — 新聞；北方ヴァラリア語 veltmid /ˈvelt.mid/；基本字母対応（発音は受入側）",
+        "xarntek — 銀行；北方ヴァラリア語 zarntek /ˈzarn.tek/；z→x",
+        "htari — 学校；北方ヴァラリア語 xtari /ˈxta.ri/；x→h",
+        "vrestek — 病院；北方ヴァラリア語 vrestek /ˈvre.stek/；基本字母対応（発音は受入側）",
+        "mavstek — 港；北方ヴァラリア語 mavstek /ˈmav.stek/；基本字母対応（発音は受入側）",
+        "xvantek — 電話；北方ヴァラリア語 zvantek /ˈzvan.tek/；z→x",
+        "xektek — コンピューター；北方ヴァラリア語 zegtek /ˈzeɡ.tek/；z→x、ɡ→k",
+        "xvanvrek — インターネット；北方ヴァラリア語 zvanvrek /ˈzvan.vrek/；z→x",
+        "zrik — パン；北方ヴァラリア語 shrig /ˈʃriɡ/；ʃ→z、ɡ→k"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-05",
+     "title": "4.05　前置詞",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "前置詞は名詞句の前に置き、次の格を支配する。"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "be／бэ　受動行為者標識",
+        "奪格"
+       ],
+       "rows": [
+        [
+         "to／то　～へ（方向）",
+         "与格"
+        ],
+        [
+         "ter／тэр　～より（比較）",
+         "奪格"
+        ],
+        [
+         "tool／тоол　～まで",
+         "処格（位置・範囲）／奪格（起点・離隔）"
+        ],
+        [
+         "som／сом　～と一緒に",
+         "処格（位置・範囲）／奪格（起点・離隔）"
+        ],
+        [
+         "bex／бэҙ　～なしで",
+         "処格（位置・範囲）／奪格（起点・離隔）"
+        ],
+        [
+         "par／пар　～のために",
+         "処格（位置・範囲）／奪格（起点・離隔）"
+        ],
+        [
+         "naax／њааҙ　～の上に",
+         "処格（位置・範囲）／奪格（起点・離隔）"
+        ],
+        [
+         "pod／под　～の下に",
+         "処格（位置・範囲）／奪格（起点・離隔）"
+        ],
+        [
+         "meze／мэщэ　～の間に",
+         "処格（位置・範囲）／奪格（起点・離隔）"
+        ],
+        [
+         "prex／прэҙ　～の前に",
+         "処格（位置・範囲）／奪格（起点・離隔）"
+        ],
+        [
+         "xad／ҙад　～の後ろに",
+         "処格（位置・範囲）／奪格（起点・離隔）"
+        ],
+        [
+         "iin／иињ　～の中に",
+         "処格（位置・範囲）／奪格（起点・離隔）"
+        ],
+        [
+         "wah／ўах　～の外に",
+         "処格（位置・範囲）／奪格（起点・離隔）"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-06",
+     "title": "4.06　動詞の用法",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "他動性は辞書に記録。自動詞・状態動詞は原則として受動不可、他動詞は直接目的語を主語化できる場合のみ受動可。進行相は動的用法に限る。完了相は完結点・結果のある用法、習慣相は反復可能な用法に適用する。多義・比喩的転用では個別判断。"
+      }
+     ]
+    },
+    {
+     "id": "section-4-07",
+     "title": "4.07　前置詞の補足",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "som piikol — 子供と一緒に（処格）",
+        "bex dawgeg — 水なしで（奪格、離隔）",
+        "naax worol — 石の上に（処格）",
+        "to worur — 石の方へ（与格、方向）"
+       ]
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  }
+ ]
 }

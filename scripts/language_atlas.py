@@ -6,10 +6,10 @@ from html import escape
 from urllib.parse import quote
 
 GROUPS = (
-    ('valaria', 'ヴァラリア諸語', ('valaria', 'south-valaria', 'lotraz', 'lefal')),
-    ('udulug', 'ウドゥルグ・ラプログ語族', ('nigra', 'nyaugatil')),
+    ('valaria', 'ヴァラリア語派', ('valaria', 'south-valaria', 'lotraz', 'lefal')),
+    ('udulug', 'ウドゥルグ・ラプログ語派', ('nigra', 'nyaugatil')),
     ('tinebris', 'トラヴ＝テルモー語派', ('germania', 'metia', 'trini')),
-    ('more', '地域差・方言', ('aldia',)),
+    ('more', 'アルディア語派', ('aldia',)),
 )
 BASE = 'https://soshuko.github.io/RePubReader/'
 D_PATH = 'languages/dictionary/index.html'
@@ -54,7 +54,7 @@ def shell(path, title, desc, body, nav, active, versions):
     prefix = '../'*path.count('/')
     full = f'{title} | RePubS'
     more = (f'<link rel="stylesheet" href="dictionary.css?v={versions["dictionary"]}">'
-            '<script src="search.js" defer></script><script src="dictionary.js" defer></script>' if active=="dictionary" else '')
+            f'<script src="search.js" defer></script><script src="dictionary.js?v={versions["dict_js"]}" defer></script>' if active=="dictionary" else '')
     canonical = BASE+quote(path)
     info = {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i,"name":name,"item":BASE+quote(url)} for i,(name,url) in enumerate(nav,1)]}
     ld = json.dumps(info, ensure_ascii=False).replace('<','\\u003c')
@@ -78,44 +78,61 @@ def language_list(groups, prefix, grammar=False):
         for data in languages:
             slug=data['id']
             name_escaped=e(data['name'])
-            native=f' <span class="muted small" dir="auto">{e(data["native"])}</span>' if data.get('native') else ''
-            count=f' <span class="muted small">{len(data["sections"])}章</span>' if grammar else ''
+            count=f' <span class="muted small">{sum(len(part["sections"]) for part in data["parts"])}章</span>' if grammar else ''
             link=f'<a href="{href(prefix,grammar_path(slug))}" aria-label="{name_escaped}の文法を読む">{name_escaped}</a>'
             dictionary=f'<a href="{href(prefix,dictionary_path(slug))}" aria-label="{name_escaped}の辞書を引く">辞書</a>'
-            rows.append(f'<li><span>{link}{native}{count}</span>{dictionary}</li>')
+            rows.append(f'<li><span>{link}{count}</span>{dictionary}</li>')
         parts.append(f'<li><h3>{name}</h3><ul class="atlas-language-list">{"".join(rows)}</ul></li>')
     return '<ul class="atlas-language-groups">' + ''.join(parts) + '</ul>'
 
 
-def chapter(data,i):
-    title=e(data['title'])
-    lead=f'<p class="chapter-lead">{e(data["intro"])}</p>' if data.get('intro') else ''
-    paragraphs=''.join(f'<p>{e(p)}</p>' for p in data.get('paragraphs',[]))
-    tables=[]
-    for j,t in enumerate(data.get('tables',[])):
-        th=''.join(f'<th scope="col">{e(cell)}</th>' for cell in t['headers'])
-        rows=''.join('<tr>'+''.join(f'<td dir="auto">{e(cell)}</td>' for cell in row)+'</tr>' for row in t['rows'])
-        cid=f'{data["id"]}-table-{j}'
-        tables.append(f'<div class="atlas-table-wrap" role="region" aria-labelledby="{cid}" tabindex="0"><table class="atlas-table"><caption id="{cid}">{e(t["caption"])}</caption><thead><tr>{th}</tr></thead><tbody>{rows}</tbody></table></div>')
-    examples=[]
-    for ex in data.get('examples',[]):
-        note=f'<small>{e(ex["note"])}</small>' if ex.get('note') else ''
-        examples.append(f'<figure><blockquote dir="auto">{e(ex["form"])}</blockquote><figcaption>{e(ex["meaning"])}{note}</figcaption></figure>')
-    ex='<div class="atlas-examples">' + ''.join(examples) + '</div>' if examples else ''
-    ci=e(data['id'])
-    return f'<section id="{ci}" aria-labelledby="{ci}-title"><h2 id="{ci}-title">第{i}章　{title}</h2>{lead}{paragraphs}{"".join(tables)}{ex}</section>'
+def grammar_blocks(content):
+    result=[]
+    for block in content:
+        kind=block['kind']
+        if kind=='paragraph':
+            result.append(f'<p>{e(block["text"])}</p>')
+        elif kind=='heading':
+            result.append(f'<h4>{e(block["text"])}</h4>')
+        elif kind=='table':
+            columns=''.join(f'<th scope="col" dir="auto">{e(c)}</th>' for c in block['headers'])
+            rows=''.join('<tr>'+''.join(f'<td dir="auto">{e(c)}</td>' for c in row)+'</tr>' for row in block['rows'])
+            result.append(f'<div class="atlas-table-wrap" role="region" aria-label="文法表" tabindex="0"><table class="atlas-table"><thead><tr>{columns}</tr></thead><tbody>{rows}</tbody></table></div>')
+        elif kind=='examples':
+            rows=''.join('<li>'+''.join(f'<span dir="auto">{e(c)}</span>' for c in row)+'</li>' for row in block['rows'])
+            result.append(f'<ul class="atlas-source-rows">{rows}</ul>')
+        elif kind=='lines':
+            lines=block['lines']
+            if lines[0].startswith('〔'):
+                paragraphs=''.join(f'<p dir="auto">{e(x)}</p>' for x in lines[1:])
+                result.append(f'<figure class="atlas-source-example"><figcaption>{e(lines[0])}</figcaption>{paragraphs}</figure>')
+            else:
+                paragraphs='<br>'.join(e(line) for line in lines)
+                result.append(f'<p>{paragraphs}</p>')
+        else:
+            raise ValueError(f'Unknown grammar content: {kind}')
+    return ''.join(result)
 
 
 def grammar_article(data):
     id_=data['id']
     name=e(data['name'])
     prefix='../../'
+    d_url=href(prefix,dictionary_path(id_))
     native=f'<span class="muted small" dir="auto">{e(data["native"])}</span>' if data.get('native') else ''
-    facts=''.join(f'<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>' for k,v in data['facts'])
-    toc=''.join(f'<li><a href="#{e(s["id"])}">{e(s["title"])}</a></li>' for s in data['sections'])
-    chapters=''.join(chapter(s,i) for i,s in enumerate(data['sections'],1))
-    return f'''<header class="atlas-intro"><h1>{name}の文法</h1>{native}<p>{e(data['intro'])}</p><dl class="atlas-facts">{facts}</dl><div class="atlas-buttons"><a class="primary-link" href="{href(prefix,dictionary_path(id_))}">{name}の辞書を引く</a></div></header>
-<div class="atlas-book"><nav class="atlas-toc" aria-label="章の一覧"><h2 class="toc-heading">目次</h2><ol>{toc}</ol></nav><article class="atlas-prose">{chapters}<nav class="atlas-between" aria-label="続けて読む"><a href="index.html">全言語の文法一覧へ</a><a href="{href(prefix,dictionary_path(id_))}">{name}の辞書へ</a></nav></article></div>'''
+    intro=''.join(f'<p>{e(text)}</p>' for text in data['intro'])
+    outline=[]
+    chapters=[]
+    for part in data['parts']:
+        idpart=part['id']
+        ptitle=e(part['title'])
+        links=''.join(f'<li><a href="#{x["id"]}">{e(x["title"])}</a></li>' for x in part['sections'])
+        outline.append(f'<li><details><summary>{ptitle}</summary><ul>{links}</ul></details></li>')
+        sections=''.join(f'<section class="atlas-source-chapter" id="{x["id"]}" aria-labelledby="{x["id"]}-title"><h3 id="{x["id"]}-title">{e(x["title"])}</h3>{grammar_blocks(x["blocks"])}</section>' for x in part['sections'])
+        chapters.append(f'<section class="atlas-source-part" id="{idpart}" aria-labelledby="{idpart}-title"><h2 id="{idpart}-title">{ptitle}</h2>{grammar_blocks(part["blocks"])}{sections}<a href="#grammar-contents" class="small">目次に戻る</a></section>')
+    return f'''<header class="atlas-intro"><h1>{name}の文法</h1>{native}<div class="atlas-source-intro">{intro}</div><div class="atlas-buttons"><a class="primary-link" href="{d_url}">{name}の辞書を引く</a></div></header>
+<nav class="atlas-toc" id="grammar-contents" aria-label="章の一覧"><h2 class="toc-heading">目次</h2><ul>{"".join(outline)}</ul></nav>
+<article class="atlas-prose">{"".join(chapters)}<nav class="atlas-between" aria-label="続けて読む"><a href="index.html">全言語の文法一覧へ</a><a href="{d_url}">{name}の辞書へ</a></nav></article>'''
 
 
 def redirect(title,target):
@@ -129,12 +146,13 @@ def build_language_atlas(root, write):
         group_docs=[]
         for slug in slugs:
             data=json.loads((root/'_language_content'/f'{slug}.json').read_text(encoding='utf-8'))
-            if slug!=data['id'] or not data['sections']:
+            if slug!=data['id'] or len(data['parts'])!=4 or not data['intro']:
                 raise ValueError(f'Invalid language article {slug}')
-            anchors=[s['id'] for s in data['sections']]
+            nodes=[n for part in data['parts'] for n in [part,*part['sections']]]
+            anchors=[s['id'] for s in nodes]
             if len(set(anchors))!=len(anchors) or any(not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*',a) for a in anchors):
                 raise ValueError(f'Invalid chapter anchors in {slug}')
-            if any(len(r)!=len(t['headers']) for s in data['sections'] for t in s.get('tables',[]) for r in t['rows']):
+            if any(len(r)!=len(b['headers']) for node in nodes for b in node['blocks'] if b['kind']=='table' for r in b['rows']):
                 raise ValueError(f'Invalid table in {slug}')
             docs[slug]=data
             group_docs.append(data)
@@ -144,13 +162,14 @@ def build_language_atlas(root, write):
                         for name in ('reader.css','reader.js','routing.js','catalog.js'))).hexdigest()[:12],
         'atlas':hashlib.sha256((root/'languages'/'atlas.css').read_bytes()).hexdigest()[:12],
         'dictionary':hashlib.sha256((root/'languages'/'dictionary'/'dictionary.css').read_bytes()).hexdigest()[:12],
+        'dict_js':hashlib.sha256((root/'languages'/'dictionary'/'dictionary.js').read_bytes()).hexdigest()[:12],
     }
     nav=[('RePubS','index.html'),('亜空世界の言語',H_PATH)]
     intro=f'''<header class="atlas-intro"><h1 class="atlas-icon-heading"><img src="{href('../',ICON)}" width="40" height="40" alt="">亜空世界の言語</h1>
 <p class="reader-intro">{len(docs)}言語の辞書と文法を掲載しています。</p>
 <div class="atlas-buttons"><a class="primary-link" href="dictionary/index.html">横断辞書</a><a class="primary-link" href="grammar/index.html">文法ガイド</a></div></header>
 <section aria-labelledby="language-title"><h2 class="toc-heading" id="language-title">言語一覧</h2>{language_list(groups,'../')}</section>'''
-    write(H_PATH,shell(H_PATH,'亜空世界の言語案内・創作言語', '架空世界「亜空世界」の創作言語を紹介。アルディア語、ヴァラリア諸語などの読者向け文法と、言語横断辞書。',intro,nav,'home',versions))
+    write(H_PATH,shell(H_PATH,'亜空世界の言語案内・創作言語', '架空世界「亜空世界」の創作言語を紹介。アルディア語、ヴァラリア語派などの読者向け文法と、言語横断辞書。',intro,nav,'home',versions))
     dict_source=(root/'_language_content'/'dictionary.html').read_text(encoding='utf-8')
     write(D_PATH,shell(D_PATH,'言語横断辞書','亜空世界の創作言語を語形、発音、日本語の意味で横断検索。アルディア語やヴァラリア語など10言語を掲載。',dict_source,nav+[('横断辞書',D_PATH)],'dictionary',versions))
     nav=nav+[('文法ガイド',G_PATH)]
@@ -160,7 +179,7 @@ def build_language_atlas(root, write):
     for key,data in docs.items():
         path=grammar_path(key)
         title=data['name']+'の文法'
-        desc=data['name']+'の発音・表記と文のしくみを、例文と表で紹介。'+data['intro']
+        desc=data['name']+'の発音・表記と文のしくみを、例文と表で紹介。'+data['intro'][0]
         write(path,shell(path,title,desc,grammar_article(data),nav+[(title,path)],'grammar',versions))
     for name,title,target in [('karabar-overview.html','亜空世界の言語案内',H_PATH),('fullgrammar.html','文法ガイド',G_PATH),('langdictionary.html','言語横断辞書',D_PATH)]:
         write('言語/'+name,redirect(title,target))

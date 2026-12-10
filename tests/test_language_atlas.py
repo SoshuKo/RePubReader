@@ -47,7 +47,15 @@ class LanguageAtlasTest(unittest.TestCase):
             self.assertIn('repub-reader-settings-v2',html)
         dictionary=(ROOT/'languages/dictionary/index.html').read_text(encoding='utf-8')
         self.assertIn('<button type="submit" id="dict-submit">',dictionary)
-        self.assertIn('<button type="button" data-meaning="水">',dictionary)
+        self.assertIn('id="dict-compare"',dictionary)
+        self.assertNotIn('比べてみる',dictionary)
+        self.assertNotIn('dict-samples',dictionary)
+        for page in ('index.html','grammar/index.html'):
+            html=(ROOT/'languages'/page).read_text(encoding='utf-8')
+            for group in ('ヴァラリア語派','ウドゥルグ・ラプログ語派','アルディア語派'):
+                self.assertIn('<h3>'+group+'</h3>',html)
+            for native in ('Gutsma Alariska Gazig','Gertanes','Mitieri','toliner'):
+                self.assertNotIn(native,html)
 
     def test_all_grammar_articles_have_linked_chapters_and_curated_content(self):
         curated=sorted((ROOT/'_language_content').glob('*.json'))
@@ -57,8 +65,12 @@ class LanguageAtlasTest(unittest.TestCase):
             path=ROOT/f'languages/grammar/{data["id"]}.html'
             html=path.read_text(encoding='utf-8')
             self.assertIn(f'?lang={data["id"]}',html)
-            self.assertGreaterEqual(len(data['sections']),6)
-            for section in data['sections']:
+            self.assertEqual(len(data['parts']),4)
+            chapters=[c for p in data['parts'] for c in p['sections']]
+            self.assertGreaterEqual(len(chapters),25)
+            self.assertIn('<table class="atlas-table">',html)
+            self.assertGreaterEqual(len(html),19000)
+            for section in chapters:
                 id_=section['id']
                 self.assertEqual(len(re.findall(r'\bid="'+id_+'"',html)),1)
                 self.assertIn(f'href="#{id_}"',html)

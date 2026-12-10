@@ -1,333 +1,1393 @@
 {
-  "id": "aldia",
-  "name": "アルディア語",
-  "native": "",
-  "intro": "「肉を食べる」と「肉を食べている」で、動詞だけでなく「肉」の示し方も変わります。ハーレイズの文法を手がかりに、アルディア語の綴りと五つの方言を読み解きます。",
-  "facts": [
-    [
-      "中心となる方言",
-      "ハーレイズ"
-    ],
-    [
-      "基本語順",
-      "主語 → 動詞 → 目的語"
-    ],
-    [
-      "ハーレイズの格",
-      "五格"
-    ]
-  ],
-  "sections": [
+ "id": "aldia",
+ "name": "アルディア語",
+ "native": "",
+ "intro": [
+  "アルディア語の音と綴りには、語中の位置による異形、長母音と短母音の区別、特徴的な複字がある。ハーレイズ方言では動詞の時制・相が直接目的語の格と深く結びついている。一方、アルモナ東部やイシュテルヴィアでは言語接触を通じて異なる格体系が成立している。",
+  "本書はハーレイズ方言の文法を中心に、五方言の相違と生活のさまざまな場面で用いる語彙をまとめる。"
+ ],
+ "parts": [
+  {
+   "id": "part-1",
+   "title": "第1部　音と文字",
+   "part": "1",
+   "sections": [
     {
-      "id": "sounds",
-      "title": "母音の長さと綴り",
-      "paragraphs": [
-        "短母音は六種類。e と ø は同じ /ə/ を表しますが、綴りは別です。ar と or の r は母音の長さを示す一方、接頭辞 ar- の r は子音として読みます。á は長母音ではなく二重母音です。",
-        "複字 ch・ny・ng はそれぞれ一つの子音を表します。ny と ng は語頭に置きません。語根に接辞を付けると綴りが変わることもあり、たとえば tor に -i が続くと torje になります。"
-      ],
-      "tables": [
-        {
-          "caption": "位置で綴りが変わる母音",
-          "headers": [
-            "音価",
-            "通常",
-            "語頭"
-          ],
-          "rows": [
-            [
-              "[i]",
-              "i",
-              "je"
-            ],
-            [
-              "[u]",
-              "u",
-              "we"
-            ],
-            [
-              "[iː]",
-              "ie",
-              "jē"
-            ],
-            [
-              "[uː]",
-              "ue",
-              "wē"
-            ],
-            [
-              "[eɪ]",
-              "á",
-              "á"
-            ]
-          ]
-        }
-      ]
+     "id": "section-1-01",
+     "title": "1.01　言語の概説",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "アルディア語にはハーレイズ、アルモナ西部、アルモナ東部、ウォール、イシュテルヴィアの諸方言がある。本書ではハーレイズ方言を中心に音と文法を述べ、他の方言を第4部で取り上げる。母音の長短を区別し、語頭・語中・語末で綴りが変化する。基本語順はSVOである。ハーレイズでは名詞と代名詞に五つの格があり、動詞の時制・相によって直接目的語の格が変わる。"
+      }
+     ]
     },
     {
-      "id": "nouns",
-      "title": "名詞と代名詞の五格",
-      "paragraphs": [
-        "格は名詞が文の中で担う役割を示します。主語と、len「～である」の現在形 le に続く名詞は主格です。所有者は属格で、所有される名詞の前に置きます。",
-        "名詞の単数語尾は語幹が子音で終わるか母音で終わるかで変わります。複数には数と格をまとめて表す語尾を用います。対格完了は再帰や、対象に対して行為を完遂する用法に現れます。"
-      ],
-      "tables": [
-        {
-          "caption": "二つの名詞の曲用",
-          "headers": [
-            "格",
-            "子・単数",
-            "都市・単数",
-            "子・複数"
-          ],
-          "rows": [
-            [
-              "主格",
-              "ben",
-              "trada",
-              "benøs"
-            ],
-            [
-              "対格",
-              "benet",
-              "tradat",
-              "benøcz"
-            ],
-            [
-              "与格",
-              "benir",
-              "tradatir",
-              "beniç"
-            ],
-            [
-              "属格",
-              "benen",
-              "tradan",
-              "benøns"
-            ],
-            [
-              "対格完了",
-              "benel",
-              "tradal",
-              "benøls"
-            ]
-          ]
-        },
-        {
-          "caption": "人称代名詞の一部",
-          "headers": [
-            "人称",
-            "主格",
-            "属格"
-          ],
-          "rows": [
-            [
-              "私",
-              "as",
-              "asen"
-            ],
-            [
-              "あなた",
-              "ce",
-              "cen"
-            ],
-            [
-              "彼・彼女",
-              "ber",
-              "ben"
-            ],
-            [
-              "私たち",
-              "wa",
-              "wan"
-            ]
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "form": "As le niel.",
-          "meaning": "私は学生である。"
-        },
-        {
-          "form": "asen ema",
-          "meaning": "私の名"
-        }
-      ]
+     "id": "section-1-02",
+     "title": "1.02　母音",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "短母音は /a ə e i o u/ の六種類である。e と ø はともに /ə/ を表すが、綴りは区別する。長母音は短母音より長く発音する。á は長音ではなく二重母音である。"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "通常の綴り",
+        "語頭の綴り",
+        "音価"
+       ],
+       "rows": [
+        [
+         "a",
+         "a",
+         "[a]"
+        ],
+        [
+         "e",
+         "e",
+         "[ə]"
+        ],
+        [
+         "ø",
+         "ø",
+         "[ə]"
+        ],
+        [
+         "é",
+         "jé",
+         "[e]"
+        ],
+        [
+         "i",
+         "je",
+         "[i]"
+        ],
+        [
+         "o",
+         "o",
+         "[o]"
+        ],
+        [
+         "u",
+         "we",
+         "[u]"
+        ],
+        [
+         "ar",
+         "ar",
+         "[aː]"
+        ],
+        [
+         "øe",
+         "øe",
+         "[əː]"
+        ],
+        [
+         "ē",
+         "ē",
+         "[eː]"
+        ],
+        [
+         "ie",
+         "jē",
+         "[iː]"
+        ],
+        [
+         "or",
+         "or",
+         "[oː]"
+        ],
+        [
+         "ue",
+         "wē",
+         "[uː]"
+        ],
+        [
+         "á",
+         "á",
+         "[eɪ]"
+        ],
+        [
+         "ou",
+         "ou",
+         "[ɑʊ]"
+        ],
+        [
+         "ui",
+         "ye",
+         "[ju]"
+        ],
+        [
+         "uie",
+         "yē",
+         "[juː]"
+        ]
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "ar と or の r は長音を表す。接頭辞 ar- の r は例外的に子音 [r] であり、[ar] と発音する。長音に子音 [r] が続くと arr [aːr] のように表す。"
+      }
+     ]
     },
     {
-      "id": "verbs",
-      "title": "時制・相と目的語",
-      "paragraphs": [
-        "lichen「食べる」から不定形の -en を取ると語幹 lich- が残ります。ハーレイズの現在形は主語の人称・数で変わらず、予定も時間表現と現在形で述べられます。",
-        "現在・完了なら目的語は与格、現在進行・アオリストなら er に主格、未完了過去なら er に属格が続きます。nø を否定する動詞の直前に置いても、この選び方は変わりません。"
-      ],
-      "tables": [
-        {
-          "caption": "lichen の活用",
-          "headers": [
-            "活用",
-            "動詞の形",
-            "直接目的語"
-          ],
-          "rows": [
-            [
-              "現在",
-              "liche",
-              "与格"
-            ],
-            [
-              "現在進行",
-              "l'lichaðt",
-              "er ＋主格"
-            ],
-            [
-              "現在完了",
-              "eðlicht",
-              "与格"
-            ],
-            [
-              "アオリスト",
-              "lich",
-              "er ＋主格"
-            ],
-            [
-              "未完了過去",
-              "ll'lichaðt",
-              "er ＋属格"
-            ],
-            [
-              "過去完了",
-              "eðlichtill",
-              "与格"
-            ]
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "form": "As liche lachir.",
-          "meaning": "私は肉を食べる。"
-        },
-        {
-          "form": "As l'lichaðt er lach.",
-          "meaning": "私は肉を食べている。"
-        },
-        {
-          "form": "As ll'lichaðt er lachen.",
-          "meaning": "私は肉を食べていた。"
-        }
-      ]
+     "id": "section-1-03",
+     "title": "1.03　子音と複字",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "破裂音 p [p]、b [b]、t [t]、d [d]、k [k]、g [ɡ]、qu [kʷ]",
+        "破擦音 c [t͡s]、dz [d͡z]、ch [t͡ʃ]",
+        "摩擦音 f [f]、v [v]、s [s]、z・ð [z]、ç [ʃ]、h・x [x]",
+        "鼻音 m [m]、n [n]、ny [ɲ]、ng [ŋ]",
+        "側面音 l [l]、ll [ʎ]",
+        "ふるえ音 r [r]",
+        "接近音 j [j]、w [w]、y [j]"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "ny と ng は語頭には現れない。qu は必ず母音字 a、á、e、ē、é、i、o、ø を伴い、qu だけで語末に置いたり、qu の直後に子音や u を置いたりしない。j、w、y が母音表記の一部をなす場合には、独立した子音として重ねて発音しない。子音連続は、独自の音価を持つ複字を除き、各子音を順に発音する。語末にも子音群が現れる。"
+      }
+     ]
     },
     {
-      "id": "clauses",
-      "title": "文をつなぐ・願う・尋ねる",
-      "paragraphs": [
-        "名詞にかかる形容詞は前に置き、格と数の語尾は付けません。比較級は -ar、最上級は -ist です。関係節は修飾する名詞の後ろに置き、qua で導きます。",
-        "接続法Ⅰの -ess は伝聞を伝える間接話法や第三者への要求・願望、接続法Ⅱの -an は現実と異なる仮定や婉曲な提案などに用います。受動は l'- と -t で語幹を挟み、行為者を示すときは aw に主格を続けます。",
-        "諾否疑問では語順を変えず、上昇調で読みます。疑問詞は尋ねたい要素の位置に置きます。二人称の命令形は語幹で、禁止はその直前に nø を置きます。"
-      ],
-      "examples": [
-        {
-          "form": "Lach l'licht aw as.",
-          "meaning": "肉は私によって食べられる。"
-        },
-        {
-          "form": "As felte lichen lachet.",
-          "meaning": "私は肉を食べたい。"
-        },
-        {
-          "form": "Hom!",
-          "meaning": "来なさい。"
-        }
-      ]
+     "id": "section-1-04",
+     "title": "1.04　語頭・語中・語末の綴り",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "位置は完成した文字列を基準とする。語末形に付加された文字によって、位置を再判定することはない。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "音 語頭・語中 語末",
+        "[b] b be",
+        "[t͡s] c cz（z は黙字）",
+        "[d] d dø",
+        "[f] f ph",
+        "[g] g g（発音 [k]）",
+        "[x] 語頭 h・語中 x x",
+        "[r] 語頭 r・語中 rr r",
+        "[s] s（古い綴り th） ss",
+        "[v] v vø",
+        "[z] z sz"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "語末の be、dø、vø の付加母音は [ə] である。長音表記と子音の r を区別する。語末の複数格標識 s は [z] と発音し、ss や sz に変更しない（第2部参照）。"
+      }
+     ]
     },
     {
-      "id": "dialects",
-      "title": "五つの方言を比べる",
-      "paragraphs": [
-        "アルモナ西部はハーレイズと同じ五格を保ちます。東部には起点を示す奪格や -am の未来形があり、対格完了はありません。ウォールでは長母音を ā・ē・ī・ō・ū と書き、接続法の専用活用は使いません。",
-        "イシュテルヴィアでは名詞を格で曲用させず、格を独立した助詞で表します。主格助詞は名詞句の後ろに置き、現在の le、過去の lo、未来の lekcess を使い分けます。"
-      ],
-      "tables": [
-        {
-          "caption": "ふだんの文の違い",
-          "headers": [
-            "方言",
-            "否定",
-            "現在の直接目的語",
-            "進行の直接目的語"
-          ],
-          "rows": [
-            [
-              "ハーレイズ",
-              "nø",
-              "与格",
-              "er ＋主格"
-            ],
-            [
-              "アルモナ西部",
-              "ne",
-              "与格",
-              "er ＋主格"
-            ],
-            [
-              "アルモナ東部",
-              "ne",
-              "対格",
-              "属格"
-            ],
-            [
-              "ウォール",
-              "ne",
-              "対格",
-              "対格"
-            ],
-            [
-              "イシュテルヴィア",
-              "nø",
-              "lig ＋名詞句",
-              "lig ＋名詞句"
-            ]
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "form": "As liche lachet.",
-          "meaning": "私は肉を食べる。",
-          "note": "アルモナ東部・ウォール"
-        },
-        {
-          "form": "As le liche lig lach.",
-          "meaning": "私は肉を食べる。",
-          "note": "イシュテルヴィア"
-        }
-      ]
+     "id": "section-1-05",
+     "title": "1.05　母音接触と綴字の順序",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "語根と接辞を結んだ際、長音記号 r の直後に a、e、o、ø が続く場合は r を e に変える。tor＋a → toea。母音が連続し、後方が i、ie、u、ue、ui、uie なら、その母音を語頭と同じ綴りにする。tor＋i → torje、luma＋i → lumaje。",
+        "語を形成する際は、語根・接辞の結合、母音接触の変化、位置による異形、語末綴字の確定の順に処理する。"
+       ]
+      }
+     ]
     },
     {
-      "id": "words",
-      "title": "語を作る・挨拶する",
-      "paragraphs": [
-        "二つの語を組み合わせた nielēm「学生寮」には、niel「学生」と ēm「家」が含まれます。活動や楽器の語に -ar が付くと人を指す語になり、たとえば tagar は「歌手」です。"
-      ],
-      "examples": [
-        {
-          "form": "tluekliecz",
-          "meaning": "こんにちは"
-        },
-        {
-          "form": "gélēl",
-          "meaning": "ありがとう"
-        },
-        {
-          "form": "Asen ema le Chiel.",
-          "meaning": "私の名前はチエルです。"
-        },
-        {
-          "form": "Asen stēquøph le dēquan.",
-          "meaning": "私の趣味は音楽です。"
-        }
-      ]
+     "id": "section-1-06",
+     "title": "1.06　発音練習",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "mancz [mant͡s] マンツ 人・男",
+        "lag [lak] ラク 山",
+        "foll [foʎ] フォリュ 鳥",
+        "naxa [naxa] ナハ 雪",
+        "jap [jap] ヤプ 黄色",
+        "jen [in] イン 行く",
+        "tar [taː] ター 強い・六",
+        "sor [soː] ソー 十",
+        "ēm [eːm] エーム 家",
+        "gøe [ɡəː] グァー 時",
+        "osiðt [osizt] オスィズト 夫",
+        "reft [rəft] ラフト 軍隊",
+        "カタカナは発音の近似である。母音の長短、/l/ と /r/、/l/ と /ʎ/ を区別し、語末の子音には余分な母音を加えない。"
+       ]
+      }
+     ]
     }
-  ]
+   ],
+   "blocks": []
+  },
+  {
+   "id": "part-2",
+   "title": "第2部　名詞・格・時制の基礎",
+   "part": "2",
+   "sections": [
+    {
+     "id": "section-2-01",
+     "title": "2.01　基本語順とコピュラ",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "主語・動詞・目的語の順が基本である。自動詞では目的語を伴わず、コピュラ len「～である」の現在形 le に続く補語は主格である。動詞の現在形は主語の人称・数によって変わらない。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "As pare. 私は走る。",
+        "As le niel. 私は学生である。",
+        "Ber le tar. 彼・彼女は強い。",
+        "As liche lachir. 私は肉を食べる。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-02",
+     "title": "2.02　名詞の五格",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "主格は主語・補語を、対格は一定の活用での直接目的語を、与格は受け手や現在形・完了形の目的語を、属格は所有・所属などを表す。対格完了は再帰および動作の完遂を表す。"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "格",
+        "子音語幹の単数",
+        "母音語幹の単数"
+       ],
+       "rows": [
+        [
+         "主格",
+         "∅",
+         "∅"
+        ],
+        [
+         "対格",
+         "-et",
+         "-t"
+        ],
+        [
+         "与格",
+         "-ir",
+         "-tir"
+        ],
+        [
+         "属格",
+         "-en",
+         "-n"
+        ],
+        [
+         "対格完了",
+         "-el",
+         "-l"
+        ]
+       ]
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "格",
+        "ben（子）",
+        "trada（都市）"
+       ],
+       "rows": [
+        [
+         "主格",
+         "ben",
+         "trada"
+        ],
+        [
+         "対格",
+         "benet",
+         "tradat"
+        ],
+        [
+         "与格",
+         "benir",
+         "tradatir"
+        ],
+        [
+         "属格",
+         "benen",
+         "tradan"
+        ],
+        [
+         "対格完了",
+         "benel",
+         "tradal"
+        ]
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "所有者の属格を名詞の前に置く。asen ema「私の名」、wan tag「私たちの歌」。対格完了は自分自身を対象とするときや、単なる動作ではなく対象に対する行為の完遂を示すときに用いる。"
+      }
+     ]
+    },
+    {
+     "id": "section-2-03",
+     "title": "2.03　名詞の複数形",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "複数の格語尾は数と格を同時に示す。単数の格語尾を重ねない。"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "格",
+        "子音語幹",
+        "母音語幹",
+        "ben",
+        "trada"
+       ],
+       "rows": [
+        [
+         "主格",
+         "-øs",
+         "-s",
+         "benøs",
+         "tradas"
+        ],
+        [
+         "対格",
+         "-øcz",
+         "-cz",
+         "benøcz",
+         "tradacz"
+        ],
+        [
+         "与格",
+         "-iç",
+         "-ç",
+         "beniç",
+         "tradaç"
+        ],
+        [
+         "属格",
+         "-øns",
+         "-ns",
+         "benøns",
+         "tradans"
+        ],
+        [
+         "対格完了",
+         "-øls",
+         "-ls",
+         "benøls",
+         "tradals"
+        ]
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "複数主格・属格・対格完了の s は [z] である。複数対格の cz は [t͡s]、複数与格の ç は [ʃ] を表す。"
+      }
+     ]
+    },
+    {
+     "id": "section-2-04",
+     "title": "2.04　人称代名詞",
+     "blocks": [
+      {
+       "kind": "table",
+       "headers": [
+        "人称",
+        "主格",
+        "対格",
+        "与格",
+        "属格",
+        "対格完了"
+       ],
+       "rows": [
+        [
+         "1単",
+         "as",
+         "aset",
+         "asir",
+         "asen",
+         "asel"
+        ],
+        [
+         "2単",
+         "ce",
+         "cet",
+         "cir",
+         "cen",
+         "cel"
+        ],
+        [
+         "3単",
+         "ber",
+         "bet",
+         "bir",
+         "ben",
+         "bel"
+        ],
+        [
+         "1複",
+         "wa",
+         "wat",
+         "water",
+         "wan",
+         "wal"
+        ],
+        [
+         "2複",
+         "ga",
+         "gat",
+         "gater",
+         "gan",
+         "gal"
+        ],
+        [
+         "3複",
+         "sa",
+         "sat",
+         "sater",
+         "san",
+         "sal"
+        ]
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "ber は第三者を性別によらず指す。wa は話し手を含む複数、ga は複数の聞き手、sa は第三者の複数である。代名詞の格変化には独自の形がある。"
+      }
+     ]
+    },
+    {
+     "id": "section-2-05",
+     "title": "2.05　動詞の時制・相と格支配",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "不定形の -en を除いた語幹に活用の接辞を付ける。lichen「食べる」の語幹は lich- である。直接目的語の形は動詞の活用によって決まる。"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "活用",
+        "形成",
+        "lichen",
+        "直接目的語"
+       ],
+       "rows": [
+        [
+         "現在",
+         "語幹-e",
+         "liche",
+         "与格"
+        ],
+        [
+         "現在進行",
+         "l'-語幹-aðt",
+         "l'lichaðt",
+         "er＋主格"
+        ],
+        [
+         "現在完了",
+         "eð-語幹-t",
+         "eðlicht",
+         "与格"
+        ],
+        [
+         "アオリスト",
+         "語幹",
+         "lich",
+         "er＋主格"
+        ],
+        [
+         "未完了過去",
+         "ll'-語幹-aðt",
+         "ll'lichaðt",
+         "er＋属格"
+        ],
+        [
+         "過去完了",
+         "eð-語幹-till",
+         "eðlichtill",
+         "与格"
+        ]
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "現在形は現在の状態や習慣、現在進行形は進行中の行為、現在完了形は現在までに成立した結果を表す。アオリストは過去の出来事をひとまとまりとして述べ、未完了過去は過去の継続・進行、過去完了は過去のある時点以前の完了を表す。ハーレイズでは予定を時間表現と現在形で述べることができる。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "As liche lachir. 私は肉を食べる。",
+        "As l'lichaðt er lach. 私は肉を食べている。",
+        "As eðlicht lachir. 私は肉を食べた。",
+        "Gicar, as lich er lach. 昨日、私は肉を食べた。",
+        "As ll'lichaðt er lachen. 私は肉を食べていた。",
+        "As eðlichtill lachir. 私は肉を食べてしまっていた。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-06",
+     "title": "2.06　否定と応答",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "否定辞 nø は否定する動詞の直前に置く。接頭辞を伴う活用でも独立した語として書く。否定によって目的語の格は変わらない。肯定の応答は Jal、否定の応答は Nol である。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "As nø liche lachir. 私は肉を食べない。",
+        "As nø l'lichaðt er lach. 私は肉を食べていない。",
+        "As nø le niel. 私は学生ではない。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-2-07",
+     "title": "2.07　数詞と序数",
+     "blocks": [
+      {
+       "kind": "table",
+       "headers": [
+        "数",
+        "基数",
+        "序数"
+       ],
+       "rows": [
+        [
+         "0",
+         "till",
+         "tillet"
+        ],
+        [
+         "1",
+         "gan",
+         "ganet"
+        ],
+        [
+         "2",
+         "swo",
+         "swøt"
+        ],
+        [
+         "3",
+         "lo",
+         "løt"
+        ],
+        [
+         "4",
+         "pé",
+         "pét"
+        ],
+        [
+         "5",
+         "peng",
+         "penget"
+        ],
+        [
+         "6",
+         "tar",
+         "taret"
+        ],
+        [
+         "7",
+         "diwitt",
+         "diwet"
+        ],
+        [
+         "8",
+         "giwitt",
+         "giwet"
+        ],
+        [
+         "9",
+         "niwitt",
+         "niwet"
+        ],
+        [
+         "10",
+         "sor",
+         "soret"
+        ],
+        [
+         "100",
+         "quor",
+         "quoret"
+        ]
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "12 sorswo",
+        "20 swo-de-sor",
+        "22 swo-de-sorswo",
+        "120 quor-de-swo-de-sor",
+        "200 swo-de-quor",
+        "1,000 gan n'cer till",
+        "1,001 gan n'cer gan",
+        "200,200 swo-de-quor n'cer swo-de-quor",
+        "1,000,000 gan n'cer till n'cer till"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "千以上は十進法で三桁ごとの組を上位から n'cer で結ぶ。空の組は till とする。複合序数は最後の数詞だけを序数に変える。sorswøt は12番目、swo-de-soret は20番目、gan n'cer tillet は1,000番目である。数詞は名詞の前に置く。"
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  },
+  {
+   "id": "part-3",
+   "title": "第3部　動詞・形容詞と文章の組み立て",
+   "part": "3",
+   "sections": [
+    {
+     "id": "section-3-01",
+     "title": "3.01　接続法",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "接続法Ⅰは間接話法および第三者に対する要求・願望・命令を表し、語幹に -ess を付ける。接続法Ⅱは非現実の仮定、婉曲表現、提案・助言、後悔・非難を表し、語幹に -an を付ける。両形の直接目的語は対格である。",
+        "lichen：lichess／lichan",
+        "homen：homess／homan",
+        "bannen：banness／bannan"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "As tinge qua ber homess. 私は彼・彼女が来ると伝える。",
+        "As tinge qua ber lichess lachet. 私は彼・彼女が肉を食べると伝える。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-02",
+     "title": "3.02　受動態と助動詞",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "受動態は l'-＋語幹＋-t で作る。行為を受ける対象を主語に置き、行為者を示すときは aw＋主格を用いる。",
+        "Lach l'licht aw as. 肉は私によって食べられる。",
+        "助動詞を活用し、その後ろに本動詞の不定形を置く。本動詞の直接目的語は対格を取る。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "hannen 能力による可能",
+        "ēwen 状況による可能",
+        "felten 欲求",
+        "mausen 義務・必要",
+        "tallen 勧奨",
+        "suden 許可"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "As hanne fen Ardiat. 私はアルディア語を話せる。",
+        "As felte lichen lachet. 私は肉を食べたい。",
+        "As nø felte lichen lachet. 私は肉を食べたいとは思わない。",
+        "As felte nø lichen lachet. 私は肉を食べないことを望む。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-03",
+     "title": "3.03　形容詞と副詞",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "形容詞は名詞の前、述語としては le の後ろに置く。格・数による一致はなく、格語尾は名詞に付く。",
+        "flen ben 小さな子",
+        "flen benøs 小さな子供たち",
+        "flen benøcz 小さな子供たちを",
+        "Fissa le fim. 水は暖かい。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "程度副詞は修飾語の直前、様態副詞は原則として動詞句の末尾、時間副詞は原則として動詞の直前または文頭に置く。",
+        "Fissa le liplē fim. 水はとても暖かい。",
+        "As pare tláklue. 私はゆっくり走る。",
+        "As ig pare. 私は今走る。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-04",
+     "title": "3.04　比較と数量",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "比較級 -ar、最上級 -ist を形容詞に付ける。同等比較では es [ez]、劣等比較では nør を形容詞の前に置く。比較対象・範囲は属格、または前置詞 dø（短縮形 d'）＋主格で示す。",
+        "flen／flenar／flenist 小さい／より小さい／最も小さい",
+        "fim／fimar／fimist 暖かい／より暖かい／最も暖かい",
+        "As le flenar cen. 私はあなたより小さい。",
+        "As le flenar d'ce. 私はあなたより小さい。",
+        "As le es flen cen. 私はあなたと同じくらい小さい。",
+        "As le nør flen cen. 私はあなたほど小さくない。",
+        "指示詞 tiss「この」、tass「その」は数詞・形容詞に先行する。量を示す語には dø／d'＋名詞を続ける。gan gløquiph d'fissa「水一杯」。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-05",
+     "title": "3.05　前置詞",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "一般の前置詞は名詞句の前に置き、後続名詞句は主格を取る。er は活用に応じて主格または属格を取る（2.05参照）。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "sha ～の方へ（内部に入るとは限らない）",
+        "nē ～の中へ",
+        "aw ～から",
+        "foll ～から（地点）",
+        "wekt ～まで",
+        "wo ～のそばに、～のもとで",
+        "we ～の中に",
+        "aff ～の上に（接触）",
+        "guenta ～の下に（接触）",
+        "guewa ～の上方に（非接触）",
+        "wech ～から外へ",
+        "foxel ～の前に、～より前に",
+        "n'cer ～の後ろに",
+        "om ～の周囲で",
+        "sush ～を通って",
+        "mott ～とともに",
+        "por ～のために",
+        "tat ～の代わりに",
+        "jøean ～に逆らって",
+        "wena ～なしで",
+        "tass ～以来",
+        "wechal ～以外に",
+        "fajan ～のせいで",
+        "firint ～の間",
+        "flosh ～にもかかわらず",
+        "dø／d' 比較・所属・数量などの関係"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "As fane we trada. 私は都市に住む。",
+        "As home aw trada. 私は都市から来る。",
+        "As home mott ce. 私はあなたと一緒に来る。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-06",
+     "title": "3.06　接続詞・関係節・複文",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "de（～と）、vitt（または）、sta・sindin（だから・ゆえに）、glan（なぜなら）、ma（もし）、qua（～ということ）、nela（しかし）などが語句・節を結ぶ。並列した名詞にはそれぞれ必要な格を付ける。従属節でもSVOを基本とする。関係節は名詞の後ろに置き、qua で導く。",
+        "As de ce le nieløs. 私とあなたは学生である。",
+        "As nø pare, glan as le charkt. 私は走らない。なぜなら私は弱いからだ。",
+        "Ma as le tar, as pare. もし私が強ければ、私は走る。",
+        "niel qua tiegae 歌う学生"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-07",
+     "title": "3.07　疑問文",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "諾否疑問では語順を変えず上昇調とし、書き言葉では疑問符を用いる。文末の qua を添えることもできる。疑問詞は尋ねたい要素の位置に置き、名詞・代名詞として働くものには必要な格を付ける。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "wich 誰・どれ",
+        "wil 何",
+        "wa どこ",
+        "wan いつ",
+        "wá なぜ",
+        "wu どのように",
+        "wøere いくつ"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Wich home? 誰が来るのか。",
+        "Ce liche wilir? あなたは何を食べるのか。",
+        "Ce wan home? あなたはいつ来るのか。",
+        "Ce home aw wa? あなたはどこから来るのか。",
+        "Ce liche lachir, qua? 肉を食べるのか。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-08",
+     "title": "3.08　命令・禁止と語気助詞",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "二人称への命令は語幹を用い、通常は主語を省略する。直接目的語は対格。禁止は nø＋命令形。第三者への要求や願望は接続法Ⅰで表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Hom! 来なさい。",
+        "Lich lachet! 肉を食べなさい。",
+        "Nø par! 走るな。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "文末の語気助詞は文の格支配を変えない。原則として一節につき一つ用いる。",
+        "qua 疑問・驚き・疑念",
+        "en 同意要求・依頼・確認",
+        "de 断言・催促・警告",
+        "an 推量・提案・和らげ",
+        "no 反論・訂正・強い否定"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Hom, en. 来てね。",
+        "Hom, de! 早く来なさい。",
+        "Hom, an. 来てみたらどう。",
+        "As nø home, no. いや、私は来ない。"
+       ]
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  },
+  {
+   "id": "part-4",
+   "title": "第4部　語形成・暮らしの表現・諸方言",
+   "part": "4",
+   "sections": [
+    {
+     "id": "section-4-01",
+     "title": "4.01　複合語と派生語",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "二つ以上の語を組み合わせて複合語を作る。bannen「学ぶ」＋trada「都市」から bannetrada「学術都市」、niel「学生」＋ēm「家」から nielēm「学生寮」、soma「夏」＋jolta「休暇」から somajolta「夏休み」が成立する。活動や楽器を表す語に -ar を付けると従事者・演奏者を表すことができる。tagar「歌手」、dēquanar「音楽家」。",
+        "ハーレイズ方言の複合語形成では短母音 ø の縮約が起こる。縮約前の音節を語頭から数え、第2音節の ø は保存する。他の ø は原則として脱落する。e、øe、格語尾の ø は対象外である。",
+        "脱落によって三子音以上の連続、同一子音の連続、同一調音位置・調音方法の有声無声対（p/b、t/d、k/g、f/v、s/z・ð、c/dz）の連続が新たに生じる場合、ø は o に変わる。語頭の二子音連続は阻害音＋流音、阻害音＋半母音、s・ç＋破裂音または鼻音、慣用的な pf に限る。語末に b、d、v が現れる場合にも o を用いる。子音は文字数ではなく音素数で数える。複字は一子音として扱う。音節番号は途中で数え直さない。語頭から順に縮約を確定し、最後に一般の綴字規則を適用する。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "lun＋denø → lunden 木陰",
+        "luma＋piespø → lumapiesp 花の香り",
+        "fitt＋denø → fittden 森の日陰",
+        "fitt＋parkønt → fittparkont 森林散策",
+        "trada＋smunømp → tradasmunomp 都市住民",
+        "tag＋cipføxt → tagcipfoxt 音楽新聞",
+        "tag＋jidøt → tagjidot 音楽ドラマ",
+        "møpum＋tag → mopumtag 明るい歌",
+        "tag＋chajavø → tagchajavo 歌声",
+        "çøklut＋cipføxt → çoklutcipfoxt 気象新聞",
+        "odø＋luma → odøluma 赤い花",
+        "odø＋luma＋piespø → odølumapiesp 赤い花の香り"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-02",
+     "title": "4.02　挨拶・自己紹介",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "spetámp おはよう",
+        "tluekliecz こんにちは",
+        "flēslo こんばんは",
+        "smueliesēn おやすみなさい",
+        "pliské さようなら",
+        "klusurt またね",
+        "pépfol また明日",
+        "dugucie 久しぶり",
+        "pfeflicz はじめまして",
+        "pfēgot よろしくお願いします",
+        "gélēl ありがとう",
+        "sliglun すみません",
+        "swuvé ごめんなさい",
+        "snēnē もう一度お願いします",
+        "bētliklop ゆっくり話してください"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Asen ema le Chiel. 私の名前はチエルです。",
+        "As le aw Armona. 私はアルモナ出身です。",
+        "As fane we Armona. 私はアルモナに住んでいます。",
+        "Asen stēquøph le dēquan. 私の趣味は音楽です。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-03",
+     "title": "4.03　食事・交通・予定",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "Gan gløquiph d'ladøgø, en. 紅茶を一杯お願いします。",
+        "Gan skuemiskiem d'lach, en. 肉料理を一人前お願いします。",
+        "Smiskicz d'tiss le wøere G? これはいくらですか。",
+        "Swo vábēs nē Riporcø, en. リポルコ行きの切符を二枚お願いします。",
+        "Varfo lo le wa? 乗り場はどこですか。",
+        "Jen rekt, en. まっすぐ行ってください。",
+        "Jospø dakta, en. 右へ曲がってください。",
+        "As mause felchen buxtcafet. 私はマイクを点検しなければならない。",
+        "Tranadø sor gien, wa che. 明日十時に会いましょう。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-04",
+     "title": "4.04　アルモナ西部方言",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "東西ともに ø を e、ç を sh、ð を z と綴る。西部はハーレイズの五格および動詞の活用体系を保持する。複数格の綴りは次のようになる。",
+        "主格 -es／-s、対格 -ecz／-cz、与格 -ish／-sh、属格 -ens／-ns、対格完了 -els／-ls。"
+       ]
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "格",
+        "ben単数",
+        "ben複数",
+        "trada単数",
+        "trada複数"
+       ],
+       "rows": [
+        [
+         "主",
+         "ben",
+         "benes",
+         "trada",
+         "tradas"
+        ],
+        [
+         "対",
+         "benet",
+         "benecz",
+         "tradat",
+         "tradacz"
+        ],
+        [
+         "与",
+         "benir",
+         "benish",
+         "tradatir",
+         "tradash"
+        ],
+        [
+         "属",
+         "benen",
+         "benens",
+         "tradan",
+         "tradans"
+        ],
+        [
+         "対完",
+         "benel",
+         "benels",
+         "tradal",
+         "tradals"
+        ]
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "現在 liche、現在進行 l'lichazt、現在完了 ezlicht、アオリスト lich、未完了過去 ll'lichazt、過去完了 ezlichtill、接続法Ⅰ lichess、接続法Ⅱ lichan、受動 l'licht。格支配はハーレイズと同じである。",
+        "As liche lachir. 私は肉を食べる。",
+        "As l'lichazt er lach. 私は肉を食べている。",
+        "As ezlicht lachir. 私は肉を食べた。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-05",
+     "title": "4.05　アルモナ東部方言",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ストラヴォイナのストラヴァン語との接触によって格体系に変化が生じた。対格完了は廃され、-el／-l は与格となった。奪格 -i／-je は起点・由来を表す。"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "格",
+        "ben単数",
+        "trada単数",
+        "ben複数",
+        "trada複数"
+       ],
+       "rows": [
+        [
+         "主",
+         "ben",
+         "trada",
+         "benes",
+         "tradas"
+        ],
+        [
+         "対",
+         "benet",
+         "tradat",
+         "benecz",
+         "tradacz"
+        ],
+        [
+         "属",
+         "benen",
+         "tradan",
+         "benens",
+         "tradans"
+        ],
+        [
+         "与",
+         "benel",
+         "tradal",
+         "benels",
+         "tradals"
+        ],
+        [
+         "奪",
+         "beni",
+         "tradaje",
+         "benis",
+         "tradajes"
+        ]
+       ]
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "活用",
+        "動詞",
+        "直接目的語"
+       ],
+       "rows": [
+        [
+         "現在",
+         "liche",
+         "対格"
+        ],
+        [
+         "現在進行",
+         "l'lichazt",
+         "属格"
+        ],
+        [
+         "現在完了",
+         "ezlicht",
+         "対格"
+        ],
+        [
+         "アオリスト",
+         "lich",
+         "対格"
+        ],
+        [
+         "未完了過去",
+         "ll'lichazt",
+         "属格"
+        ],
+        [
+         "過去完了",
+         "ezlichtill",
+         "対格"
+        ],
+        [
+         "未来",
+         "licham",
+         "対格"
+        ],
+        [
+         "接続法Ⅰ",
+         "lichess",
+         "対格"
+        ],
+        [
+         "接続法Ⅱ",
+         "lichan",
+         "対格"
+        ],
+        [
+         "受動",
+         "l'licht",
+         "対象が主語"
+        ]
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "進行・未完了過去の属格は er を伴わない。未完了の動作や対象の部分的な扱いを表す。未来形には -am を用いる。",
+        "As liche lachet. 私は肉を食べる。",
+        "As l'lichazt lachen. 私は肉を食べている。",
+        "As ezlicht lachet. 私は肉を食べた。",
+        "As licham lachet. 私は肉を食べるだろう。",
+        "As home Trapartaje. 私はトラパルタから来る。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-06",
+     "title": "4.06　ウォール方言",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "長母音 ar、ē、ie、or、ue はそれぞれ ā、ē、ī、ō、ū と綴る。接頭辞 ar- はそのまま用いる。ø は e、ç は sh、ð は z となる。名詞の格はハーレイズと同じ五格で、複数の形はアルモナ西部と共通である。",
+        "活用　｜　動詞　｜　直接目的語",
+        "現在　｜　liche　｜　対格",
+        "現在進行　｜　lichazt　｜　対格",
+        "現在完了　｜　licht　｜　対格",
+        "アオリスト　｜　lich　｜　対格",
+        "未完了過去　｜　lichazt　｜　er＋属格",
+        "過去完了　｜　lichtill　｜　対格",
+        "受動　｜　licht　｜　対象が主語",
+        "接続法Ⅰ・Ⅱの専用活用はない。現在完了と受動は同形なので、主語と目的語・行為者の有無で区別する。比較級 -ā、最上級 -ist、否定 ne を用いる。",
+        "As liche lachet. 私は肉を食べる。",
+        "As lichazt lachet. 私は肉を食べている。",
+        "As licht lachet. 私は肉を食べた。",
+        "Gicā, as lichazt er lachen. 昨日、私は肉を食べていた。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-07",
+     "title": "4.07　イシュテルヴィア方言",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "ニケルトリーネーのトリーニ語との接触の影響を受け、格は独立した助詞で表される。名詞・人称代名詞は格によって形を変えない。",
+        "格　｜　助詞　｜　ben　｜　trada",
+        "主（現在）　｜　後置 le　｜　ben le　｜　trada le",
+        "対　｜　前置 lig　｜　lig ben　｜　lig trada",
+        "与　｜　前置 ti　｜　ti ben　｜　ti trada",
+        "属　｜　前置 nir　｜　nir ben　｜　nir trada",
+        "複数は子音語幹に -øs、母音語幹に -s を付け、s は [z] と発音する。主格助詞は名詞句全体の後ろ、その他の助詞は名詞句全体の前に置く。対格完了はない。起点・場所・方向は前置詞で示す。",
+        "主格助詞は現在 le、過去 lo、未来 lekcess の三形を持つ。対・与・属格の助詞は時制で変わらない。"
+       ]
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "活用",
+        "主格助詞",
+        "動詞"
+       ],
+       "rows": [
+        [
+         "現在",
+         "le",
+         "liche"
+        ],
+        [
+         "現在進行",
+         "le",
+         "lichezt"
+        ],
+        [
+         "現在完了",
+         "le",
+         "licht"
+        ],
+        [
+         "アオリスト",
+         "lo",
+         "lich"
+        ],
+        [
+         "未完了過去",
+         "lo",
+         "lichezt"
+        ],
+        [
+         "過去完了",
+         "lo",
+         "licht"
+        ],
+        [
+         "未来",
+         "lekcess",
+         "liche"
+        ],
+        [
+         "接続法Ⅰ・Ⅱ",
+         "le",
+         "lichess"
+        ],
+        [
+         "受動",
+         "時制による",
+         "l'licht"
+        ],
+        [
+         "命令",
+         "なし",
+         "lich fik"
+        ]
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "能動の直接目的語は lig＋名詞句。進行形は -ezt、完了形は -t を用い、能動の接頭辞は消失している。接続法Ⅰ・Ⅱは統合され、受動態の l'- は保存されている。命令は語幹の後ろに fik を置く。進行形の -ezt は言語接触によって成立したが、語彙の a が消えたわけではない。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "As le liche lig lach. 私は肉を食べる。",
+        "As le lichezt lig lach. 私は肉を食べている。",
+        "As lo lichezt lig lach. 私は肉を食べていた。",
+        "As le licht lig lach. 私は肉を食べた。",
+        "As lo licht lig lach. 私は肉を食べてしまっていた。",
+        "As lekcess liche lig lach. 私は肉を食べるだろう。",
+        "Lich fik lig lach! 肉を食べよ！",
+        "Jew fik lig lach ti as! 私に肉を与えよ！",
+        "Tiss le le kelçi. これはケルシである。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-08",
+     "title": "4.08　五方言の対照",
+     "blocks": [
+      {
+       "kind": "table",
+       "headers": [
+        "形・用法",
+        "ハーレイズ",
+        "アルモナ西部",
+        "アルモナ東部",
+        "ウォール",
+        "イシュテルヴィア"
+       ],
+       "rows": [
+        [
+         "否定",
+         "nø",
+         "ne",
+         "ne",
+         "ne",
+         "nø"
+        ],
+        [
+         "現在の目的語",
+         "与格",
+         "与格",
+         "対格",
+         "対格",
+         "lig"
+        ],
+        [
+         "進行の目的語",
+         "er＋主格",
+         "er＋主格",
+         "属格",
+         "対格",
+         "lig"
+        ],
+        [
+         "未完了過去の目的語",
+         "er＋属格",
+         "er＋属格",
+         "属格",
+         "er＋属格",
+         "lig"
+        ],
+        [
+         "未来専用形",
+         "なし",
+         "なし",
+         "-am",
+         "なし",
+         "主格助詞 lekcess"
+        ],
+        [
+         "接続法",
+         "Ⅰ・Ⅱ",
+         "Ⅰ・Ⅱ",
+         "Ⅰ・Ⅱ",
+         "専用形なし",
+         "統合"
+        ],
+        [
+         "対格完了",
+         "あり",
+         "あり",
+         "なし",
+         "あり",
+         "なし"
+        ],
+        [
+         "奪格",
+         "なし",
+         "なし",
+         "あり",
+         "なし",
+         "なし"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  }
+ ]
 }
