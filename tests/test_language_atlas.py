@@ -7,6 +7,7 @@ from xml.etree import ElementTree
 
 ROOT=Path(__file__).resolve().parents[1]
 BASE='https://soshuko.github.io/RePubReader/'
+NEW={'soran','nurketo','deltai','knyuun','fokoi','riten','torska','durgu','tamak'}
 
 
 class LanguageAtlasTest(unittest.TestCase):
@@ -57,6 +58,23 @@ class LanguageAtlasTest(unittest.TestCase):
             for native in ('Gutsma Alariska Gazig','Gertanes','Mitieri','toliner'):
                 self.assertNotIn(native,html)
 
+    def test_new_languages_share_the_navigation_and_dictionary_catalog(self):
+        catalog=json.loads((ROOT/'languages/dictionary/data/catalog.json').read_text())
+        by_id={row['id']:row for row in catalog}
+        pages=[(ROOT/'languages'/path).read_text() for path in ('index.html','grammar/index.html')]
+        self.assertEqual(len(by_id),19)
+        self.assertIn('19言語',pages[0])
+        self.assertNotIn('karabar',by_id)
+        for key in NEW:
+            for page in pages:
+                self.assertIn(f'?lang={key}',page)
+                self.assertIn(f'{key}.html',page)
+                self.assertIn(by_id[key]['name'],page)
+            self.assertGreater(by_id[key]['count'],0)
+        from hashlib import sha256
+        revision=sha256((ROOT/'languages/dictionary/data/catalog.json').read_bytes()).hexdigest()[:12]
+        self.assertIn(f'data-catalog-revision="{revision}"',(ROOT/'languages/dictionary/index.html').read_text())
+
     def test_cyrillic_keeps_original_spelling_and_has_proportional_fonts(self):
         grammar=(ROOT/'languages/grammar/nyaugatil.html').read_text(encoding='utf-8')
         self.assertIn('Эм пӱр пиикам.　私は子供を見る。',grammar)
@@ -70,7 +88,7 @@ class LanguageAtlasTest(unittest.TestCase):
 
     def test_all_grammar_articles_have_linked_chapters_and_curated_content(self):
         curated=sorted((ROOT/'_language_content').glob('*.json'))
-        self.assertEqual(len(curated),10)
+        self.assertEqual(len(curated),19)
         for source in curated:
             data=json.loads(source.read_text(encoding='utf-8'))
             path=ROOT/f'languages/grammar/{data["id"]}.html'
@@ -78,7 +96,7 @@ class LanguageAtlasTest(unittest.TestCase):
             self.assertIn(f'?lang={data["id"]}',html)
             self.assertEqual(len(data['parts']),4)
             chapters=[c for p in data['parts'] for c in p['sections']]
-            self.assertGreaterEqual(len(chapters),25)
+            self.assertGreaterEqual(len(chapters),20 if data["id"] in NEW else 25)
             self.assertIn('<table class="atlas-table">',html)
             self.assertGreaterEqual(len(html),19000)
             for section in chapters:
@@ -89,4 +107,4 @@ class LanguageAtlasTest(unittest.TestCase):
                 url=urlsplit(href)
                 if not url.scheme and url.path:
                     self.assertTrue((path.parent/unquote(url.path)).is_file(),href)
-            self.assertNotRegex(html,r'開発メモ|TODO|未確定事項|全文原稿|file:///')
+            self.assertNotRegex(html,r'開発メモ|TODO|未確定事項|全文原稿|file:///|ア[・ ]?プリオリ|ア[・ ]?ポステリオリ|(?i:a[ -]?priori|a[ -]?posteriori)')

@@ -1,0 +1,4240 @@
+{
+ "id": "soran",
+ "name": "ソラン語",
+ "native": "Soran eñ",
+ "intro": [
+  "ソラン語はアルト・ドゥール語族に属し、シュロンとハーロピノンで用いられる。四声調、独立した格標識、自他動詞標識 ru・su、豊富な語気助詞が特徴である。ヨウハン語・ヌルケト語とは別系統であるが、長期の接触によって文法と表記文化に共通する特徴が見られる。",
+  "本書は音と文字から始め、名詞と格、動詞と文の構造、語形成と実際の表現へと進む。対応漢字は語義を示す便宜上の表記であり、日本語・中国語の読みを表すものではない。"
+ ],
+ "parts": [
+  {
+   "id": "part-1",
+   "title": "第1部　音と文字・言語の歴史",
+   "part": "1",
+   "sections": [
+    {
+     "id": "section-1-01",
+     "title": "1.01　言語の位置",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ソラン語（Soran eñ）はアルト・ドゥール語族に属する。主な使用地域はシュロンとハーロピノンで、アルディア文字とソラン文字で表記される。ヨウフォン語族のヨウハン語・ヌルケト語とは系統が異なる。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ただし、東アルトス・マヌルケッタ・ハーロピノンをまたぐ人口移動、交易、難民移動、都市移民社会を通じ、現代ソラン語はヨウフォン諸語から相当な接触影響を受けている。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "こうして、系統は異なっていても文法の一部に共通点が見られる。"
+      }
+     ]
+    },
+    {
+     "id": "section-1-02",
+     "title": "1.02　音韻",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ソラン語の音韻は頭子音・母音・末子音と四声調からなる。音節の初めと終わりでは、現れる子音の範囲が異なる。"
+      },
+      {
+       "kind": "heading",
+       "text": "1.02.1 頭子音"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "両唇：",
+        "p /p/",
+        "b /b/",
+        "m /m/",
+        "f /f/"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "歯茎：",
+        "t /t/",
+        "d /d/",
+        "n /n/",
+        "s /s/",
+        "z /z/",
+        "c /t͡s/",
+        "r /r/"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "後部歯茎：",
+        "sh /ɕ/",
+        "zh /ʑ/",
+        "ch /t͡ɕ/"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "軟口蓋：",
+        "k /k/",
+        "g /g/"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "声門：",
+        "x /h/"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "1.02.2 末子音"
+      },
+      {
+       "kind": "paragraph",
+       "text": "許される代表的末子音："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "-n /n/",
+        "-ñ /ŋ/",
+        "-m /m/",
+        "-l /l/",
+        "-s /s/",
+        "-q /ʔ/"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "短い単音節語にこれらの末子音が高頻度で現れるため、現代ソラン語は語末が明瞭に切れる語が多い。"
+      },
+      {
+       "kind": "heading",
+       "text": "1.02.3 母音"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "前舌：",
+        "i",
+        "ü",
+        "e"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "後舌：",
+        "u",
+        "o",
+        "a"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "既存語彙には、ĭ, ŭ 等を用いた複合母音的綴り、および ai, au, ei, eu, oi, ou 等の連続も多数現れる。"
+      },
+      {
+       "kind": "heading",
+       "text": "1.02.4 声調"
+      },
+      {
+       "kind": "paragraph",
+       "text": "現代標準語は四声調を区別する。"
+      },
+      {
+       "kind": "examples",
+       "rows": [
+        [
+         "ā",
+         "55",
+         "高平"
+        ],
+        [
+         "á",
+         "15",
+         "上昇"
+        ],
+        [
+         "à",
+         "51",
+         "下降"
+        ],
+        [
+         "a",
+         "11",
+         "低平"
+        ]
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "examples",
+       "rows": [
+        [
+         "lan",
+         "低平"
+        ],
+        [
+         "bēm",
+         "高平"
+        ],
+        [
+         "sá",
+         "上昇"
+        ],
+        [
+         "kìm",
+         "下降"
+        ]
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "声調は語彙を区別する。"
+      }
+     ]
+    },
+    {
+     "id": "section-1-03",
+     "title": "1.03　音節と語の形",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "典型的なソラン語語根は短く、一音節または二音節である。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "基本音節："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "(C)V(C)",
+        "(C)VV(C)"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "末子音は1.02.2節の範囲を基本とする。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "複合語では独立した語根を連続して並べることが多い。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "既存例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "col cí",
+        "知る + 識",
+        "「知識」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "pus shà",
+        "家 + 氏族",
+        "「家族」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "tām zŭòn",
+        "国 + 境",
+        "「国境」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "ān xĭū",
+        "水 + 溜",
+        "「水たまり」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "現代語では複合語内部の各語根の声調を比較的よく保存する。"
+      }
+     ]
+    },
+    {
+     "id": "section-1-04",
+     "title": "1.04　対応漢字表記",
+     "blocks": [
+      {
+       "kind": "heading",
+       "text": "1.04.1 位置づけ"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ソラン語本来の標準表記はアルディア文字およびソラン文字である。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "一方、ヨウハン・マヌルケッタなど表語文字文化圏との長期接触により、人名、店舗名、料理名、行政資料、移民社会の名簿などでは語義・音価に対応する表語字を併記する慣習が存在する。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "以下では、その表語字を便宜的に「対応漢字」で示す。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "対応漢字は日本語読みを指定するものではない。発音は必ずソラン語の原綴り・IPAに従う。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "作品中の確定例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Shiyue Lei（希月 累）",
+        "Mon Harcz（梦 哈尔子）",
+        "Meu（梅乌）"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "これらから、人名の対応字は単純な一音一字転写ではなく、"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "音写",
+        "字義",
+        "家系字",
+        "縁起字"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "を混在させることができる。"
+      },
+      {
+       "kind": "heading",
+       "text": "1.04.2 文法語の対応字"
+      },
+      {
+       "kind": "paragraph",
+       "text": "文法標識の意味を示す対応字は、次のとおりである。"
+      },
+      {
+       "kind": "examples",
+       "rows": [
+        [
+         "ru",
+         "自",
+         "自動詞標識"
+        ],
+        [
+         "su",
+         "他",
+         "他動詞標識"
+        ],
+        [
+         "ta",
+         "過",
+         "過去"
+        ],
+        [
+         "ou",
+         "将",
+         "未来"
+        ],
+        [
+         "gǜ",
+         "不",
+         "否定"
+        ],
+        [
+         "ka",
+         "問",
+         "中立Yes/No疑問"
+        ]
+       ]
+      },
+      {
+       "kind": "examples",
+       "rows": [
+        [
+         "o",
+         "対",
+         "対格"
+        ],
+        [
+         "ni",
+         "与",
+         "与格"
+        ],
+        [
+         "no",
+         "之",
+         "属格"
+        ],
+        [
+         "de",
+         "以",
+         "具格／副詞標識"
+        ],
+        [
+         "xa",
+         "自",
+         "奪格"
+        ],
+        [
+         "to",
+         "共",
+         "共格"
+        ],
+        [
+         "xe",
+         "向",
+         "向格"
+        ],
+        [
+         "jo",
+         "比",
+         "比格"
+        ],
+        [
+         "ma",
+         "至",
+         "到格"
+        ]
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "これらは便宜的対応字であり、実際のソラン文字の字形そのものではない。"
+      }
+     ]
+    },
+    {
+     "id": "section-1-05",
+     "title": "1.05　ヨウハン語・ヌルケト語との言語接触",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ソラン語の基本文法はアルト・ドゥール語族固有である。以下では、言語接触との関係が指摘されている特徴を取り上げる。"
+      },
+      {
+       "kind": "heading",
+       "text": "1.05.1 SVOの固定化"
+      },
+      {
+       "kind": "paragraph",
+       "text": "三言語はいずれもSVOを持つ。"
+      },
+      {
+       "kind": "heading",
+       "text": "1.05.2 疑問 ka"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ソラン語既存の文末疑問 ka と、"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "ヨウハン語 -gáu",
+        "ヌルケト語 -gắu"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "は機能が近い。"
+      },
+      {
+       "kind": "heading",
+       "text": "1.05.3 比格 jo"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ソラン語とヌルケト語でjo が比較に用いられる。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "東アルトスの古い地域共通語法として扱われる。"
+      },
+      {
+       "kind": "heading",
+       "text": "1.05.4 zi / en"
+      },
+      {
+       "kind": "paragraph",
+       "text": "現代語の接触層が特に明瞭に現れるのが、この相標識である。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ヨウハン語・ヌルケト語のzi/en系の出来事類型が、ソラン都市口語へ相粒子として入った。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ただし活用は借りず、ソラン語の既存述語テンプレートへ取り込まれている。"
+      },
+      {
+       "kind": "heading",
+       "text": "1.05.5 wí"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ヌルケト語の関係標識 wí が都市ソラン語へ借用された。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "古風なソラン語では別の周言的関係表現を用いることができるが、現代会話では wí が簡便なため広く使われる。"
+      },
+      {
+       "kind": "heading",
+       "text": "1.05.6 対応漢字"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ソラン語本来の文字体系ではないが、ヨウハン・ヌルケトの表語文字文化圏との接触により、人名・店舗名等で対応字を併記する文化が定着している。"
+      }
+     ]
+    },
+    {
+     "id": "section-1-06",
+     "title": "1.06　ハーロピノンの移民社会",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ハーロピノンには大規模なソラン系住民層が存在し、家庭・商店・地域社会でソラン語が日常的に使われる。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "二世・三世話者には、"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "ソラン語優勢",
+        "アルディア語優勢",
+        "両言語均衡"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "の幅がある。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "作品中のモン・ハルツは、アルディア語ではかなり片言である一方、ソラン語では流暢で口達者な人物として描かれる。"
+      },
+      {
+       "kind": "heading",
+       "text": "1.06.1 移民口語の特徴"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ハーロピノン都市ソラン語に、"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "・主語省略の増加",
+        "・語気助詞連結の増加",
+        "・アルディア語固有名詞の原形保持",
+        "・ru / su の弱化発音",
+        "・若者による zī / en の高頻度使用"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "といった特徴が見られる。"
+      }
+     ]
+    },
+    {
+     "id": "section-1-07",
+     "title": "1.07　ソラン語とヌルケト語の語彙比較",
+     "blocks": [
+      {
+       "kind": "heading",
+       "text": "【共通・接触が見えやすい部分】"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "1. 比較標識 jo",
+        "ソラン語・ヌルケト語の双方で「～より」を表す。",
+        "系統的一致ではなく、東アルトスの接触圏で共有された文法語として扱う。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "2. 数詞の一部",
+        "ソラン語 sīl「4」／ヌルケト語 sī「4」",
+        "ソラン語 sá「100」／ヌルケト語 sá「100」",
+        "ソラン語 kìm「1000」／ヌルケト語 kìn「1000」",
+        "のように、三つの数詞の語形に共通点がある。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "3. 現代接触文法",
+        "ソラン語 zī / en はヨウハン語・ヌルケト語の zi/en 系を",
+        "ソラン語の分析的文法へ取り込んだもの。",
+        "wí も言語接触を通して広がった関係節標識である。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "4. 現代の行政・学術・亜空世界語彙",
+        "対応漢字による概念は共有しても、実際の読みは各言語で異なる。",
+        "例：",
+        "九地",
+        "ソラン語：xüs sál",
+        "ヌルケト語：zaippaĕhawei"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "科学",
+        "ソラン語：bon lul",
+        "ヌルケト語：ză"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "このように表語概念が共通していても、読みは各言語で異なる。"
+      },
+      {
+       "kind": "heading",
+       "text": "【差異が大きい部分】"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "1. ソラン語",
+        "・四声",
+        "・固定SVO",
+        "・ru / su による自他動詞標識",
+        "・独立した格標識",
+        "・大量の文末語気助詞",
+        "・複合動詞と分析的な学術複合語が発達"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "2. ヌルケト語",
+        "・三声調",
+        "・語中形 -n / -r / -l / -q",
+        "・禁忌音調和",
+        "・格接尾辞",
+        "・語中形と後続形態素の連結変化",
+        "・ヨウフォン語族固有の係詞体系"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "3. 新しい学術語の作り方",
+        "現代ソラン語では、ヨウフォン圏との文字文化接触の結果、",
+        "「対応字1字＝1語素」に近い透明な分析複合を学術・行政語で好む。",
+        "既存の日常語は従来通り短い単純語・古い複合語を多く保つ。"
+       ]
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  },
+  {
+   "id": "part-2",
+   "title": "第2部　名詞と格の仕組み・数詞",
+   "part": "2",
+   "sections": [
+    {
+     "id": "section-2-01",
+     "title": "2.01　名詞と格",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "名詞は主格に限って格標識を伴わない。それ以外の格は、名詞句の後ろに置く独立した標識によって区別する。"
+      },
+      {
+       "kind": "heading",
+       "text": "2.01.1 主格"
+      },
+      {
+       "kind": "paragraph",
+       "text": "主格には格標識を付けない。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Wūn gìm su zü o.",
+        "男   飲  他 酒 対"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "2.01.2 対格 o（対）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "直接目的語を示す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "ren o",
+        "banana 対"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "2.01.3 与格 ni（与）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "間接目的語、自動詞の補語、移動の到着点を表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "gé ni",
+        "子供 与"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Hāl rópínoñ ni",
+        "Haropinon 与"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "2.01.4 属格 no（之）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "所有や所属を表し、名詞を修飾する際にも用いる。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "bàl no zü",
+        "我 之 酒"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私の酒"
+      },
+      {
+       "kind": "heading",
+       "text": "2.01.5 具格 de（以）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "動作に用いる道具や手段を示す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "cēĭ che de",
+        "車 以"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "車で"
+      },
+      {
+       "kind": "heading",
+       "text": "2.01.6 奪格 xa（自）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "移動などの起点を表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Al móna xa",
+        "Almona 自"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "アルモナから"
+      },
+      {
+       "kind": "heading",
+       "text": "2.01.7 共格 to（共）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "同行者を示す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "gím to",
+        "息子 共"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "息子と"
+      },
+      {
+       "kind": "heading",
+       "text": "2.01.8 向格 xe（向）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "移動の方向を示す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Rañ xoŭ xe",
+        "Ranghou 向"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "2.01.9 比格 jo（比）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "比較の基準を示す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "zhi jo",
+        "汝 比"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "あなたより"
+      },
+      {
+       "kind": "paragraph",
+       "text": "jo は現代ヌルケト語にも同形・同機能で存在する。古い東アルトス交易圏で成立した接触語、または一方から他方へ早期に借用された「地域共通文法語」として扱う。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ソラン語とヌルケト語が同系統である根拠にはしない。"
+      },
+      {
+       "kind": "heading",
+       "text": "2.01.10 到格 ma（至）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "到達の限界を示す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Tón ri ma",
+        "Tonri 至"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "トンリまで"
+      }
+     ]
+    },
+    {
+     "id": "section-2-02",
+     "title": "2.02　人称代名詞",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "人称代名詞には一人称・二人称・三人称があり、それぞれ単数形と複数形を持つ。"
+      },
+      {
+       "kind": "examples",
+       "rows": [
+        [
+         "単数",
+         "複数"
+        ],
+        [
+         "一人称",
+         "bàl（我）",
+         "bél（我等）"
+        ],
+        [
+         "二人称",
+         "zhi（汝）",
+         "zhēl（汝等）"
+        ],
+        [
+         "三人称",
+         "xón（彼）",
+         "xǘn（彼等）"
+        ]
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "代名詞も通常名詞と同様に格標識を取る。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "bàl no",
+        "我 之",
+        "私の"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "zhi jo",
+        "汝 比",
+        "あなたより"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "2.02.1 代名詞省略"
+      },
+      {
+       "kind": "paragraph",
+       "text": "口語では主語代名詞の省略が頻繁である。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "特に、"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "1人称",
+        "2人称",
+        "直前に話題化された3人称"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "は語気助詞によって話者態度が十分示される場合、省略されやすい。"
+      }
+     ]
+    },
+    {
+     "id": "section-2-03",
+     "title": "2.03　指示・疑問語",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "近称：",
+        "lál",
+        "「これ」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "遠称：",
+        "gèn",
+        "「あれ」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "疑問語："
+      },
+      {
+       "kind": "examples",
+       "rows": [
+        [
+         "sèm",
+         "何"
+        ],
+        [
+         "núl",
+         "誰"
+        ],
+        [
+         "kon",
+         "いつ"
+        ],
+        [
+         "nem",
+         "どこ"
+        ],
+        [
+         "cás",
+         "どのように"
+        ],
+        [
+         "xul",
+         "なぜ"
+        ]
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "2.03.1 疑問語の位置"
+      },
+      {
+       "kind": "paragraph",
+       "text": "疑問語は、答えとなる要素が本来現れる位置に置く。疑問語を必ず文頭へ移動させる必要はない。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Zhi cēn ru nem ni?",
+        "汝 行 自 何処 与"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "あなたはどこへ行く？"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Núl gè su ren o?",
+        "誰 食 他 banana 対"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "誰がバナナを食べる？"
+      },
+      {
+       "kind": "paragraph",
+       "text": "疑問語疑問では、中立Yes/No疑問の ka は通常使用しない。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ただし、驚き・詰問などを表す別の語気助詞は付加できる。"
+      }
+     ]
+    },
+    {
+     "id": "section-2-04",
+     "title": "2.04　数詞",
+     "blocks": [
+      {
+       "kind": "examples",
+       "rows": [
+        [
+         "0",
+         "lan"
+        ],
+        [
+         "1",
+         "bēm"
+        ],
+        [
+         "2",
+         "til"
+        ],
+        [
+         "3",
+         "shal"
+        ],
+        [
+         "4",
+         "sīl"
+        ],
+        [
+         "5",
+         "bēn"
+        ],
+        [
+         "6",
+         "kon"
+        ],
+        [
+         "7",
+         "cǖl"
+        ],
+        [
+         "8",
+         "sin"
+        ],
+        [
+         "9",
+         "xüs"
+        ],
+        [
+         "10",
+         "gī"
+        ],
+        [
+         "100",
+         "sá"
+        ],
+        [
+         "1000",
+         "kìm"
+        ]
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "20："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "til gī",
+        "二 十"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "2.04.1 名詞修飾"
+      },
+      {
+       "kind": "paragraph",
+       "text": "数詞 + no + 名詞"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "shal no zhōü",
+        "三 之 点"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "3個の点"
+      },
+      {
+       "kind": "paragraph",
+       "text": "現代標準語では既存の no 型を維持し、必須の類別詞体系は導入しない。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "口語で量詞・容器名を挟む場合も、それは通常名詞として扱う。"
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  },
+  {
+   "id": "part-3",
+   "title": "第3部　動詞・形容詞と文章の組み立て",
+   "part": "3",
+   "sections": [
+    {
+     "id": "section-3-01",
+     "title": "3.01　基本文型",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "基本語順は厳格な"
+      },
+      {
+       "kind": "paragraph",
+       "text": "S V O"
+      },
+      {
+       "kind": "paragraph",
+       "text": "である。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "自由な語順変更は原則として認められない。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "自動詞："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl cēn ru Fèng gul ni.",
+        "我   行   自  Fenggul 与"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私はフェングルに行く。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "他動詞："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl gè su ren o.",
+        "我   食 他 banana 対"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私はバナナを食べる。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.01.1 現代口語の省略"
+      },
+      {
+       "kind": "paragraph",
+       "text": "語順そのものは固定されるが、文脈から明白な主語・目的語は口語で省略できる。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Gè su ren o sē.",
+        "食 他 banana 対 和"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "「（私は）バナナ食べるよ。」"
+      },
+      {
+       "kind": "paragraph",
+       "text": "これは語順の自由化ではない。省略されていない要素間の順序はSVOを維持する。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ソラン系移民社会の日常会話では、代名詞省略と語気助詞の組合せが特に多い。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-02",
+     "title": "3.02　動詞標識 ru / su",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "動詞の直後には自他の区別を示す標識が現れる。これがソラン語の述語体系の中心である。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.02.1 ru（自）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "自動詞には ru を後置する。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "V + ru"
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "cēn ru",
+        "行 自",
+        "行く"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "pān ru",
+        "歩 自",
+        "歩く"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "コピュラ構文でも ru を用いる。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.02.2 su（他）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "直接目的語を取る他動詞には su を後置する。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "V + su + O + o"
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "gè su ren o",
+        "食 他 banana 対"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "バナナを食べる"
+      },
+      {
+       "kind": "heading",
+       "text": "3.02.3 複合動詞"
+      },
+      {
+       "kind": "paragraph",
+       "text": "二語以上からなる動詞連鎖では、ru / su は原則として「動詞連鎖全体」の項構造を示す。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "V1 V2 + ru/su"
+      },
+      {
+       "kind": "paragraph",
+       "text": "既存語彙には、"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "chul sa",
+        "切る 開く",
+        "「切り開く」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "pā wū",
+        "持つ 来る",
+        "「持ってくる」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "pā shüen",
+        "持つ 去る",
+        "「持ち去る」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "など、結果・方向を第二動詞で表す語がすでに多い。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "現代標準語ではこの型を生産的な構文として認める。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-03",
+     "title": "3.03　コピュラ・存在",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "cès は「いる・ある」を表す動詞であり、ru と組み合わせてコピュラとしても用いる。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "cès ru"
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl cès ru Zhìñ.",
+        "我 存 自 Jin"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私はジンである。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "述語名詞は主格形を取る。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "形容詞述語："
+      },
+      {
+       "kind": "paragraph",
+       "text": "Ren cès ru có no."
+      },
+      {
+       "kind": "paragraph",
+       "text": "存在文と同定文は同じ cès を共有する。現代標準語ではこの統合を維持する。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-04",
+     "title": "3.04　形容詞",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "形容詞と副詞は同一語形を用いる。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.04.1 限定用法"
+      },
+      {
+       "kind": "paragraph",
+       "text": "形容詞 + no + 名詞"
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "có no ren",
+        "熟 之 banana"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "熟したバナナ"
+      },
+      {
+       "kind": "heading",
+       "text": "3.04.2 叙述用法"
+      },
+      {
+       "kind": "paragraph",
+       "text": "名詞 + cès ru + 形容詞 + no"
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Ren cès ru có no.",
+        "banana 存 自 熟 之"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "バナナは熟している。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "形容詞述語の no を「述語形容詞を名詞的状態として束ねる形式」と整理する。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-05",
+     "title": "3.05　副詞",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "副詞 + de + 動詞"
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl xà de gè su ren o.",
+        "我 早 以 食 他 banana 対"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私はバナナを早く食べる。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "de は具格と副詞標識を兼ねる。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-06",
+     "title": "3.06　時制",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ソラン語は動詞そのものを活用させず、動詞標識の後ろに時制標識を置く。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "基本順："
+      },
+      {
+       "kind": "paragraph",
+       "text": "V + ru/su + TENSE"
+      },
+      {
+       "kind": "heading",
+       "text": "3.06.1 現在・無標"
+      },
+      {
+       "kind": "paragraph",
+       "text": "現在を表すときは時制標識を置かない。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl cēn ru pus ni.",
+        "私は家に行く。"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "3.06.2 過去 ta（過）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "V + ru/su + ta"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl cēn ru ta pus ni.",
+        "我 行 自 過 家 与"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私は家に行った。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.06.3 未来 ou（将）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "V + ru/su + ou"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl gè su ou ren o.",
+        "我 食 他 将 banana 対"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私はバナナを食べるだろう。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-07",
+     "title": "3.07　接触相 ― zi / en",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ヨウハン語・ヌルケト語には、zi系とen系の出来事把握の対立が存在する。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "現代ソラン語の都市口語では、二言語話者・交易話者の影響から"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "zī",
+        "en"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "が相標識として取り入れられた。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ただし、ソラン語では元言語と同じ活用体系をそのまま借りず、既存の"
+      },
+      {
+       "kind": "paragraph",
+       "text": "V + ru/su + 時制"
+      },
+      {
+       "kind": "paragraph",
+       "text": "というソラン語固有の枠へ組み込む。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "基本順："
+      },
+      {
+       "kind": "paragraph",
+       "text": "V + ru/su + ASPECT + TENSE"
+      },
+      {
+       "kind": "heading",
+       "text": "3.07.1 zī（一）"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "対応字：",
+        "一"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "一回的・有界的・ひとまとまりの出来事として捉える。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "現在文脈では「今まさに一回行う」過去と共起すると「一回の完了した出来事」になりやすい。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl gè su zī ta ren o.",
+        "我 食 他 一 過 banana 対"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私はバナナを一度、食べた。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.07.2 en（常）"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "対応字：",
+        "常"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "反復される出来事や習慣、恒常的な出来事を表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl gè su en ta ren o.",
+        "我 食 他 常 過 banana 対"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私は以前、習慣的にバナナを食べていた。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.07.3 dī（続）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "口語の相標識 dī は、既存の動詞 dī「続ける」が文法化したものである。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "対応字：",
+        "続"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "進行・継続を表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl gè su dī ren o.",
+        "我 食 他 続 banana 対"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私はいまバナナを食べ続けている／食べているところだ。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "zī / en は接触相、dī はソラン語内部で発達した相である。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.07.4 相と時制"
+      },
+      {
+       "kind": "paragraph",
+       "text": "相標識は時制標識より前に置く。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "V + ru/su + ASP + TENSE"
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "cēn ru en ta",
+        "行 自 常 過",
+        "「以前はよく行っていた」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "cēn ru zī ou",
+        "行 自 一 将",
+        "「一度、行くことになるだろう」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "zī と en は原則として同時に用いない。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-08",
+     "title": "3.08　助動詞",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "助動詞には ru を用いる。時制は助動詞側に置く。後続する動詞は無時制形を使う。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "既存例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl e ru cēn ru xón no pus ni.",
+        "我 能 自 行 自 彼 之 家 与"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私は彼の家へ行くことができる。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl e ru ta cēn ru xón no pus ni.",
+        "我 能 自 過 行 自 彼 之 家 与"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私は彼の家へ行くことができた。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.08.1 主要モダル"
+      },
+      {
+       "kind": "paragraph",
+       "text": "既存語彙を補助動詞として使用できる。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "e（能）",
+        "できる"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "sās（欲）",
+        "～したい、望む"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "nù（要）",
+        "必要がある"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "bi（許）",
+        "～してよい"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "kèq（禁）",
+        "～してはいけない"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "基本："
+      },
+      {
+       "kind": "paragraph",
+       "text": "MODAL + ru + (ASP) + (TENSE) + V + ru/su ..."
+      },
+      {
+       "kind": "paragraph",
+       "text": "主たる時制・相は最初の助動詞へ付く。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-09",
+     "title": "3.09　否定",
+     "blocks": [
+      {
+       "kind": "heading",
+       "text": "3.09.1 通常否定"
+      },
+      {
+       "kind": "paragraph",
+       "text": "gǜ（不）を動詞の前に置く。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl gǜ gè su ren o.",
+        "我 不 食 他 banana 対"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私はバナナを食べない。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.09.2 助動詞の否定"
+      },
+      {
+       "kind": "paragraph",
+       "text": "否定したい述語の直前に gǜ を置く。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl gǜ e ru cēn ru pus ni.",
+        "私は家へ行けない。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl e ru gǜ cēn ru pus ni.",
+        "私は家へ行かないことができる。",
+        "（行く能力はあるが、行かない選択が可能）"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "否定が及ぶ範囲は、否定辞を置く位置によって区別される。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.09.3 強い否定"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "既存語 no",
+        "「決して～ない」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "を強調副詞として動詞前に置ける。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl no gè su ren o.",
+        "我 決 食 他 banana 対"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私は決してバナナを食べない。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "口語では語気助詞と組み合わせ、拒絶・断言の強さを調節する。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-10",
+     "title": "3.10　結果・方向動詞連鎖",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "既存語彙に多数の複合動詞が存在することを踏まえ、現代口語では"
+      },
+      {
+       "kind": "paragraph",
+       "text": "V1 + V2 + ru/su"
+      },
+      {
+       "kind": "paragraph",
+       "text": "を生産的な結果・方向構文とする。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.10.1 方向補語"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "wū（来）",
+        "話者方向へ"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "shüen（去）",
+        "話者から離れる"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "foŭ（入）",
+        "内部へ"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "zhĭù（出）",
+        "外部へ"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "fún（上）",
+        "上方へ"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "xāl（下）",
+        "下方へ"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "gŭó（返）",
+        "元の場所へ"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "pā wū su tòñ o",
+        "持 来 他 物 対",
+        "「物を持ってくる」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "chùl zhĭù su tòñ o",
+        "取 出 他 物 対",
+        "「物を取り出す」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "3.10.2 結果補語"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "fáq（終）",
+        "完了・終結"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "ta（解）",
+        "解決・処理完了"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "süó（成）",
+        "成功結果"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "di（敗）",
+        "失敗結果"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "dǘ fáq su ...",
+        "使用 終 他",
+        "「使い切る」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "既存語 dǘ chul「使い切る」のような語彙化複合も存在するため、辞書語と生産的構文は併存する。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-11",
+     "title": "3.11　受動",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "現代口語では動詞"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "mŭìm",
+        "「受ける」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "を用いた分析的受動が発達している。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "構造："
+      },
+      {
+       "kind": "paragraph",
+       "text": "PATIENT + mŭìm ru + V su + (AGENT xa)"
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl mŭìm ru püs su xón xa.",
+        "我 受 自 打 他 彼 自"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私は彼に殴られた。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "この構文は口語的であり、行為者を省略できる。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl mŭìm ru püs su.",
+        "私は殴られた。"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "3.11.1 接触との関係"
+      }
+     ]
+    },
+    {
+     "id": "section-3-12",
+     "title": "3.12　使役",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "既存動詞"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "cós",
+        "「命令する」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "dǘ",
+        "「使う」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "を区別して使役を作る。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "強制使役："
+      },
+      {
+       "kind": "paragraph",
+       "text": "cós su + 人 ni + V"
+      },
+      {
+       "kind": "paragraph",
+       "text": "「人にVするよう命じる」"
+      },
+      {
+       "kind": "paragraph",
+       "text": "手段的・実現使役："
+      },
+      {
+       "kind": "paragraph",
+       "text": "dǘ su + 人 o + V"
+      },
+      {
+       "kind": "paragraph",
+       "text": "「人を使ってVさせる」"
+      },
+      {
+       "kind": "paragraph",
+       "text": "前者は命令・権力関係、後者は実際に行為を実現させることに焦点を置く。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-13",
+     "title": "3.13　完全な述語テンプレート",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "現代標準ソラン語の主要な述語構造："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "(NEG)",
+        "+ VERB / VERB CHAIN",
+        "+ ru / su",
+        "+ (ASPECT)",
+        "+ (TENSE)",
+        "+ ARGUMENTS",
+        "+ (SFP-A)",
+        "+ (SFP-B)",
+        "+ (SFP-C)",
+        "+ (mé)"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl gǜ gè su en ta ren o zhà lō sē.",
+        "我 不 食 他 常 過 banana 対 正 断 和"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "「いや、私は昔からバナナを食べていたわけじゃないよ。」"
+      },
+      {
+       "kind": "paragraph",
+       "text": "助動詞を伴う場合："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "SUBJECT",
+        "+ (NEG)",
+        "+ MODAL + ru",
+        "+ (ASPECT/TENSE)",
+        "+ MAIN VERB + ru/su",
+        "+ ARGUMENTS",
+        "+ SFP"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-14",
+     "title": "3.14　疑問文",
+     "blocks": [
+      {
+       "kind": "heading",
+       "text": "3.14.1 Yes/No疑問"
+      },
+      {
+       "kind": "paragraph",
+       "text": "文末に ka（問）を置く。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Zhi gè su ren o ka?",
+        "汝 食 他 banana 対 問"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "あなたはバナナを食べますか。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.14.2 疑問語疑問"
+      },
+      {
+       "kind": "paragraph",
+       "text": "疑問語を本来位置に置く。中立Yes/Noの ka は通常付けない。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Zhi cēn ru nem ni?",
+        "「あなたはどこへ行く？」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "ただし4.01節の驚き・詰問・確認の語気助詞は付加可能。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-15",
+     "title": "3.15　命令・依頼",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "現代口語では独立した命令活用を設けず、主語省略＋現在形を基本とし、語気助詞によって強さを表す。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "中立的指示："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Cēn ru pus ni.",
+        "行 自 家 与",
+        "「家へ行け。」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "柔らかい依頼："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Cēn ru pus ni chā.",
+        "「家へ行ってね／行ってください。」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "催促："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Cēn ru pus ni dā.",
+        "「ほら、家へ行って。」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "禁止："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Gǜ cēn ru pus ni rŭ.",
+        "「家へ行くなよ。」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "書面・軍事命令などでは語気助詞に依存しない命令文体も用いられる。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-16",
+     "title": "3.16　関係節",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "現代都市ソラン語では、ヌルケト語との接触により"
+      },
+      {
+       "kind": "paragraph",
+       "text": "wí（係）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "が関係節標識として広がった。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "構造："
+      },
+      {
+       "kind": "paragraph",
+       "text": "被修飾名詞 + wí + 関係節"
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "cál wí cēn ru Hāl rópínoñ ni",
+        "人 係 行 自 Haropinon 与"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "「ハーロピノンへ行く人」"
+      },
+      {
+       "kind": "paragraph",
+       "text": "文中："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl chèl su cál wí cēn ru Hāl rópínoñ ni o.",
+        "我 見 他 人 係 行 自 Haropinon 与 対"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "私はハーロピノンへ行く人を見る。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "単純な形容詞・属格修飾は前置＋noを用いる。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "したがって現代ソラン語は、"
+      },
+      {
+       "kind": "examples",
+       "rows": [
+        [
+         "短い修飾",
+         "前置"
+        ],
+        [
+         "完全な関係節",
+         "後置"
+        ]
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "という分裂した修飾体系を持つ。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-17",
+     "title": "3.17　話題提示",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ソラン語の基本語順はSVOである。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "現代口語の話題提示はSVO節の内部を動かすのではなく、節外の独立話題として扱う。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "話題標識："
+      },
+      {
+       "kind": "paragraph",
+       "text": "rāq（題）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "構造："
+      },
+      {
+       "kind": "paragraph",
+       "text": "TOPIC + rāq, + 完全なSVO節"
+      },
+      {
+       "kind": "paragraph",
+       "text": "例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Lál rāq, bàl gǜ col su lál o.",
+        "此 題, 我 不 知 他 此 対"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "「これについては、私は知らない。」"
+      },
+      {
+       "kind": "paragraph",
+       "text": "節内には必要に応じて代名詞・指示詞を残す。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "話題を節の外に置くため、節内の語順は変わらない。"
+      }
+     ]
+    },
+    {
+     "id": "section-3-18",
+     "title": "3.18　焦点・取り立て",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "既存語彙を利用する。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "nis",
+        "～さえも"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "mo",
+        "疑問語と結びつき",
+        "全称・不定の意味を作る。"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "用例："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "sèm mo",
+        "何も／何もかも"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "nem mo",
+        "どこでも"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "núl mo",
+        "誰も"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-3-19",
+     "title": "3.19　条件・理由・逆接",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "shēl",
+        "もしも"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "ōn",
+        "なぜなら"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "cì",
+        "だから、ゆえに"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "jī",
+        "しかし"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "3.19.1 条件"
+      },
+      {
+       "kind": "paragraph",
+       "text": "shēl + 条件節, 主節"
+      },
+      {
+       "kind": "paragraph",
+       "text": "語気助詞は各節末に付けられるが、従属節では種類が制限される。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.19.2 理由"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "理由節 + ōn ...",
+        "または談話的に",
+        "ōn + 理由節"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "口語では理由節末に lō / sē 等を置き、説明態度を表せる。"
+      },
+      {
+       "kind": "heading",
+       "text": "3.19.3 逆接"
+      },
+      {
+       "kind": "paragraph",
+       "text": "jī"
+      },
+      {
+       "kind": "paragraph",
+       "text": "を節間に置く。"
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  },
+  {
+   "id": "part-4",
+   "title": "第4部　語形成と暮らしの表現",
+   "part": "4",
+   "sections": [
+    {
+     "id": "section-4-01",
+     "title": "4.01　語気助詞",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "豊富な語気助詞は現代の口語ソラン語を特徴づける要素の一つである。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "語気助詞は節末に置かれ、命題そのものを大きく変えずに、"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "質問",
+        "確信度",
+        "発見",
+        "推量",
+        "伝聞",
+        "驚き",
+        "念押し",
+        "不満",
+        "警告",
+        "安心",
+        "要請",
+        "親しさ",
+        "丁寧さ"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "などを示す。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "書き言葉では省略されやすいが、日常会話では非常に高頻度である。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.1 中立疑問 ka（問）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ka"
+      },
+      {
+       "kind": "paragraph",
+       "text": "中立的な諾否疑問を表す。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "Zhi gè su ren o ka?"
+      },
+      {
+       "kind": "paragraph",
+       "text": "他の疑問系助詞と原則として重ねない。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.2 詰問 kà（疑）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "kà"
+      },
+      {
+       "kind": "paragraph",
+       "text": "驚きや疑念、不信を伴う疑問を表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Zhi gǜ col su lál o kà?",
+        "汝 不 知 他 此 対 疑"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "「これ知らないの、本当に？」"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ka より対人的圧力が高い。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.3 同意要求 hē（同）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "hē"
+      },
+      {
+       "kind": "paragraph",
+       "text": "相手も同じ認識だと期待する。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Xón cēn ru pus ni hē.",
+        "「彼、家に帰るんだよね。」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "日本語の「ね」に完全一致するわけではなく、話者が共有知識を想定することが中心。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.4 驚愕 nòq（驚）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "nòq"
+      },
+      {
+       "kind": "paragraph",
+       "text": "予想外の出来事に対する強い驚きを表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Ren cès ru có no nòq!",
+        "「えっ、このバナナ熟してる！」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.5 断言 lō（断）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "lō"
+      },
+      {
+       "kind": "paragraph",
+       "text": "念を押したり、強く断定したり、既に述べたことを再確認したりする際に用いる。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl cēn ru ta pus ni lō.",
+        "「私はちゃんと家へ行ったって。」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.6 推量 mĭ（推）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "mĭ"
+      },
+      {
+       "kind": "paragraph",
+       "text": "推量や観察に基づく確信の弱い判断を表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Xón cēn ru ou pus ni mĭ.",
+        "「彼はたぶん家へ行くんじゃないかな。」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "副詞 shàñ「たぶん」より、話者態度として軽く添える。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.7 和らげ sē（和）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "sē"
+      },
+      {
+       "kind": "paragraph",
+       "text": "断定・命令・報告を柔らかくする。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl gè su ren o sē.",
+        "「バナナ食べるよ。」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Cēn ru pus ni sē.",
+        "「家へ帰りなよ。」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.8 依頼 chā（請）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "chā"
+      },
+      {
+       "kind": "paragraph",
+       "text": "依頼や勧誘、穏やかな命令に用いる。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Fīl su bŭō o gé ni chā.",
+        "「子供に食べ物をあげてください。」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.9 不満 fò（怨）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "fò"
+      },
+      {
+       "kind": "paragraph",
+       "text": "不満やぼやき、非難を表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Zhi gǜ cēn ru fò.",
+        "「行かないのかよ……。」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.10 催促 dā（催）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "dā"
+      },
+      {
+       "kind": "paragraph",
+       "text": "「ほら」「早く」のような促し。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Cēn ru dā.",
+        "「ほら、行って。」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.11 警告 rŭ（警）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "rŭ"
+      },
+      {
+       "kind": "paragraph",
+       "text": "忠告や警告を示し、禁止の強さも表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Gǜ cēn ru chòn ni rŭ.",
+        "「そこへ行くなよ。」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.12 安心 pē（安）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "pē"
+      },
+      {
+       "kind": "paragraph",
+       "text": "相手を安心させる。「大丈夫」「心配するな」という話者態度。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl cēn ru ou pē.",
+        "「私が行くから、大丈夫。」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.13 訂正 zhà（正）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "zhà"
+      },
+      {
+       "kind": "paragraph",
+       "text": "相手の想定を訂正する。「いや、実は」「そうじゃなくて」。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl gǜ col su lál o zhà.",
+        "「いや、私はそれ知らないよ。」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.14 伝聞 wō（聞）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "wō"
+      },
+      {
+       "kind": "paragraph",
+       "text": "他者から得た情報や噂を伝える際に用いる。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Xón cēn ru ta pus ni wō.",
+        "「彼は家へ帰ったらしいよ。」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "既存動詞 xōü「噂する」とは区別する。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.15 発見 gá（覚）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "gá"
+      },
+      {
+       "kind": "paragraph",
+       "text": "その場で気づいた事実を示す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Ren cès ru có no gá!",
+        "「あ、バナナ熟してる！」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "nòq より驚きが弱く、「気づき」が中心。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.16 決意 tì（決）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "tì"
+      },
+      {
+       "kind": "paragraph",
+       "text": "話者の決意や約束、確定的な意志を表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl cēn ru ou tì.",
+        "「私は行く。決めた。」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.17 感嘆 xŭ（嘆）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "xŭ"
+      },
+      {
+       "kind": "paragraph",
+       "text": "感心や感嘆など、感情の高まりを表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Lál cès ru mān no xŭ!",
+        "「これ、いいなあ！」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.18 含み shē（余）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "shē"
+      },
+      {
+       "kind": "paragraph",
+       "text": "言い切らず、含みを残す。相手に続きを推測させる。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Bàl e ru cēn ru shē...",
+        "「行けなくはないんだけどさ……。」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.19 譲歩 bò（譲）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "bò"
+      },
+      {
+       "kind": "paragraph",
+       "text": "諦めや譲歩、渋々ながら受け入れる態度を表す。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Cēn ru bò.",
+        "「まあ、行くか。」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.20 礼貌 mé（礼）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "mé"
+      },
+      {
+       "kind": "paragraph",
+       "text": "接客、目上、初対面などで文全体を丁寧にする終助詞。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Cēn ru chā mé.",
+        "「お進みくださいませ。」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "語彙的敬語そのものではなく、対人距離を広げる。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.21 親愛 nē（親）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "nē"
+      },
+      {
+       "kind": "paragraph",
+       "text": "家族・親友・恋人・親しい仲間への柔らかな働きかけ。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Gè su bŭō o nē.",
+        "「食べなよ。」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "公的場面では避けられる。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.22 限定終結 cŭq（限）"
+      },
+      {
+       "kind": "paragraph",
+       "text": "cŭq"
+      },
+      {
+       "kind": "paragraph",
+       "text": "「それだけ」「もうこれで終わり」という談話上の締め。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Lál cès ru shò no cŭq.",
+        "「これで全部だよ。」"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.01.23 語気助詞一覧"
+      },
+      {
+       "kind": "paragraph",
+       "text": "形      対応字    主機能"
+      },
+      {
+       "kind": "examples",
+       "rows": [
+        [
+         "ka",
+         "問",
+         "中立疑問"
+        ],
+        [
+         "kà",
+         "疑",
+         "不信・詰問"
+        ],
+        [
+         "hē",
+         "同",
+         "同意要求"
+        ],
+        [
+         "nòq",
+         "驚",
+         "強い驚き"
+        ],
+        [
+         "lō",
+         "断",
+         "断言・念押し"
+        ],
+        [
+         "mĭ",
+         "推",
+         "推量"
+        ],
+        [
+         "sē",
+         "和",
+         "軟化"
+        ],
+        [
+         "chā",
+         "請",
+         "依頼"
+        ],
+        [
+         "fò",
+         "怨",
+         "不満"
+        ],
+        [
+         "dā",
+         "催",
+         "催促"
+        ],
+        [
+         "rŭ",
+         "警",
+         "警告"
+        ],
+        [
+         "pē",
+         "安",
+         "安心させる"
+        ],
+        [
+         "zhà",
+         "正",
+         "訂正"
+        ],
+        [
+         "wō",
+         "聞",
+         "伝聞"
+        ],
+        [
+         "gá",
+         "覚",
+         "発見"
+        ],
+        [
+         "tì",
+         "決",
+         "決意"
+        ],
+        [
+         "xŭ",
+         "嘆",
+         "感嘆"
+        ],
+        [
+         "shē",
+         "余",
+         "含み・未完"
+        ],
+        [
+         "bò",
+         "譲",
+         "譲歩・諦め"
+        ],
+        [
+         "mé",
+         "礼",
+         "丁寧"
+        ],
+        [
+         "nē",
+         "親",
+         "親愛"
+        ],
+        [
+         "cŭq",
+         "限",
+         "締め・限定"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-02",
+     "title": "4.02　語気助詞の連結",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "ソラン語では語気助詞を最大3個程度まで連結できる。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "ただし無秩序には並ばない。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "基本スロット："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "A 情報源・認識",
+        "wō  伝聞",
+        "mĭ  推量",
+        "gá  発見",
+        "zhà 訂正",
+        "nòq 驚き"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "B 話者態度",
+        "lō  断言",
+        "pē  安心",
+        "fò  不満",
+        "rŭ  警告",
+        "tì  決意",
+        "bò  譲歩",
+        "cŭq 締め"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "C 相手への向け方",
+        "sē  軟化",
+        "chā 依頼",
+        "dā  催促",
+        "hē  同意要求",
+        "ka  中立疑問",
+        "kà  詰問",
+        "xŭ  感嘆",
+        "shē 含み",
+        "nē  親愛"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "D 礼貌",
+        "mé"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "基本順："
+      },
+      {
+       "kind": "paragraph",
+       "text": "A > B > C > D"
+      },
+      {
+       "kind": "paragraph",
+       "text": "通常は1～2個、感情の強い口語では3個までが自然。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.02.1 例"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Xón cēn ru ou pus ni mĭ hē.",
+        "彼は家に帰るんじゃないかな、ね？"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Xón cēn ru ta pus ni wō lō sē.",
+        "聞いた話だけど、彼はちゃんと家へ帰ったよ。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Gǜ cēn ru rŭ sē.",
+        "行かない方がいいよ。",
+        "（警告＋軟化）"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Ren cès ru có no gá xŭ!",
+        "あっ、バナナ熟してるじゃん！"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Cēn ru chā mé.",
+        "お進みください。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "Zhi gǜ col su lál o zhà lō.",
+        "いや、あなた本当にこれを知らないんだって。"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.02.2 不可能または不自然な連結"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "ka と kà：",
+        "疑問タイプが競合するため通常併用しない。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "wō と gá：",
+        "「伝聞」と「その場の発見」は通常競合する。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "tì と mĭ：",
+        "「決意」と「弱い推量」は同一命題では原則競合する。"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "cŭq：",
+        "強い談話終結なので、後ろには mé 程度しか置きにくい。"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-03",
+     "title": "4.03　語気助詞と社会関係",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "語気助詞の選択には、話し手と聞き手の社会的な関係も反映される。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.03.1 家族・親友"
+      },
+      {
+       "kind": "paragraph",
+       "text": "nē sē hē bò"
+      },
+      {
+       "kind": "paragraph",
+       "text": "が多い。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.03.2 接客"
+      },
+      {
+       "kind": "paragraph",
+       "text": "sē chā mé"
+      },
+      {
+       "kind": "paragraph",
+       "text": "が多い。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "イーフン飯店のようなソラン系飲食店では、親しい常連に対して mé を落とし、nē や fò が増えることがある。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.03.3 医療・専門職"
+      },
+      {
+       "kind": "paragraph",
+       "text": "pē sē lō mé"
+      },
+      {
+       "kind": "paragraph",
+       "text": "が多い。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "安心させながら説明する場面では"
+      },
+      {
+       "kind": "paragraph",
+       "text": "pē sē"
+      },
+      {
+       "kind": "paragraph",
+       "text": "が典型的。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.03.4 口論"
+      },
+      {
+       "kind": "paragraph",
+       "text": "kà fò lō zhà dā"
+      },
+      {
+       "kind": "paragraph",
+       "text": "が増える。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "語気助詞を全く使わない短文も、逆に非常に冷たい印象を与えうる。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.03.5 公文書"
+      },
+      {
+       "kind": "paragraph",
+       "text": "原則として語気助詞を使用しない。引用・議事録では実際の発話を保存する。"
+      }
+     ]
+    },
+    {
+     "id": "section-4-04",
+     "title": "4.04　作品中のソラン文化語",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "作品にはソラン料理・生活文化の漢字表記が存在する。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "確定例："
+      },
+      {
+       "kind": "paragraph",
+       "text": "炒飯"
+      },
+      {
+       "kind": "paragraph",
+       "text": "魚粉麺"
+      },
+      {
+       "kind": "paragraph",
+       "text": "魚粉麺には作中日本語転写「フンフンヨー」が付されている。"
+      }
+     ]
+    },
+    {
+     "id": "section-4-05",
+     "title": "4.05　対応漢字による文例",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "以下は翻訳中国語・翻訳日本語ではなく、ソラン語の対応表語字を便宜的に示す。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.05.1 私はバナナを食べる"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "原語：",
+        "Bàl gè su ren o."
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "対応字：",
+        "我 食 他 香蕉 対"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.05.2 私は家に行った"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "原語：",
+        "Bàl cēn ru ta pus ni."
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "対応字：",
+        "我 行 自 過 家 与"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.05.3 あなたはバナナを食べますか"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "原語：",
+        "Zhi gè su ren o ka?"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "対応字：",
+        "汝 食 他 香蕉 対 問"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.05.4 彼は家へ帰ったらしいよ"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "原語：",
+        "Xón gŭó ru ta pus ni wō sē."
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "対応字：",
+        "彼 返 自 過 家 与 聞 和"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.05.5 行かない方がいいよ"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "原語：",
+        "Gǜ cēn ru rŭ sē."
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "対応字：",
+        "不 行 自 警 和"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.05.6 あ、熟してる！"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "原語：",
+        "Ren cès ru có no gá xŭ!"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "対応字：",
+        "香蕉 存 自 熟 之 覚 嘆"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "section-4-06",
+     "title": "4.06　会話例",
+     "blocks": [
+      {
+       "kind": "lines",
+       "lines": [
+        "A:",
+        "Zhi cēn ru nem ni ka?",
+        "汝 行 自 何処 与 問"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "どこ行くの？"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "B:",
+        "Dò ni cēn ru sē.",
+        "市場 与 行 自 和"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "市場に行くよ。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "A:",
+        "Dám cès ru ou mĭ hē.",
+        "雨 存 自 将 推 同"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "雨、降りそうじゃない？"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "B:",
+        "Gǜ wú lō.",
+        "不 問題 断"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "大丈夫だって。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "A:",
+        "Pŭaĭ chùl su chā nē.",
+        "帽子 取 他 請 親"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "帽子持っていきなよ。"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "B:",
+        "Ò, chùl su tì.",
+        "是 取 他 決"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "うん、持ってく。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "このように、命題部分が短くても語気助詞の組合せによって話者関係・確信度・親しさを細かく表現できる。"
+      }
+     ]
+    },
+    {
+     "id": "section-4-07",
+     "title": "4.07　文体差",
+     "blocks": [
+      {
+       "kind": "heading",
+       "text": "4.07.1 公文書"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "語気助詞：",
+        "原則なし"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "zi/en：",
+        "使用可能だが限定的"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "格標識：",
+        "省略しない"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "代名詞：",
+        "必要に応じ明示"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.07.2 学術文"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "文末助詞：",
+        "ほぼ用いない"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "推論は mĭ ではなく明示的な推論副詞・構文を好む。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.07.3 日常口語"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "語気助詞：",
+        "高頻度"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "主語：",
+        "省略されやすい"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "zī/en：",
+        "高頻度"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "結果・方向連鎖：",
+        "高頻度"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "4.07.4 若者語"
+      },
+      {
+       "kind": "paragraph",
+       "text": "2～3個の語気助詞連結が多い。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "特に："
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "gá xŭ",
+        "「うわ、そうなんだ！」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "zhà lō",
+        "「いや、そうじゃなくてさ」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "mĭ hē",
+        "「～じゃないかな、ね？」"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "fò dā",
+        "「もう、早くしてよ」"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "などが頻用される。"
+      },
+      {
+       "kind": "heading",
+       "text": "4.07.5 古風・儀礼文"
+      },
+      {
+       "kind": "paragraph",
+       "text": "語気助詞を少なくし、完全な名詞句と格標識を維持する。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "接触相 zī/en を避ける話者もいる。"
+      }
+     ]
+    },
+    {
+     "id": "section-4-08",
+     "title": "4.08　現代ソラン語の特徴",
+     "blocks": [
+      {
+       "kind": "paragraph",
+       "text": "現代ソラン語を一文で特徴づけるなら、"
+      },
+      {
+       "kind": "paragraph",
+       "text": "「四声を持つ短い語根と固定SVOを基礎に、ru/suで述語の項構造を明示し、豊富な格標識・動詞連鎖・多数の文末語気助詞によって会話の細かな態度を表す分析的言語」"
+      },
+      {
+       "kind": "paragraph",
+       "text": "である。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "系統的にはアルト・ドゥール語族であり、ヨウフォン語族とは別系統。"
+      },
+      {
+       "kind": "paragraph",
+       "text": "しかし現代語には、"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "jo",
+        "zī/en",
+        "wí",
+        "対応漢字文化"
+       ]
+      },
+      {
+       "kind": "paragraph",
+       "text": "など、ヨウハン語・ヌルケト語との接触史が見える。"
+      }
+     ]
+    },
+    {
+     "id": "section-4-09",
+     "title": "4.09　格・述語・語気助詞・数詞の一覧",
+     "blocks": [
+      {
+       "kind": "heading",
+       "text": "格標識"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "格",
+        "標識",
+        "対応漢字"
+       ],
+       "rows": [
+        [
+         "主格",
+         "無標",
+         ""
+        ],
+        [
+         "対格",
+         "o",
+         "対"
+        ],
+        [
+         "与格",
+         "ni",
+         "与"
+        ],
+        [
+         "属格",
+         "no",
+         "之"
+        ],
+        [
+         "具格",
+         "de",
+         "以"
+        ],
+        [
+         "奪格",
+         "xa",
+         "自"
+        ],
+        [
+         "共格",
+         "to",
+         "共"
+        ],
+        [
+         "向格",
+         "xe",
+         "向"
+        ],
+        [
+         "比格",
+         "jo",
+         "比"
+        ],
+        [
+         "到格",
+         "ma",
+         "至"
+        ]
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "述語標識"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "標識",
+        "対応漢字",
+        "用法"
+       ],
+       "rows": [
+        [
+         "ru",
+         "自",
+         "自動詞"
+        ],
+        [
+         "su",
+         "他",
+         "他動詞"
+        ],
+        [
+         "ta",
+         "過",
+         "過去"
+        ],
+        [
+         "ou",
+         "将",
+         "未来"
+        ],
+        [
+         "zī",
+         "一",
+         "一回・有界相【接触層】"
+        ],
+        [
+         "en",
+         "常",
+         "反復・習慣相【接触層】"
+        ],
+        [
+         "dī",
+         "続",
+         "進行・継続【内部文法化】"
+        ],
+        [
+         "gǜ",
+         "不",
+         "否定"
+        ]
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "語気助詞一覧"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "助詞",
+        "対応漢字",
+        "用法"
+       ],
+       "rows": [
+        [
+         "ka",
+         "問",
+         "中立疑問"
+        ],
+        [
+         "kà",
+         "疑",
+         "不信・詰問"
+        ],
+        [
+         "hē",
+         "同",
+         "同意要求"
+        ],
+        [
+         "nòq",
+         "驚",
+         "強い驚き"
+        ],
+        [
+         "lō",
+         "断",
+         "断言・念押し"
+        ],
+        [
+         "mĭ",
+         "推",
+         "推量"
+        ],
+        [
+         "sē",
+         "和",
+         "軟化"
+        ],
+        [
+         "chā",
+         "請",
+         "依頼"
+        ],
+        [
+         "fò",
+         "怨",
+         "不満"
+        ],
+        [
+         "dā",
+         "催",
+         "催促"
+        ],
+        [
+         "rŭ",
+         "警",
+         "警告"
+        ],
+        [
+         "pē",
+         "安",
+         "安心"
+        ],
+        [
+         "zhà",
+         "正",
+         "訂正"
+        ],
+        [
+         "wō",
+         "聞",
+         "伝聞"
+        ],
+        [
+         "gá",
+         "覚",
+         "発見"
+        ],
+        [
+         "tì",
+         "決",
+         "決意"
+        ],
+        [
+         "xŭ",
+         "嘆",
+         "感嘆"
+        ],
+        [
+         "shē",
+         "余",
+         "含み"
+        ],
+        [
+         "bò",
+         "譲",
+         "譲歩・諦め"
+        ],
+        [
+         "mé",
+         "礼",
+         "丁寧"
+        ],
+        [
+         "nē",
+         "親",
+         "親愛"
+        ],
+        [
+         "cŭq",
+         "限",
+         "談話終結"
+        ]
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "語気助詞の順序"
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "A 情報・認識：",
+        "wō / mĭ / gá / zhà / nòq"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "B 話者態度：",
+        "lō / pē / fò / rŭ / tì / bò / cŭq"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "C 対人的機能：",
+        "sē / chā / dā / hē / ka / kà / xŭ / shē / nē"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "D 礼貌：",
+        "mé"
+       ]
+      },
+      {
+       "kind": "lines",
+       "lines": [
+        "標準順：",
+        "A > B > C > D"
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "疑問語"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "疑問語",
+        "意味"
+       ],
+       "rows": [
+        [
+         "sèm",
+         "何"
+        ],
+        [
+         "núl",
+         "誰"
+        ],
+        [
+         "kon",
+         "いつ"
+        ],
+        [
+         "nem",
+         "どこ"
+        ],
+        [
+         "cás",
+         "どのように"
+        ],
+        [
+         "xul",
+         "なぜ"
+        ]
+       ]
+      },
+      {
+       "kind": "heading",
+       "text": "基本数詞"
+      },
+      {
+       "kind": "table",
+       "headers": [
+        "語形",
+        "値"
+       ],
+       "rows": [
+        [
+         "lan",
+         "0"
+        ],
+        [
+         "bēm",
+         "1"
+        ],
+        [
+         "til",
+         "2"
+        ],
+        [
+         "shal",
+         "3"
+        ],
+        [
+         "sīl",
+         "4"
+        ],
+        [
+         "bēn",
+         "5"
+        ],
+        [
+         "kon",
+         "6"
+        ],
+        [
+         "cǖl",
+         "7"
+        ],
+        [
+         "sin",
+         "8"
+        ],
+        [
+         "xüs",
+         "9"
+        ],
+        [
+         "gī",
+         "10"
+        ],
+        [
+         "sá",
+         "100"
+        ],
+        [
+         "kìm",
+         "1000"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "blocks": []
+  }
+ ]
+}

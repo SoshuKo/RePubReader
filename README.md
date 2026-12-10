@@ -57,6 +57,7 @@ pixiv の閲覧設定を参考にしています。廃止指定の辞典・設�
 
 - `languages/index.html` は言語案内、`languages/grammar/` は言語別の文法、`languages/dictionary/` は言語横断辞書です。
 - 読者向けに編集済みの文法データは `_language_content/` に置きます。`python scripts/build-reader.py` が案内・文法・旧URLの転送ページとサイトマップを再生成します。開発用メモや未確定事項は公開用データに入れません。
+- 元の10言語の辞書は `languages/dictionary/build-data.py`、追加9言語は `python _language_content/import_new_dictionary.py SOURCE_DIR languages/dictionary/data --merge-catalog` で更新します。原稿はリポジトリの外に置きます。
 - 辞書のリンクに `?lang=aldia` を付けると言語指定、`?q=水&compare=1` で日本語の語義による比較が開きます。
 
 ## Google 検索・アクセス解析

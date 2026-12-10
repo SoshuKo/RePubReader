@@ -11,6 +11,11 @@ GROUPS = (
     ('udulug', 'ウドゥルグ・ラプログ語派', ('nigra', 'nyaugatil')),
     ('tinebris', 'トラヴ＝テルモー語派', ('germania', 'metia', 'trini')),
     ('more', 'アルディア語派', ('aldia',)),
+    ('alt-dur', 'アルト・ドゥール語族', ('soran', 'torska', 'durgu', 'tamak')),
+    ('nurketo', 'ヌルケト語派', ('nurketo',)),
+    ('kelhig', 'ケルヒグ・スマリャフ語派', ('deltai',)),
+    ('north-duram', '北ドゥラム語派', ('knyuun',)),
+    ('ishweyen', 'イシュウェイエン語族', ('fokoi', 'riten')),
 )
 BASE = 'https://soshuko.github.io/RePubReader/'
 D_PATH = 'languages/dictionary/index.html'
@@ -55,7 +60,7 @@ def shell(path, title, desc, body, nav, active, versions):
     prefix = '../'*path.count('/')
     full = f'{title} | RePubS'
     more = (f'<link rel="stylesheet" href="dictionary.css?v={versions["dictionary"]}">'
-            f'<script src="search.js?v={versions["dict_search"]}" defer></script><script src="dictionary.js?v={versions["dict_js"]}" defer></script>' if active=="dictionary" else '')
+            f'<script src="search.js?v={versions["dict_search"]}" defer></script><script src="dictionary.js?v={versions["dict_js"]}" data-catalog-revision="{versions["dict_catalog"]}" defer></script>' if active=="dictionary" else '')
     analytics = "" if path==D_PATH else versions["analytics"].replace("ASSETROOT/", prefix)
     canonical = BASE+quote(path)
     info = {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i,"name":name,"item":BASE+quote(url)} for i,(name,url) in enumerate(nav,1)]}
@@ -179,7 +184,12 @@ def build_language_atlas(root, write):
             docs[slug]=data
             group_docs.append(data)
         groups.append((name,group_docs))
+    catalog_bytes=(root/'languages'/'dictionary'/'data'/'catalog.json').read_bytes()
+    catalog=json.loads(catalog_bytes)
+    if len(catalog)!=len(docs) or {row['id']:row['name'] for row in catalog}!={key:data['name'] for key,data in docs.items()}:
+        raise ValueError('The grammar and dictionary language lists must match')
     versions={
+        'dict_catalog':hashlib.sha256(catalog_bytes).hexdigest()[:12],
         "analytics": analytics_tag(root,"ASSETROOT/"),
         'reader':hashlib.sha256(b''.join((root/'assets'/'reader'/name).read_bytes()
                         for name in ('reader.css','reader.js','routing.js','catalog.js'))).hexdigest()[:12],
@@ -195,11 +205,11 @@ def build_language_atlas(root, write):
 <section aria-labelledby="language-title"><h2 class="toc-heading" id="language-title">言語一覧</h2>{language_list(groups,'../')}</section>'''
     write(H_PATH,shell(H_PATH,'亜空世界の言語案内・創作言語', '架空世界「亜空世界」の創作言語を紹介。アルディア語、ヴァラリア語派などの読者向け文法と、言語横断辞書。',intro,nav,'home',versions))
     dict_source=(root/'_language_content'/'dictionary.html').read_text(encoding='utf-8').replace('<!-- COINAGE_FORM -->',coinage_form(root))
-    write(D_PATH,shell(D_PATH,'言語横断辞書','亜空世界の創作言語を語形、発音、日本語の意味で横断検索。アルディア語やヴァラリア語など10言語を掲載。',dict_source,nav+[('横断辞書',D_PATH)],'dictionary',versions))
+    write(D_PATH,shell(D_PATH,'言語横断辞書',f'亜空世界の創作言語を語形、発音、日本語の意味で横断検索。アルディア語やヴァラリア語など{len(docs)}言語を掲載。',dict_source,nav+[('横断辞書',D_PATH)],'dictionary',versions))
     nav=nav+[('文法ガイド',G_PATH)]
     grammar_index=f'''<header class="atlas-intro"><h1>文法ガイド</h1><p class="reader-intro">言語を選ぶと、発音・表記・文の組み立てを章ごとに読めます。</p></header>
 <section aria-labelledby="select-language"><h2 class="toc-heading" id="select-language">言語一覧</h2>{language_list(groups,'../../',True)}</section>'''
-    write(G_PATH,shell(G_PATH,'創作言語の文法ガイド','亜空世界の創作言語を例文と表で学ぶ。10言語の発音・表記・語順・活用などを、章立てで紹介します。',grammar_index,nav,'grammar',versions))
+    write(G_PATH,shell(G_PATH,'創作言語の文法ガイド',f'亜空世界の創作言語を例文と表で学ぶ。{len(docs)}言語の発音・表記・語順・活用などを、章立てで紹介します。',grammar_index,nav,'grammar',versions))
     for key,data in docs.items():
         path=grammar_path(key)
         title=data['name']+'の文法'

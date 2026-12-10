@@ -10,8 +10,11 @@ const languages=read('catalog.json');
 const corpus=languages.flatMap(lang=>lang.files.flatMap(read).map(fields=>search.buildRecord(lang,fields)));
 
 test('public corpus contains complete expected language inventories and only approved fields',()=>{
- assert.equal(languages.length,10);
- assert.equal(corpus.length,8651);
+ assert.equal(languages.length,19);
+ assert.equal(corpus.length,19495);
+ const added=new Set(['soran','nurketo','deltai','knyuun','fokoi','riten','torska','durgu','tamak']);
+ assert.equal(languages.filter(lang=>added.has(lang.id)).length,9);
+ assert.equal(corpus.filter(record=>!added.has(record.lang.id)).length,8651);
  const counts=Object.fromEntries(languages.map(lang=>[lang.id,0]));
  for(const record of corpus){
   counts[record.lang.id]++;
@@ -23,6 +26,8 @@ test('public corpus contains complete expected language inventories and only app
  assert.equal(counts.karabar,undefined);
  assert.equal(counts.aldia,3546);
  assert.equal(counts['south-valaria'],591);
+ for(const record of corpus.filter(x=>added.has(x.lang.id)))
+  assert(!/ア[・ ]?プリオリ|ア[・ ]?ポステリオリ|a[ -]?priori|a[ -]?posteriori/iu.test([record.head,record.gloss,record.tag,record.section,record.note,record.root,record.formed].join(' ')));
 });
 
 test('search finds native alphabets and user-friendly Latin or kana spellings',()=>{
@@ -41,7 +46,8 @@ test('search finds native alphabets and user-friendly Latin or kana spellings',(
 test('same-meaning comparison avoids substring noise across different languages',()=>{
  const hits=corpus.filter(record=>search.score(record,'水',true)>=0);
  const ids=new Set(hits.map(entry=>entry.lang.id));
- assert.equal(ids.size,10);
+ assert.equal(ids.size,19);
+ for(const old of ['aldia','germania','trini','metia','nigra','nyaugatil','valaria','south-valaria','lefal','lotraz'])assert(ids.has(old));
  assert(hits.every(record=>record.comparable.has('水')));
  assert(corpus.some(record=>search.score(record,'水',false)>=0&&search.score(record,'水',true)<0));
  assert.equal(search.meaningTokens('売る（地域A、B）／売り渡す').join('|'),'売る（地域A、B）|売り渡す');

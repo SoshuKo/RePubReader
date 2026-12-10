@@ -9,6 +9,7 @@
   const fmt=new Intl.NumberFormat('ja-JP');
   const alphabet=new Intl.Collator('und',{numeric:true,sensitivity:'base'});
   const PAGE=60;
+  const catalogRevision=document.currentScript?.dataset.catalogRevision;
   let catalog, timer, searched=0, latest='', list=[], rendered=0, activeGroup=null, comparisonMode=false;
   const cache=new Map();
   const node=(tag,text,className)=>{
@@ -18,7 +19,9 @@
     return el;
   };
   async function json(filename){
-    const response=await fetch(new URL('data/'+filename,document.baseURI));
+    const url=new URL('data/'+filename,document.baseURI);
+    if(filename==='catalog.json'&&catalogRevision)url.searchParams.set('v',catalogRevision);
+    const response=await fetch(url);
     if(!response.ok)throw Error('Dictionary data unavailable');
     return response.json();
   }

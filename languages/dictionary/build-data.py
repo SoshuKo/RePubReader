@@ -132,7 +132,10 @@ def main():
             write_json(data / filename, entries[start:start+700])
             files.append(filename)
         manifest.append({"id":slug, "name":name, "count":len(entries), "files":files})
-    write_json(data / "catalog.json", manifest)
+    catalog_path = data / "catalog.json"
+    existing = json.loads(catalog_path.read_text(encoding="utf-8")) if catalog_path.exists() else []
+    core = {item["id"] for item in manifest}
+    write_json(catalog_path, manifest + [item for item in existing if item["id"] not in core])
 
 if __name__ == "__main__":
     main()
