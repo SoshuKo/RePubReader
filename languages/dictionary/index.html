@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="亜空世界の創作言語を横断する辞書。語形、発音、日本語の意味から、アルディア語やヴァラリア語など10言語を検索できます。">
+<meta name="theme-color" content="#f6f1e7">
+<link rel="canonical" href="https://soshuko.github.io/RePubReader/languages/dictionary/index.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="言語横断辞書 | 亜空世界の言語 | RePubS">
+<meta property="og:image" content="https://soshuko.github.io/RePubReader/assets/images/言語アイコン.png">
+<link rel="icon" href="../../assets/images/言語アイコン.png">
+<link rel="stylesheet" href="../atlas.css">
+<link rel="stylesheet" href="dictionary.css">
+<script src="search.js" defer></script>
+<script src="dictionary.js" defer></script>
+<title>言語横断辞書 | 亜空世界の言語 | RePubS</title>
+</head>
+<body class="atlas dictionary-page">
+<a class="dict-skip" href="#main">検索まで移動</a>
+<header class="dict-header">
+ <div class="dict-shell dict-header-inner">
+  <a class="dict-brand" href="../../index.html">RePubS</a>
+  <nav aria-label="言語案内">
+   <a href="../index.html">言語案内</a>
+   <a href="index.html" aria-current="page">横断辞書</a>
+   <a href="../grammar/index.html">文法</a>
+  </nav>
+ </div>
+</header>
+<main id="main" class="dict-shell">
+ <nav class="dict-breadcrumbs" aria-label="パンくずリスト"><a href="../index.html">亜空世界の言語</a><span aria-hidden="true">›</span><span>横断辞書</span></nav>
+ <section class="dict-hero" aria-labelledby="dictionary-title">
+  <div>
+   <p class="dict-eyebrow">LEXICON · 亜空世界の言語</p>
+   <h1 id="dictionary-title">言語横断辞書</h1>
+   <p class="dict-lede">気になる単語を調べたり、同じ意味が言語によってどう表されるかを並べて見たりできます。</p>
+   <p class="dict-total" id="dict-total"></p>
+  </div>
+ </section>
+ <section class="dict-panel" aria-labelledby="search-heading">
+  <h2 id="search-heading">辞書を引く</h2>
+  <form id="dict-form" role="search" action="./index.html">
+   <div class="dict-controls">
+    <label>語形・発音・日本語 <input type="search" name="q" id="dict-query" placeholder="例：水、zal、град" autocomplete="off" spellcheck="false" maxlength="128" enterkeyhint="search" aria-describedby="dict-help"></label>
+    <label>範囲 <select name="lang" id="dict-lang"><option value="">すべての言語</option></select></label>
+    <button type="submit" id="dict-submit">検索</button>
+   </div>
+   <label class="dict-compare-control"><input name="compare" id="dict-compare" type="checkbox" value="1"><span>同じ日本語の語義で比べる</span></label>
+  </form>
+  <p id="dict-help" class="dict-help">比べるときは、語義が一致する見出しを並べます。表現の使い方や意味の範囲まで同じとは限りません。</p>
+  <div class="dict-samples" id="dict-samples" aria-label="比較の例" hidden><span>比べてみる</span>
+   <button type="button" data-meaning="水">水</button>
+   <button type="button" data-meaning="家">家</button>
+   <button type="button" data-meaning="本">本</button>
+   <button type="button" data-meaning="ありがとう">ありがとう</button>
+  </div>
+ </section>
+ <section class="dict-output" aria-labelledby="dict-results-heading">
+  <div class="dict-results-head"><h2 id="dict-results-heading" tabindex="-1">検索結果</h2><p id="dict-status" role="status" aria-atomic="true">検索を準備しています…</p></div>
+  <div id="dict-results" aria-busy="false"></div>
+  <div class="dict-next" id="dict-next" hidden><button type="button" id="dict-more">さらに表示</button></div>
+ </section>
+ <noscript><p>横断検索には JavaScript が必要です。文法は <a href="../grammar/index.html">文法ガイド</a>から読めます。</p></noscript>
+</main>
+<footer class="dict-shell dict-footer"><a href="../index.html">亜空世界の言語へ戻る</a><a href="../../index.html">RePubS ホーム</a></footer>
+</body>
+</html>

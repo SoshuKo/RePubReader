@@ -1,0 +1,53 @@
+import json
+import re
+import unittest
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
+
+ROOT=Path(__file__).resolve().parents[1]
+BASE='https://soshuko.github.io/RePubReader/'
+
+
+class LanguageAtlasTest(unittest.TestCase):
+    def test_navigation_redirects_and_search_discovery(self):
+        home=(ROOT/'index.html').read_text(encoding='utf-8')
+        self.assertIn('languages/index.html',home)
+        self.assertNotIn('カラバル語を知る',home)
+        self.assertIn('言語アイコン.png',home)
+        listed=[unquote(url[0].text.removeprefix(BASE)) for url in ElementTree.parse(ROOT/'sitemap.xml').getroot()]
+        self.assertEqual(len(listed),len(set(listed)))
+        redirects={'karabar-overview':'languages/index.html','fullgrammar':'languages/grammar/index.html','langdictionary':'languages/dictionary/index.html'}
+        for key,target in redirects.items():
+            old=f'言語/{key}.html'
+            self.assertNotIn(old,listed)
+            html=(ROOT/old).read_text(encoding='utf-8')
+            self.assertIn('noindex, follow',html)
+            self.assertIn('url=../'+target,html)
+        self.assertIn('languages/dictionary/index.html',listed)
+        self.assertNotIn('languages/grammar/karabar.html',listed)
+        self.assertFalse((ROOT/'languages/grammar/karabar.html').is_file())
+        self.assertFalse((ROOT/'言語/lexicon/lexicon.json').is_file())
+        for source in sorted((ROOT/'_language_content').glob('*.json')):
+            page=f'languages/grammar/{source.stem}.html'
+            self.assertIn(page,listed)
+            self.assertTrue((ROOT/page).is_file())
+
+    def test_all_grammar_articles_have_linked_chapters_and_curated_content(self):
+        curated=sorted((ROOT/'_language_content').glob('*.json'))
+        self.assertEqual(len(curated),10)
+        for source in curated:
+            data=json.loads(source.read_text(encoding='utf-8'))
+            path=ROOT/f'languages/grammar/{data["id"]}.html'
+            html=path.read_text(encoding='utf-8')
+            self.assertIn(f'?lang={data["id"]}',html)
+            self.assertGreaterEqual(len(data['sections']),6)
+            for section in data['sections']:
+                id_=section['id']
+                self.assertEqual(len(re.findall(r'\bid="'+id_+'"',html)),1)
+                self.assertIn(f'href="#{id_}"',html)
+            for href in re.findall(r'\bhref="([^"]+)"',html):
+                url=urlsplit(href)
+                if not url.scheme and url.path:
+                    self.assertTrue((path.parent/unquote(url.path)).is_file(),href)
+            self.assertNotRegex(html,r'開発メモ|TODO|未確定事項|全文原稿|file:///')

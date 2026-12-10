@@ -1,0 +1,4 @@
+# GitHub Pages publishes the edited atlas, not the editorial/archive inputs.
+exclude:
+  - _language_archive
+  - _language_content

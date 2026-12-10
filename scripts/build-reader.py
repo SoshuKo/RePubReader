@@ -6,6 +6,7 @@ from urllib.parse import quote
 from reading_order import MAIN, ALL, GENRES, HIDDEN, WARNING, decorate, ordered_episodes
 from text_access import UPDATED, build_text_access, text_preamble
 from page_delivery import finalize_pages
+from language_atlas import build_language_atlas
 
 DISQUS_SHORTNAME = 'repubs'  # Disqusのサイトshortname。設定するとハンドルネーム式コメント欄が有効になる
 
@@ -159,7 +160,7 @@ def dialogs():
 <div id="notice" role="status" aria-live="polite"></div>'''
 
 PAGE_DESCRIPTIONS = {
-    'index.html': '相州（Soshu_K）が、共同創作の架空世界「亜空世界」を舞台に書いたWeb小説を公開。作品一覧・推奨読書順のほか、架空鉄道の路線図や創作言語カラバル語も掲載しています。',
+    'index.html': '相州（Soshu_K）が、共同創作の架空世界「亜空世界」を舞台に書いたWeb小説を公開。作品一覧・推奨読書順のほか、架空鉄道の路線図や亜空世界の創作言語案内と横断辞書も掲載しています。',
     'reader.html': '亜空世界を舞台にした相州（Soshu_K）のWeb小説一覧。あらすじから気になる作品を選び、各作品の目次・本文へ進めます。',
     'reading-order.html': '亜空世界のWeb小説の推奨読書順。本編だけの順番と外伝を含む順番、前作の読了がおすすめの作品を案内します。',
     'characters.html': '亜空世界の小説に登場する人物の一覧。名前、肩書き、概要などから検索できます。',
@@ -316,10 +317,10 @@ def build():
         hidden_catalog=[b for b in catalog if b['hidden']]
         write(f'novels/{hidden_id}/catalog.js','window.READER_CATALOG.push(...'+json.dumps(hidden_catalog,ensure_ascii=False,separators=(',',':'))+');\n')
     cards=''.join(f'''<article class="book"><a class="book-cover" href="{b['path']}">{logo_html(b)}</a><div class="book-info"><h3><a href="{b['path']}">{esc(b['title'])}</a></h3>{labels(b)}<p class="muted">全{len(b['episodes'])}話 <span class="divider">／</span> {b['characters']:,}字</p>{f'<p class="synopsis">{esc(b["synopsis"])}</p>' if b.get("synopsis") else ""}<div class="book-progress" data-progress="{b['id']}"></div><a class="continue-link" data-continue="{b['id']}" hidden>続きから読む</a></div></article>''' for b in public)
-    guide=''.join(f'<a href="{url}"><img src="assets/images/{im}" alt="" width="48" height="48"><span>{label}</span></a>' for url,im,label in [('reader.html','小説アイコン.png','小説を読む'),('地理/realtimemap.html','地理アイコン.png','架空鉄道の路線図を見る'),('言語/karabar-overview.html','言語アイコン.png','創作言語カラバル語を知る'),('観光/visit.html','観光アイコン.png','カラベイを知る')])
-    related='''<details id="related"><summary>関連ページ</summary><div class="related-grid"><div><h3>地理</h3><a href="地理/geo.html">カラベイ地理アーカイブ</a><a href="地理/trainmap.html">カラベイ総合乗換案内</a><a href="地理/realtimemap.html">鉄道リアルタイムマップ</a></div><div><h3>言語</h3><a href="言語/karabar-overview.html">カラバル語概要・文法解説</a><a href="言語/fullgrammar.html">カラバル語 文法総覧</a><a href="言語/langdictionary.html">カラバル語オンライン辞書</a></div><div><h3>観光・その他</h3><a href="観光/visit.html">カラベイ観光局</a><a href="その他/visa-top.html">ファストビザ申請</a></div></div></details>'''
+    guide=''.join(f'<a href="{url}"><img src="assets/images/{im}" alt="" width="48" height="48"><span>{label}</span></a>' for url,im,label in [('reader.html','小説アイコン.png','小説を読む'),('地理/realtimemap.html','地理アイコン.png','架空鉄道の路線図を見る'),('languages/index.html','言語アイコン.png','亜空世界の言語を知る'),('観光/visit.html','観光アイコン.png','カラベイを知る')])
+    related='''<details id="related"><summary>関連ページ</summary><div class="related-grid"><div><h3>地理</h3><a href="地理/geo.html">カラベイ地理アーカイブ</a><a href="地理/trainmap.html">カラベイ総合乗換案内</a><a href="地理/realtimemap.html">鉄道リアルタイムマップ</a></div><div><h3>言語</h3><a href="languages/index.html">亜空世界の言語案内</a><a href="languages/grammar/index.html">言語別の文法ガイド</a><a href="languages/dictionary/index.html">言語横断辞書</a></div><div><h3>観光・その他</h3><a href="観光/visit.html">カラベイ観光局</a><a href="その他/visa-top.html">ファストビザ申請</a></div></div></details>'''
     community='''<nav class="community-links" aria-label="亜空世界の公式リンク"><a class="community-card community-wiki" href="https://subspaceworld.miraheze.org/wiki/%E3%83%A1%E3%82%A4%E3%83%B3%E3%83%9A%E3%83%BC%E3%82%B8"><span class="community-icon"><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5A5 5 0 0 0 8.5 5H3v13h5.5a5 5 0 0 1 3.5 1.5A5 5 0 0 1 15.5 18H21V5h-5.5A5 5 0 0 0 12 6.5Zm0 0v13"/><path d="M6 9h3m-3 4h3m6-4h3m-3 4h3"/></svg></span><span class="community-copy"><strong>亜空世界Wiki</strong><small>公式Wikiで世界設定を読む</small></span><span class="community-arrow" aria-hidden="true">↗</span></a><a class="community-card community-discord" href="https://discord.gg/vY48vaDcY5"><span class="community-icon"><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a6.5 6.5 0 0 1-6.5 6.5H9l-5 3v-5.3a6.5 6.5 0 0 1 4.5-11.2h5a6.5 6.5 0 0 1 6.5 6.5Z"/><path d="M8 11h.01m4 0h.01m4 0h.01" stroke-width="3"/></svg></span><span class="community-copy"><strong>Discordに参加</strong><small>協同創作機構「亜空世界」</small></span><span class="community-arrow" aria-hidden="true">↗</span></a></nav>'''
-    home=f'''<main id="main" class="home"><section class="opening"><div class="hero"><img id="century" src="assets/images/Century.GIF" alt="Century" width="1376" height="768" fetchpriority="high"><button id="animation-toggle" class="animation-toggle" aria-pressed="false">GIFを止める</button></div><section id="first-guide" class="first-guide"><h1>はじめての方へ</h1><p>協同創作機構「亜空世界」の参加者、相州（Soshu_K）の創作サイトです。亜空世界を舞台にしたWeb小説、架空鉄道の路線図、創作言語カラバル語を公開しています。</p><div class="guide-links">{guide}</div>{community}</section></section><section class="reading-entry"><h2>どこから読みますか</h2><p>気になる作品から自由にどうぞ。読む順番に迷ったら、<a href="reading-order.html">推奨読書順</a>をご覧ください。</p></section>{genre_entries(public)}<section id="novels"><div class="section-title"><h2>小説</h2><span class="muted">{len(public)}作品</span></div><div class="books">{cards}</div></section><section class="access-counter"><p>あなたは <span id="access-count">―</span> 人目の訪問者です</p></section>{related}</main>'''
+    home=f'''<main id="main" class="home"><section class="opening"><div class="hero"><img id="century" src="assets/images/Century.GIF" alt="Century" width="1376" height="768" fetchpriority="high"><button id="animation-toggle" class="animation-toggle" aria-pressed="false">GIFを止める</button></div><section id="first-guide" class="first-guide"><h1>はじめての方へ</h1><p>協同創作機構「亜空世界」の参加者、相州（Soshu_K）の創作サイトです。亜空世界を舞台にしたWeb小説、架空鉄道の路線図、亜空世界の創作言語を公開しています。</p><div class="guide-links">{guide}</div>{community}</section></section><section class="reading-entry"><h2>どこから読みますか</h2><p>気になる作品から自由にどうぞ。読む順番に迷ったら、<a href="reading-order.html">推奨読書順</a>をご覧ください。</p></section>{genre_entries(public)}<section id="novels"><div class="section-title"><h2>小説</h2><span class="muted">{len(public)}作品</span></div><div class="books">{cards}</div></section><section class="access-counter"><p>あなたは <span id="access-count">―</span> 人目の訪問者です</p></section>{related}</main>'''
     write('index.html',shell('亜空世界のWeb小説・架空世界創作',home))
     reader_index='<main id="main" class="home reader-index"><h1>小説を読む</h1><p class="reader-intro">気になる作品から自由にお読みください。<a href="reading-order.html">推奨読書順を見る</a></p>'+genre_entries(public)+'<div class="books">'+cards+'</div></main>'
     write('reader.html',shell('亜空世界のWeb小説一覧',reader_index,'reader.html'))
@@ -389,12 +390,12 @@ def build():
     build_text_access(books,write,BASE)
     # Submit the preferred, indexable HTML pages. Plain-text alternatives and
     # the feed remain accessible via their existing links, not competing entries.
-    paths += ['text/index.html','site-status.html','characters.html']
-    paths += [str(p.relative_to(ROOT)) for folder in ['地理','言語','観光','その他']
+    language_paths=build_language_atlas(ROOT, write)
+    paths += ['text/index.html','site-status.html','characters.html',*language_paths]
+    paths += [str(p.relative_to(ROOT)) for folder in ['地理','観光','その他']
               for p in sorted((ROOT/folder).glob('*.html')) if p.name not in {'fast-visa.html','visa-status.html'}]
     lastmod={'index.html':UPDATED,'reader.html':UPDATED,'text/index.html':UPDATED,
-             '地理/realtimemap.html':UPDATED,'言語/karabar-overview.html':UPDATED,
-             '言語/fullgrammar.html':UPDATED,'言語/langdictionary.html':UPDATED}
+             '地理/realtimemap.html':UPDATED, **dict.fromkeys(language_paths, '2026-12-10')}
     write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n'
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           +''.join(f'<url><loc>{BASE+quote(p)}</loc>'+ (f'<lastmod>{lastmod[p]}</lastmod>' if p in lastmod else '') + '</url>\n' for p in paths)

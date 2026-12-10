@@ -52,3 +52,9 @@ pixiv の閲覧設定を参考にしています。廃止指定の辞典・設�
 地理・言語・観光・ビザ申請は継続掲載。トップページの GIF と「はじめての方へ」の案内を保持し、小説の入口は `reader.html` へ変更しました。旧小説、登場人物辞典、用語辞典、相関図、オーディオコメンタリ、Taswar、りぷにす、Axar は公開ファイルから削除しています。Git履歴は保持しています。
 
 本文は別記のない限り CC BY 4.0。画像・その他の素材は All rights reserved。
+
+### 亜空世界の言語案内
+
+- `languages/index.html` は言語案内、`languages/grammar/` は言語別の文法、`languages/dictionary/` は言語横断辞書です。
+- 読者向けに編集済みの文法データは `_language_content/` に置きます。`python scripts/build-reader.py` が案内・文法・旧URLの転送ページとサイトマップを再生成します。開発用メモや未確定事項は公開用データに入れません。
+- 辞書のリンクに `?lang=aldia` を付けると言語指定、`?q=水&compare=1` で日本語の語義による比較が開きます。
