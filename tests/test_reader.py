@@ -246,7 +246,11 @@ class ReaderContent(unittest.TestCase):
         self.assertIn(base+'novels/karabatan/ep1.html',urls)
         self.assertNotIn(base+'search.html',urls)
         self.assertNotIn(base+'novels/haropinon/ep0.html',urls)
-        self.assertIn('亜空世界のWeb小説',(ROOT/'index.html').read_text())
+        home=(ROOT/'index.html').read_text()
+        self.assertIn('<title>亜空世界のWeb小説・創作言語・架空鉄道 | RePubS</title>',home)
+        self.assertIn('<h1>亜空世界とは</h1>',home)
+        self.assertIn('同じ地図と歴史を共有する共同創作',home)
+        self.assertIn('href="index.html#first-guide">亜空世界</a>',(ROOT/'reader.html').read_text())
         def episode(n): return (ROOT/f'novels/karabatan/ep{n}.html').read_text()
         def description(source):
             return unescape(re.search(r'<meta name="description" content="([^"]+)"',source)[1])
