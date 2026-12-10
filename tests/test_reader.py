@@ -22,6 +22,21 @@ class Article(HTMLParser):
         if self.inside and self.body:self.body[-1]+=data
 
 class ReaderContent(unittest.TestCase):
+    def test_home_update_reuses_status_details(self):
+        home=(ROOT/'index.html').read_text()
+        status=(ROOT/'site-status.html').read_text()
+        updates=home.split('id="updates"',1)[1].split('</section>',1)[0]
+        self.assertIn('<details><summary>',updates)
+        self.assertIn('『桜月夜』を追加</summary>',updates)
+        for value in ('<time datetime="2026-12-09">2026-12-09</time>',
+                      '新版の小説18作品・150話', '追加した作品',
+                      'novels/sakura-tsukiyo/index.html">桜月夜</a>'):
+            self.assertIn(value,updates)
+            self.assertIn(value,status)
+        self.assertNotIn('旧ページについて',home)
+        self.assertNotIn('旧ページについて',status)
+
+
     def test_source_fidelity_and_all_episodes(self):
         manifest=json.loads((ROOT/'content/manifest.json').read_text())
         counts={'karabatan':9,'haropinon':13,'haropinon-2':6,'sknyune':11,'sknyune-2':6,'ura-haropinon':6,'maid-of-sun':6,'concealer':6,'sheriff':12,'villains':5,'automata':6,'robin-footer':8,'alrata':20,'sknyune-3':6,'aduin':7,'tadaima-shoukaichu':7,'senshuraku':10,'sakura-tsukiyo':6,'a741e9d3c60f':1,'b82d6f41a907':1}

@@ -47,3 +47,5 @@ dialog{background:var(--paper);color:var(--ink);width:min(540px,calc(100% - 24px
 .community-card:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 .comment-status{text-align:center;margin:.6rem 0 0}.comment-status:empty{margin:0}
+
+.home-updates{border-top:1px solid var(--line);padding:16px 0;margin-bottom:12px}.home-updates h2{margin:0 0 4px;font:600 1.05rem/1.5 var(--reading-font)}.home-updates summary{min-height:36px;padding:5px 0;cursor:pointer}.home-updates time{font-size:.875rem;margin-inline-end:.4em}.update-details{padding-inline-start:1.2rem}.update-details h3{font-size:1rem;margin-bottom:0}.update-details p,.update-details ul{margin-block:.45rem}

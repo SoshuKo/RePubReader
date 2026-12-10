@@ -5,6 +5,7 @@ from pathlib import Path
 from reading_order import MAIN, ALL, WARNING, ordered_episodes
 
 UPDATED = '2026-12-09'
+ADDED_WORKS = ('sakura-tsukiyo',)
 RETIRED = [
     ('登場人物辞典', 'characters.html'),
     ('用語辞典', 'glossary.html'),
@@ -29,11 +30,23 @@ def plain_page(title, body, url, noindex=False):
     robots='<meta name="robots" content="noindex,follow">' if noindex else ''
     return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)} | RePubS</title>{robots}<link rel="canonical" href="{url}"><style>body{{max-width:48em;margin:3rem auto;padding:0 1.25rem;background:#f7f7f5;color:#232323;font:1rem/1.9 sans-serif}}a{{color:inherit;text-underline-offset:.2em}}h1{{font-size:1.7rem}}h2{{font-size:1.25rem;margin-top:2rem}}li{{margin:.6em 0}}.warning{{border-left:3px solid #8b2832;padding-left:1rem}}@media(prefers-color-scheme:dark){{body{{background:#17191c;color:#e5e5e2}}}}</style></head><body><main>{body}</main></body></html>'''
 
+def update_date():
+    return f'<time datetime="{UPDATED}">{UPDATED}</time>'
+
+def update_details(public, prefix, heading='h2'):
+    chapter_count=sum(len(b['episodes']) for b in public.values())
+    links=''.join(f'<li><a href="{prefix+public[k]["path"]}">{html.escape(public[k]["title"])}</a></li>' for k in ADDED_WORKS)
+    return f'<p>新版の小説{len(public)}作品・{chapter_count}話を公開しています。本文は各話ごとのページとtxtで読めます。</p><{heading}>追加した作品</{heading}><ul>{links}</ul>'
+
+def home_updates(books):
+    public={b['id']:b for b in books}
+    titles='、'.join(f'『{html.escape(public[k]["title"])}』' for k in ADDED_WORKS)
+    return f'''<section class="home-updates" id="updates" aria-labelledby="updates-title"><h2 id="updates-title">更新履歴</h2><details><summary><span class="muted">{update_date()}</span> {titles}を追加</summary><div class="update-details">{update_details(public, '', 'h3')}</div></details></section>'''
+
 def build_text_access(books, write, base):
     public={b['id']:b for b in books if not b['hidden']}
     chapter_count=sum(len(b['episodes']) for b in public.values())
-    retired='・'.join(name for name,_ in RETIRED)
-    status=f'''<p><a href="{base}">RePubS</a></p><h1>サイトの更新情報</h1><p>更新日：<time datetime="{UPDATED}">{UPDATED}</time></p><p>新版の小説{len(public)}作品・{chapter_count}話を公開しています。本文は各話ごとのページとtxtで読めます。</p><h2>追加した作品</h2><ul>{''.join(f'<li><a href="{base+b["path"]}">{html.escape(b["title"])}</a></li>' for b in (public[k] for k in ('sakura-tsukiyo',)))}</ul><h2>旧ページについて</h2><p>{retired}、Taswar、りぷにす、Axar、旧版の小説は公開を終了しました。</p><p>検索結果にこれらが表示される場合がありますが、現在の掲載内容ではありません。削除したページのURLは404（ページなし）を返します。</p><p><a href="{base}reader.html">現在の作品一覧</a> ／ <a href="{base}text/index.html">テキスト目次</a> ／ <a href="{base}reading-order.html">推奨読書順</a></p>'''
+    status=f'''<p><a href="{base}">RePubS</a></p><h1>サイトの更新情報</h1><p>更新日：{update_date()}</p>{update_details(public, base)}<p><a href="{base}reader.html">現在の作品一覧</a> ／ <a href="{base}text/index.html">テキスト目次</a> ／ <a href="{base}reading-order.html">推奨読書順</a></p>'''
     write('site-status.html',plain_page('サイトの更新情報',status,base+'site-status.html'))
     write('site-status.json',json.dumps(dict(updated=UPDATED,current_catalog=base+'text/index.txt',
         reading_order=base+'reading-order.html',retired=[dict(name=name,url=base+path,status=404) for name,path in RETIRED]),ensure_ascii=False,indent=2)+'\n')
