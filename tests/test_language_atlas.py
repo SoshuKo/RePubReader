@@ -57,6 +57,17 @@ class LanguageAtlasTest(unittest.TestCase):
             for native in ('Gutsma Alariska Gazig','Gertanes','Mitieri','toliner'):
                 self.assertNotIn(native,html)
 
+    def test_cyrillic_keeps_original_spelling_and_has_proportional_fonts(self):
+        grammar=(ROOT/'languages/grammar/nyaugatil.html').read_text(encoding='utf-8')
+        self.assertIn('Эм пӱр пиикам.　私は子供を見る。',grammar)
+        css=(ROOT/'languages/atlas.css').read_text(encoding='utf-8')
+        self.assertIn('font-family:"RePubS Cyrillic Serif",var(--reading-font)',css)
+        self.assertIn('unicode-range:U+0400-052F',css)
+        for weight in ('regular','bold'):
+            path=ROOT/f'languages/fonts/repubs-cyrillic-serif-{weight}.woff'
+            self.assertTrue(path.read_bytes().startswith(b'wOFF'))
+        self.assertIn('SIL OPEN FONT LICENSE',(ROOT/'languages/fonts/OFL.txt').read_text())
+
     def test_all_grammar_articles_have_linked_chapters_and_curated_content(self):
         curated=sorted((ROOT/'_language_content').glob('*.json'))
         self.assertEqual(len(curated),10)

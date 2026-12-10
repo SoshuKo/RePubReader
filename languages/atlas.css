@@ -1,3 +1,7 @@
+/* Cyrillic uses proportional glyphs, not the Japanese fallback's full-width forms. */
+@font-face{font-family:"RePubS Cyrillic Serif";src:url("fonts/repubs-cyrillic-serif-regular.woff") format("woff");font-style:normal;font-weight:400;font-display:swap;unicode-range:U+0400-052F,U+1C80-1C8F,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:"RePubS Cyrillic Serif";src:url("fonts/repubs-cyrillic-serif-bold.woff") format("woff");font-style:normal;font-weight:600 800;font-display:swap;unicode-range:U+0400-052F,U+1C80-1C8F,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+.atlas-source-intro,.dict-native{font-family:"RePubS Cyrillic Serif",-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
 /* Language pages use the same reader stylesheet and saved color as RePubS. */
 .atlas-document{scroll-padding-top:1rem}
 .atlas-header nav a[aria-current=page]{text-decoration:underline;text-underline-offset:.25em}
@@ -24,7 +28,7 @@
 .atlas-toc>ul{list-style:none;padding-left:.1rem}
 .atlas-toc summary{padding:.25rem 0}
 .atlas-toc li{padding:.12rem 0;break-inside:avoid}
-.atlas-prose{font-family:var(--reading-font);line-height:1.95}
+.atlas-prose{font-family:"RePubS Cyrillic Serif",var(--reading-font);line-height:1.95}
 .atlas-prose .atlas-source-part{padding:1.2rem 0 1.4rem;border-top:1px solid var(--ink);scroll-margin-top:1rem}
 .atlas-source-chapter{margin:1.2rem 0 1.55rem;scroll-margin-top:1rem}
 .atlas-prose .atlas-source-chapter h3{font-size:1.12rem;margin:0 0 .5rem;line-height:1.55}
