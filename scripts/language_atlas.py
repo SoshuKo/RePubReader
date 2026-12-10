@@ -4,6 +4,7 @@ import json
 import re
 from html import escape
 from urllib.parse import quote, urlsplit
+from discovery import analytics_tag
 
 GROUPS = (
     ('valaria', 'ヴァラリア語派', ('valaria', 'south-valaria', 'lotraz', 'lefal')),
@@ -55,6 +56,7 @@ def shell(path, title, desc, body, nav, active, versions):
     full = f'{title} | RePubS'
     more = (f'<link rel="stylesheet" href="dictionary.css?v={versions["dictionary"]}">'
             f'<script src="search.js?v={versions["dict_search"]}" defer></script><script src="dictionary.js?v={versions["dict_js"]}" defer></script>' if active=="dictionary" else '')
+    analytics = "" if path==D_PATH else versions["analytics"].replace("ASSETROOT/", prefix)
     canonical = BASE+quote(path)
     info = {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i,"name":name,"item":BASE+quote(url)} for i,(name,url) in enumerate(nav,1)]}
     ld = json.dumps(info, ensure_ascii=False).replace('<','\\u003c')
@@ -64,7 +66,7 @@ def shell(path, title, desc, body, nav, active, versions):
 <meta property="og:type" content="website"><meta property="og:title" content="{e(full)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{BASE+quote(ICON)}">
 <meta name="theme-color" content="#f7f7f5"><link rel="icon" href="{href(prefix,ICON)}">
 <link rel="stylesheet" href="{prefix}assets/reader/reader.css?v={versions['reader']}">
-<link rel="stylesheet" href="{prefix}languages/atlas.css?v={versions['atlas']}">{more}{THEME}
+<link rel="stylesheet" href="{prefix}languages/atlas.css?v={versions['atlas']}">{more}{THEME}{analytics}
 <script type="application/ld+json">{ld}</script></head>
 <body class="atlas-page">{SKIP}{header(prefix,active)}<main class="work-page atlas-content" id="main" tabindex="-1">{crumbs(prefix,nav)}{body}</main>
 <footer class="site-footer atlas-footer"><a href="{prefix}index.html">RePubS</a><a href="{prefix}site-status.html">サイトの更新情報</a></footer></body></html>
@@ -178,6 +180,7 @@ def build_language_atlas(root, write):
             group_docs.append(data)
         groups.append((name,group_docs))
     versions={
+        "analytics": analytics_tag(root,"ASSETROOT/"),
         'reader':hashlib.sha256(b''.join((root/'assets'/'reader'/name).read_bytes()
                         for name in ('reader.css','reader.js','routing.js','catalog.js'))).hexdigest()[:12],
         'atlas':hashlib.sha256((root/'languages'/'atlas.css').read_bytes()).hexdigest()[:12],
