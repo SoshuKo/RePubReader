@@ -10,10 +10,10 @@ const languages=read('catalog.json');
 const corpus=languages.flatMap(lang=>lang.files.flatMap(read).map(fields=>search.buildRecord(lang,fields)));
 
 test('public corpus contains complete expected language inventories and only approved fields',()=>{
- assert.equal(languages.length,19);
- assert.equal(corpus.length,19495);
- const added=new Set(['soran','nurketo','deltai','knyuun','fokoi','riten','torska','durgu','tamak']);
- assert.equal(languages.filter(lang=>added.has(lang.id)).length,9);
+ assert.equal(languages.length,20);
+ assert.equal(corpus.filter(x=>x.lang.id!=='karabar').length,19495);
+ const added=new Set(['soran','nurketo','deltai','knyuun','fokoi','riten','torska','durgu','tamak','karabar']);
+ assert.equal(languages.filter(lang=>added.has(lang.id)).length,10);
  assert.equal(corpus.filter(record=>!added.has(record.lang.id)).length,8651);
  const counts=Object.fromEntries(languages.map(lang=>[lang.id,0]));
  for(const record of corpus){
@@ -23,7 +23,10 @@ test('public corpus contains complete expected language inventories and only app
   assert(!/台帳|未確定|解釈保留|仮見出し|\.tsv\b|開発メモ|\bTODO\b/u.test([record.head,record.gloss,record.note].join(' ')));
  }
  for(const lang of languages)assert.equal(counts[lang.id],lang.count,lang.name);
- assert.equal(counts.karabar,undefined);
+ assert.equal(counts.karabar,2330);
+ const latestKarabar=corpus.find(x=>x.lang.id==='karabar'&&x.head==='kuēr');
+ assert(latestKarabar?.comparable.has('水'));
+ assert.equal(latestKarabar.native,'كور');
  assert.equal(counts.aldia,3546);
  assert.equal(counts['south-valaria'],591);
  for(const record of corpus.filter(x=>added.has(x.lang.id)))
@@ -46,7 +49,7 @@ test('search finds native alphabets and user-friendly Latin or kana spellings',(
 test('same-meaning comparison avoids substring noise across different languages',()=>{
  const hits=corpus.filter(record=>search.score(record,'水',true)>=0);
  const ids=new Set(hits.map(entry=>entry.lang.id));
- assert.equal(ids.size,19);
+ assert.equal(ids.size,20);
  for(const old of ['aldia','germania','trini','metia','nigra','nyaugatil','valaria','south-valaria','lefal','lotraz'])assert(ids.has(old));
  assert(hits.every(record=>record.comparable.has('水')));
  assert(corpus.some(record=>search.score(record,'水',false)>=0&&search.score(record,'水',true)<0));

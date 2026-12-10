@@ -1,4 +1,4 @@
-"""Extract nine reviewed lexicons into the public multilingual dictionary format.
+"""Extract ten reviewed lexicons into the public multilingual dictionary format.
 
 Usage: python build-new-data.py SOURCE_DIR OUTPUT_DIR
 Source files must be named by language slug; no source texts are exported.
@@ -22,22 +22,24 @@ LANGUAGES = (
     ("torska", "トルスカ語", 705),
     ("durgu", "ドゥルグ語", 744),
     ("tamak", "タマク語", 736),
+    ("karabar", "カラバル語", 2330),
 )
 GENERAL = re.compile(r"(?P<head>[^　]+)　\[(?P<ipa>[^\]]+)\]　(?P<kana>[^　]+)　【(?P<tag>[^】]+)】(?P<gloss>.+)")
 SORAN = re.compile(r"(?P<num>\d{4})　(?P<head>[^　]+)　\[(?P<ipa>[^\]]+)\]　【(?P<native>[^】]+)】　(?P<gloss>.+)")
 NURKETO = re.compile(r"(?P<num>\d{4})　(?P<head>[^　]+)　【(?P<tag>[^】]+)】　(?P<gloss>.+)")
 KNYUUN = re.compile(r"(?P<num>\d{4})　(?P<head>[^　]+)　\[(?P<ipa>[^\]]+)\]　【(?P<tag>[^】]+)】(?P<gloss>.+)")
+KARABAR = re.compile(r"(?P<num>\d{4})　(?P<head>[^　]+)　\[(?P<ipa>[^\]]+)\]　【(?P<tag>[^】]+)】(?P<gloss>[^　]+)(?:　／　(?P<native>[^　]+))?")
 SECTION = re.compile(r"^5\.(\d\d)　(.+?)\s*$")
 END = re.compile(r"^(ラテン文字順索引|巻末|付録|第[6-9]部|5\.18　アルファベット順索引)")
 PRIVATE = re.compile(r"アプリオリ|a[\s-]*priori|未確定|未定稿|暫定案|要確認|解釈保留|開発用|開発メモ|作業メモ|作業用メモ|内部メモ|次稿|台帳|\.tsv\b|\.(?:txt|xlsx?)\b|\b(?:TODO|FIXME|TBD)\b",re.I)
 PLACEHOLDER = frozenset(("", "—", "-", "―", "なし", "…"))
 
 def clean(value):
-    value = unicodedata.normalize("NFC", value.strip())
+    value = unicodedata.normalize("NFC", (value or "").strip())
     return "" if value in PLACEHOLDER else value
 
 def as_row(values):
-    fields = [clean(values.get(k, "")) for k in ("head", "gloss", "ipa", "kana", "native", "tag", "section", "note", "root")]
+    fields = [clean(values.get(k, "")) for k in ("head", "gloss", "ipa", "kana", "native", "tag", "section", "note", "root", "formed")]
     while len(fields) > 2 and not fields[-1]:
         fields.pop()
     return fields
@@ -63,11 +65,31 @@ def lexical_metadata(slug, row, line):
         return {"root": match[1], "note": ("クラス" + noun_class[1]) if noun_class else ""}
     return {}
 
+def karabar_metadata(values, lines):
+    # Root/composition and linguistic usage only. Do not import the
+    # development/attestation commentary or comparative notes.
+    fields = lines[0].strip().split("；")
+    if not fields[0].startswith("語根 "):
+        raise ValueError("missing Karabar root")
+    notes = []
+    for raw in lines[1:]:
+        line = raw.strip()
+        if not line or re.match(r"^\d{4}　|^5\.|^巻末",line):
+            break
+        if line.startswith(("クラス形：","語義の区別：","関連形：")) or re.fullmatch(r"[^。]+(?:です|を意味します|を指します)。",line):
+            if not PRIVATE.search(line):
+                notes.append(line)
+    if values["tag"] == "品詞未確定":
+        values["tag"] = ""
+    return {"root":fields[0].removeprefix("語根 "),
+            "formed":next((field.removeprefix("構成 ") for field in fields[1:] if field.startswith("構成 ")), ""),
+            "note":"　".join(notes)}
+
 def read_dictionary(src, slug, name, expected):
     source = src.read_text(encoding="utf-8-sig").splitlines()
     if clean(source[0]) != name: raise ValueError(f"{slug}: unexpected source")
     start = max(i for i,line in enumerate(source) if re.match(r"^第5部\s*基礎辞典",line))
-    pattern = {"soran": SORAN,"nurketo":NURKETO,"knyuun":KNYUUN}.get(slug,GENERAL)
+    pattern = {"soran": SORAN,"nurketo":NURKETO,"knyuun":KNYUUN,"karabar":KARABAR}.get(slug,GENERAL)
     section = ""
     out = []
     excluded = 0
@@ -91,7 +113,10 @@ def read_dictionary(src, slug, name, expected):
             continue
         if section and section != "語彙一覧":
             values["section"] = section
-        values.update(lexical_metadata(slug,values,source[i+1]))
+        if slug == "karabar":
+            values.update(karabar_metadata(values,source[i+1:i+5]))
+        else:
+            values.update(lexical_metadata(slug,values,source[i+1]))
         # Only public lexical columns are permitted; notes here are exclusively
         # the separately parsed medial form or noun class.
         row = as_row(values)
@@ -100,7 +125,7 @@ def read_dictionary(src, slug, name, expected):
         out.append(row)
     if len(out)+excluded != expected:
         raise ValueError(f"{slug}: expected {expected}, found {len(out)} + {excluded}")
-    if slug in ("soran","nurketo") and seen_numbers != {f"{n:04d}" for n in range(1,expected+1)}:
+    if slug in ("soran","nurketo","karabar") and seen_numbers != {f"{n:04d}" for n in range(1,expected+1)}:
         raise ValueError(f"{slug}: nonconsecutive IDs")
     duplicate_rows = [row for row,n in Counter(tuple(row) for row in out).items() if n>1]
     if duplicate_rows:
@@ -118,16 +143,19 @@ def main():
     parser.add_argument("output",type=Path)
     parser.add_argument("--merge-catalog",action="store_true",
                         help="extend existing catalog.json while retaining other languages and their order")
+    parser.add_argument("--only",choices=[item[0] for item in LANGUAGES],action="append",
+                        help="import only selected language(s), leaving all other row files untouched")
     args = parser.parse_args()
+    languages = [item for item in LANGUAGES if not args.only or item[0] in args.only]
     catalog_path = args.output / ("catalog.json" if args.merge_catalog else "catalog-new.json")
     catalog = json.loads(catalog_path.read_text(encoding="utf-8")) if args.merge_catalog else []
     known = {language["id"]:i for i,language in enumerate(catalog)}
     if len(known) != len(catalog):
         raise ValueError("catalog has repeated language IDs")
     dataset = {slug:read_dictionary(args.sources/f"{slug}.txt",slug,name,expected)
-               for slug,name,expected in LANGUAGES}
+               for slug,name,expected in languages}
     args.output.mkdir(parents=True,exist_ok=True)
-    for slug,name,_ in LANGUAGES:
+    for slug,name,_ in languages:
         rows = dataset[slug]
         files = []
         for i,start in enumerate(range(0,len(rows),700),1):

@@ -15,6 +15,7 @@ GROUPS = (
     ('nurketo', 'ヌルケト語派', ('nurketo',)),
     ('kelhig', 'ケルヒグ・スマリャフ語派', ('deltai',)),
     ('north-duram', '北ドゥラム語派', ('knyuun',)),
+    ('south-duram', '南ドゥラム語派', ('karabar',)),
     ('ishweyen', 'イシュウェイエン語族', ('fokoi', 'riten')),
 )
 BASE = 'https://soshuko.github.io/RePubReader/'

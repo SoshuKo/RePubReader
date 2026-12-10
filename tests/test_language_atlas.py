@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 
 ROOT=Path(__file__).resolve().parents[1]
 BASE='https://soshuko.github.io/RePubReader/'
-NEW={'soran','nurketo','deltai','knyuun','fokoi','riten','torska','durgu','tamak'}
+NEW={'soran','nurketo','deltai','knyuun','fokoi','riten','torska','durgu','tamak','karabar'}
 
 
 class LanguageAtlasTest(unittest.TestCase):
@@ -26,8 +26,8 @@ class LanguageAtlasTest(unittest.TestCase):
             self.assertIn('noindex, follow',html)
             self.assertIn('url=../'+target,html)
         self.assertIn('languages/dictionary/index.html',listed)
-        self.assertNotIn('languages/grammar/karabar.html',listed)
-        self.assertFalse((ROOT/'languages/grammar/karabar.html').is_file())
+        self.assertIn('languages/grammar/karabar.html',listed)
+        self.assertTrue((ROOT/'languages/grammar/karabar.html').is_file())
         self.assertFalse((ROOT/'言語/lexicon/lexicon.json').is_file())
         for source in sorted((ROOT/'_language_content').glob('*.json')):
             page=f'languages/grammar/{source.stem}.html'
@@ -62,9 +62,9 @@ class LanguageAtlasTest(unittest.TestCase):
         catalog=json.loads((ROOT/'languages/dictionary/data/catalog.json').read_text())
         by_id={row['id']:row for row in catalog}
         pages=[(ROOT/'languages'/path).read_text() for path in ('index.html','grammar/index.html')]
-        self.assertEqual(len(by_id),19)
-        self.assertIn('19言語',pages[0])
-        self.assertNotIn('karabar',by_id)
+        self.assertEqual(len(by_id),20)
+        self.assertIn('20言語',pages[0])
+        self.assertIn('南ドゥラム語派',pages[0])
         for key in NEW:
             for page in pages:
                 self.assertIn(f'?lang={key}',page)
@@ -88,7 +88,7 @@ class LanguageAtlasTest(unittest.TestCase):
 
     def test_all_grammar_articles_have_linked_chapters_and_curated_content(self):
         curated=sorted((ROOT/'_language_content').glob('*.json'))
-        self.assertEqual(len(curated),19)
+        self.assertEqual(len(curated),20)
         for source in curated:
             data=json.loads(source.read_text(encoding='utf-8'))
             path=ROOT/f'languages/grammar/{data["id"]}.html'
