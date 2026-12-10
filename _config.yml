@@ -1,4 +1,5 @@
-# GitHub Pages publishes the edited atlas, not the editorial/archive inputs.
+# Keep editorial inputs and the retired tourism portal out of GitHub Pages.
 exclude:
   - _language_archive
   - _language_content
+  - "観光"

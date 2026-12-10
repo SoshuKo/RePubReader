@@ -22,6 +22,18 @@ class Article(HTMLParser):
         if self.inside and self.body:self.body[-1]+=data
 
 class ReaderContent(unittest.TestCase):
+    def test_retired_tourism_is_not_linked_or_published(self):
+        from urllib.parse import unquote
+        source=(ROOT/'index.html').read_text()
+        self.assertNotIn('カラベイを知る',source)
+        self.assertNotIn('カラベイ観光局',source)
+        self.assertNotIn('観光/',unquote(source))
+        self.assertNotIn('観光/',unquote((ROOT/'sitemap.xml').read_text()))
+        self.assertIn('  - "観光"',(ROOT/'_config.yml').read_text())
+        self.assertIn('地理/realtimemap.html',source)
+        self.assertIn('その他/visa-top.html',source)
+
+
     def test_home_update_reuses_status_details(self):
         home=(ROOT/'index.html').read_text()
         status=(ROOT/'site-status.html').read_text()
