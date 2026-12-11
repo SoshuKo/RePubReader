@@ -1,4 +1,4 @@
-"""Regression checks for the first public game exercises."""
+"""Regression checks for the public game exercises."""
 
 from pathlib import Path
 import sys
@@ -42,3 +42,22 @@ class TrainingTests(unittest.TestCase):
         fixed_number = assess("review", source.replace("n > a", "n == 49"))
         self.assertEqual(fixed_number["stdout"], "49\n")
         self.assertFalse(fixed_number["passed"])
+
+    def test_catalogue_uses_requested_order_and_changed_search_term(self):
+        source = (
+            "çimen locate(order: zømina[pølvate], notes: fēloma[pølvate, zēlipa], word: zēlipa) -> vøçabe:\n"
+            "    suç number we order:\n"
+            "        ma number we notes:\n"
+            "            ma word we notes[number]:\n"
+            "                zēloma(number)\n"
+            "çimen asmel() -> vøçabe:\n"
+            '    locate([31, 23, 49, 8, 17], {49: "外れ値・保留", 8: "再録に差し替え",'
+            ' 31: "外れ値・保留（要確認）", 23: "規定内"}, "外れ値・保留")\n'
+        )
+        self.assertTrue(assess("catalogue", source)["passed"])
+        fixed_word = assess("catalogue", source.replace("word we", '"外れ値・保留" we'))
+        self.assertEqual(fixed_word["stdout"], "31\n49\n")
+        self.assertFalse(fixed_word["passed"])
+        wrong_order = assess("catalogue", source.replace("we order:", "we notes:"))
+        self.assertEqual(wrong_order["stdout"], "49\n31\n")
+        self.assertFalse(wrong_order["passed"])

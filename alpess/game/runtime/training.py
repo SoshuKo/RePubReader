@@ -1,13 +1,20 @@
-"""Verify the first three tutorial exercises with the Alpess runtime."""
+"""Verify the public tutorial exercises with the Alpess runtime."""
 
 import json
 
-from frontend import Diagnostic, UNIT, check
+from frontend import ArrayType, Diagnostic, DictionaryType, STRING, UNIT, check
 from interpreter import Interpreter, execute
 
 
 TOTAL_CASES = ((48, 1), (3, 2), (0, 9), (7, 0))
 REVIEW_CASES = ((48, 49), (7, 10), (4, 4), (9, 6), (0, 2))
+CATALOGUE_CASES = (
+    ((31, 23, 49, 8, 17), {49: "外れ値・保留", 8: "再録に差し替え", 31: "外れ値・保留（要確認）",
+                           23: "規定内"}, "外れ値・保留"),
+    ((10, 14, 2, 9), {9: "要再録", 7: "再録済み", 2: "規定内", 10: "再録済み"}, "再録"),
+    ((5, 4), {4: "規定内", 5: "規定内"}, "保留"),
+    ((), {6: "外れ値・保留"}, "保留"),
+)
 
 
 def verified_function(source, name, parameter_types, return_type):
@@ -49,6 +56,16 @@ def assess(lesson, source):
                         for last_regular, last_received in REVIEW_CASES)
             )
             shown["feedback"] = "規定より後に受け取った番号だけを、小さい順に1行ずつ出力してください。"
+        elif lesson == "catalogue":
+            interpreter = verified_function(
+                source, "locate", (ArrayType(64), DictionaryType(64, STRING), STRING), UNIT
+            )
+            shown["passed"] = (
+                shown["stdout"].splitlines() == ["31", "49"] and interpreter is not None
+                and all(check_catalogue(interpreter, order, notes, word)
+                        for order, notes, word in CATALOGUE_CASES)
+            )
+            shown["feedback"] = "配列の順に、指定した語を説明文に含む番号だけを出力してください。"
     except (Diagnostic, RecursionError):
         shown["feedback"] = "入力を変えた確認用の教材で、実行を完了できませんでした。"
     return shown
@@ -58,6 +75,13 @@ def check_review(interpreter, last_regular, last_received):
     before = len(interpreter.output)
     interpreter.call("review", (last_regular, last_received))
     return interpreter.output[before:] == [f"{number}\n" for number in range(last_regular + 1, last_received + 1)]
+
+
+def check_catalogue(interpreter, order, notes, word):
+    before = len(interpreter.output)
+    interpreter.call("locate", (order, notes, word))
+    return interpreter.output[before:] == [f"{number}\n" for number in order
+                                          if number in notes and word in notes[number]]
 
 
 def run_training(lesson, source):

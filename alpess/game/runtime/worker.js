@@ -6,7 +6,9 @@ importScripts(new URL("engine.js", base).href);
 let initialization;
 
 async function initialize() {
-  const pyodide = await loadAlpessRuntime(base, {"training.py": new URL("training.py", game)});
+  const training = new URL("training.py", game);
+  training.search = new URL(self.location.href).search;
+  const pyodide = await loadAlpessRuntime(base, {"training.py": training});
   pyodide.runPython("from training import run_training");
   return pyodide.globals.get("run_training");
 }

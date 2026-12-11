@@ -1,6 +1,10 @@
 "use strict";
 
 const element = id => document.getElementById(id);
+const recordingSource = {
+  href: "../../novels/aduin/ep01.html",
+  text: "『アデューン！』EP01「ワンを48回」",
+};
 const lessons = [
   {
     id: "start",
@@ -43,6 +47,35 @@ const lessons = [
       "",
       "çimen asmel() -> vøçabe:",
       "    review(48, 49)",
+      "",
+    ].join("\n"),
+  },
+  {
+    id: "catalogue",
+    title: "記録の目録を引く",
+    instruction: "関数 locate の ma nol を直してください。並び順の配列 order をたどり、辞書 notes にある記録のうち、説明文に word が含まれる番号を1行ずつ表示します。目録に説明がない番号は飛ばします。",
+    material: "録音の審査で、試作機モココココは採用されなかった録音を残した理由も記録しました。後の選考記録では、点数とは別に「外れ値・保留」の欄を設けています。この課題の番号と説明文は、その記録の分け方を参考にした実習用データです。",
+    references: [
+      recordingSource,
+      {href: "../../novels/aduin/ep06.html", text: "『アデューン！』EP06「空けてあった場所」"},
+    ],
+    hint: "notes[number] は番号に対応する説明文です。内側の ma では、探す語を左、説明文を右に置いて we でつなぎます。外側の ma は辞書にその番号があるか先に確かめています。",
+    source: [
+      "çimen locate(order: zømina[pølvate], notes: fēloma[pølvate, zēlipa], word: zēlipa) -> vøçabe:",
+      "    suç number we order:",
+      "        ma number we notes:",
+      "            ma nol:",
+      "                zēloma(number)",
+      "",
+      "çimen asmel() -> vøçabe:",
+      "    sace order = [31, 23, 49, 8, 17]",
+      "    sace notes = {",
+      '        49: "外れ値・保留",',
+      '        8: "再録に差し替え",',
+      '        31: "外れ値・保留（要確認）",',
+      '        23: "規定内"',
+      "    }",
+      '    locate(order, notes, "外れ値・保留")',
       "",
     ].join("\n"),
   },
@@ -115,10 +148,13 @@ function openLesson(index, moveFocus) {
   element("material").hidden = !lesson.material;
   element("material").open = false;
   element("material-text").textContent = lesson.material || "";
-  const reference = document.createElement("a");
-  reference.href = "../../novels/aduin/ep01.html";
-  reference.textContent = "出典 『アデューン！』EP01「ワンを48回」";
-  element("material-source").replaceChildren(reference);
+  const references = (lesson.references || [recordingSource]).map(source => {
+    const link = document.createElement("a");
+    link.href = source.href;
+    link.textContent = source.text;
+    return link;
+  });
+  element("material-source").replaceChildren("出典", ...references);
   element("hint").open = false;
   element("hint-text").textContent = lesson.hint;
   code.value = state.drafts[lesson.id] ?? lesson.source;
@@ -178,7 +214,7 @@ function run() {
   }
   status.textContent = worker ? "実行を準備しています…" : "実行環境を読み込んでいます…";
   setActive(true);
-  try { worker ??= new Worker("./runtime/worker.js"); } catch {
+  try { worker ??= new Worker("./runtime/worker.js?v=3c293e9b4af9"); } catch {
     stop("このブラウザでは実行環境を起動できません。");
     return;
   }
