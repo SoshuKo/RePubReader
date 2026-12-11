@@ -12,6 +12,7 @@
 - [テキスト目次](https://soshuko.github.io/RePubReader/text/index.txt): 最新の作品と各話への直接リンク。
 - [HTMLのテキスト目次](https://soshuko.github.io/RePubReader/text/index.html): JavaScript不要のリンク一覧。
 - [作品一覧](https://soshuko.github.io/RePubReader/reader.html)
+- [登場人物一覧](https://soshuko.github.io/RePubReader/characters.html): 名前・肩書き・概要から検索できます。
 - [推奨読書順](https://soshuko.github.io/RePubReader/reading-order.html): 本編のみ／外伝を含む。順番は強制しません。
 - [サイトの更新情報](https://soshuko.github.io/RePubReader/site-status.html)
 - [掲載状況JSON](https://soshuko.github.io/RePubReader/site-status.json)
@@ -21,7 +22,7 @@
 
 ## 旧情報について
 
-旧版の小説・登場人物辞典・用語辞典・相関図・オーディオコメンタリ・Taswar・りぷにす・Axarは廃止済みです。
+旧版の小説・用語辞典・相関図・オーディオコメンタリ・Taswar・りぷにす・Axarは廃止済みです。
 旧URLは404を返します。以前の検索結果やキャッシュは現在の掲載内容とは異なることがあります。
 通常、付録は掲載対象外です。只今ショウカイ中の付録は本編の後に掲載しています。
 

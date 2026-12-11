@@ -1,7 +1,8 @@
 # RePubS 小説・テキスト目次
 更新日: 2026-12-09
 現在の掲載状況: https://soshuko.github.io/RePubReader/site-status.html
-旧版の小説・登場人物辞典・用語辞典・相関図・オーディオコメンタリは廃止済みです。
+旧版の小説・用語辞典・相関図・オーディオコメンタリは廃止済みです。
+現在の登場人物一覧: https://soshuko.github.io/RePubReader/characters.html
 以下は現在公開中の新版です。各話の本文はJavaScriptを実行せず取得できます。
 読書位置・しおり・既読による案内はブラウザ内の機能です。本文取得には不要です。
 

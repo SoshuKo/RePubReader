@@ -239,6 +239,20 @@ class ReaderContent(unittest.TestCase):
         for name in ['index.html','reader.html','text/index.html','llms.txt','text/index.txt']:
             self.assertNotIn('v='+revision,(ROOT/name).read_text())
 
+    def test_character_directory_is_current_not_retired(self):
+        base='https://soshuko.github.io/RePubReader/'
+        status=json.loads((ROOT/'site-status.json').read_text())
+        self.assertEqual(status['characters'],base+'characters.html')
+        self.assertTrue((ROOT/'characters.html').is_file())
+        self.assertNotIn(status['characters'],[entry['url'] for entry in status['retired']])
+        for entry in status['retired']:
+            self.assertFalse((ROOT/unquote(entry['url'].removeprefix(base))).exists(),entry['url'])
+        for name in ('site-status.html','404.html','text/index.txt','llms.txt'):
+            source=(ROOT/name).read_text()
+            self.assertIn(base+'characters.html',source,name)
+            self.assertNotIn('登場人物辞典',source,name)
+        self.assertNotIn("('登場人物辞典', 'characters.html')",(ROOT/'scripts/text_access.py').read_text())
+
     def test_text_discovery_without_javascript(self):
         import xml.etree.ElementTree as ET
         paths=['text/index.html','site-status.html','404.html']

@@ -7,7 +7,6 @@ from reading_order import MAIN, ALL, WARNING, ordered_episodes
 UPDATED = '2026-12-09'
 ADDED_WORKS = ('sakura-tsukiyo',)
 RETIRED = [
-    ('登場人物辞典', 'characters.html'),
     ('用語辞典', 'glossary.html'),
     ('相関図', 'correlation.html'),
     ('オーディオコメンタリ', 'audiocommentary.html'),
@@ -46,15 +45,16 @@ def home_updates(books):
 def build_text_access(books, write, base):
     public={b['id']:b for b in books if not b['hidden']}
     chapter_count=sum(len(b['episodes']) for b in public.values())
-    status=f'''<p><a href="{base}">RePubS</a></p><h1>サイトの更新情報</h1><p>更新日：{update_date()}</p>{update_details(public, base)}<p><a href="{base}reader.html">現在の作品一覧</a> ／ <a href="{base}text/index.html">テキスト目次</a> ／ <a href="{base}reading-order.html">推奨読書順</a></p>'''
+    status=f'''<p><a href="{base}">RePubS</a></p><h1>サイトの更新情報</h1><p>更新日：{update_date()}</p>{update_details(public, base)}<p><a href="{base}reader.html">現在の作品一覧</a> ／ <a href="{base}text/index.html">テキスト目次</a> ／ <a href="{base}reading-order.html">推奨読書順</a> ／ <a href="{base}characters.html">登場人物一覧</a></p>'''
     write('site-status.html',plain_page('サイトの更新情報',status,base+'site-status.html'))
     write('site-status.json',json.dumps(dict(updated=UPDATED,current_catalog=base+'text/index.txt',
-        reading_order=base+'reading-order.html',retired=[dict(name=name,url=base+path,status=404) for name,path in RETIRED]),ensure_ascii=False,indent=2)+'\n')
-    missing=f'''<h1>ページが見つかりません</h1><p>URLが変更されたか、公開が終了しています。</p><p>旧版の小説、登場人物辞典、用語辞典、相関図、オーディオコメンタリは廃止しました。</p><p><a href="{base}reader.html">現在の作品一覧</a> ／ <a href="{base}text/index.html">テキスト目次</a> ／ <a href="{base}site-status.html">サイトの更新情報</a></p>'''
+        reading_order=base+'reading-order.html',characters=base+'characters.html',retired=[dict(name=name,url=base+path,status=404) for name,path in RETIRED]),ensure_ascii=False,indent=2)+'\n')
+    missing=f'''<h1>ページが見つかりません</h1><p>URLが変更されたか、公開が終了しています。</p><p>旧版の小説、用語辞典、相関図、オーディオコメンタリは廃止しました。</p><p><a href="{base}reader.html">現在の作品一覧</a> ／ <a href="{base}text/index.html">テキスト目次</a> ／ <a href="{base}site-status.html">サイトの更新情報</a> ／ <a href="{base}characters.html">登場人物一覧</a></p>'''
     write('404.html',plain_page('ページが見つかりません',missing,base+'404.html',True))
     lines=['# RePubS 小説・テキスト目次',f'更新日: {UPDATED}',
         f'現在の掲載状況: {base}site-status.html',
-        '旧版の小説・登場人物辞典・用語辞典・相関図・オーディオコメンタリは廃止済みです。',
+        '旧版の小説・用語辞典・相関図・オーディオコメンタリは廃止済みです。',
+        f'現在の登場人物一覧: {base}characters.html',
         '以下は現在公開中の新版です。各話の本文はJavaScriptを実行せず取得できます。',
         '読書位置・しおり・既読による案内はブラウザ内の機能です。本文取得には不要です。',
         '\n## 本編のみの推奨読書順', ' → '.join(public[k]['title'] for k in MAIN),
@@ -105,6 +105,7 @@ def build_text_access(books, write, base):
 - [テキスト目次]({base}text/index.txt): 最新の作品と各話への直接リンク。
 - [HTMLのテキスト目次]({base}text/index.html): JavaScript不要のリンク一覧。
 - [作品一覧]({base}reader.html)
+- [登場人物一覧]({base}characters.html): 名前・肩書き・概要から検索できます。
 - [推奨読書順]({base}reading-order.html): 本編のみ／外伝を含む。順番は強制しません。
 - [サイトの更新情報]({base}site-status.html)
 - [掲載状況JSON]({base}site-status.json)
@@ -114,7 +115,7 @@ def build_text_access(books, write, base):
 
 ## 旧情報について
 
-旧版の小説・登場人物辞典・用語辞典・相関図・オーディオコメンタリ・Taswar・りぷにす・Axarは廃止済みです。
+旧版の小説・用語辞典・相関図・オーディオコメンタリ・Taswar・りぷにす・Axarは廃止済みです。
 旧URLは404を返します。以前の検索結果やキャッシュは現在の掲載内容とは異なることがあります。
 通常、付録は掲載対象外です。只今ショウカイ中の付録は本編の後に掲載しています。
 

@@ -2,12 +2,8 @@
   "updated": "2026-12-09",
   "current_catalog": "https://soshuko.github.io/RePubReader/text/index.txt",
   "reading_order": "https://soshuko.github.io/RePubReader/reading-order.html",
+  "characters": "https://soshuko.github.io/RePubReader/characters.html",
   "retired": [
-    {
-      "name": "登場人物辞典",
-      "url": "https://soshuko.github.io/RePubReader/characters.html",
-      "status": 404
-    },
     {
       "name": "用語辞典",
       "url": "https://soshuko.github.io/RePubReader/glossary.html",
