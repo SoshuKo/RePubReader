@@ -1,0 +1,228 @@
+"use strict";
+
+const element = id => document.getElementById(id);
+const lessons = [
+  {
+    id: "start",
+    title: "最初の実行",
+    instruction: "「実行して確認」を押してください。出力に Alpess の挨拶が1行表示されたら、次の課題に進めます。",
+    hint: "zēloma は括弧の中の値を標準出力に1行表示します。コードはそのまま実行できます。",
+    source: 'çimen asmel() -> pølvate32:\n    zēloma("spetámp")\n    brefen 0\n',
+  },
+  {
+    id: "count",
+    title: "記録を数える",
+    instruction: "規定の録音と、規定外として持ち込まれた録音の合計を求めます。total の戻り値を直し、引数 ganet と swøt を足してください。",
+    material: "モコ用に求められた鳴き声は48種。審査には、規定の48件に加えて、用途の決まっていない老犬の声が1件持ち込まれました。",
+    hint: "brefen の後に足し算の式を書きます。下にある二つの数値は教材の入力で、total には引数として渡されます。",
+    source: [
+      "çimen total(ganet: pølvate, swøt: pølvate) -> pølvate:",
+      "    brefen 0",
+      "",
+      "çimen asmel() -> pølvate32:",
+      "    sace ganet = 48",
+      "    jetanen swøt = 0",
+      "    swøt = 1",
+      '    zēloma("録音の総数")',
+      "    zēloma(total(ganet, swøt))",
+      "    brefen 0",
+      "",
+    ].join("\n"),
+  },
+  {
+    id: "review",
+    title: "保留に回す番号",
+    instruction: "この練習では、録音番号を1から順に照合します。規定の最後の番号 ganet を超えた録音だけを保留に回し、該当番号を1行ずつ出力してください。ma nol の nol を比較式に置き換えます。",
+    material: "レスクーンは規定外の録音をモコの機能として採用しませんでした。録音を残した理由は、試作機モココココが記録していました。この課題の連番と判定規則は実習用です。",
+    hint: "suç は範囲を順にたどります。pēmuca(1, swøt + 1) は1から最後に受け取った番号までです。規定の最後を超える条件は「現在の番号 > ganet」です。",
+    source: [
+      "çimen review(ganet: pølvate, swøt: pølvate) -> vøçabe:",
+      "    suç number we pēmuca(1, swøt + 1):",
+      "        ma nol:",
+      "            zēloma(number)",
+      "",
+      "çimen asmel() -> vøçabe:",
+      "    review(48, 49)",
+      "",
+    ].join("\n"),
+  },
+];
+
+const saveKey = "alpess-training-v1";
+const code = element("code");
+const runButton = element("run");
+const stopButton = element("stop");
+const nextButton = element("next");
+const status = element("run-status");
+const output = element("stdout");
+const diagnostic = element("diagnostic");
+const state = {index: 0, completed: 0, drafts: {}};
+let worker;
+let active = false;
+let timer;
+
+try {
+  const stored = JSON.parse(localStorage.getItem(saveKey));
+  if (stored && Number.isInteger(stored.completed) && stored.completed >= 0 && stored.completed <= lessons.length) {
+    state.completed = stored.completed;
+    if (Number.isInteger(stored.index) && stored.index >= 0 && stored.index < lessons.length) {
+      state.index = Math.min(stored.index, state.completed);
+    }
+    for (const lesson of lessons) {
+      const draft = stored.drafts?.[lesson.id];
+      if (typeof draft === "string" && draft.length <= 32768) state.drafts[lesson.id] = draft;
+    }
+  }
+} catch {
+  // Continue with a fresh lesson if saved data is unavailable.
+}
+
+function save() {
+  try { localStorage.setItem(saveKey, JSON.stringify(state)); } catch { /* Continue in this tab. */ }
+}
+
+function renderProgress() {
+  const list = element("lesson-list");
+  const items = lessons.map((lesson, index) => {
+    const item = document.createElement("li");
+    const link = document.createElement("button");
+    link.type = "button";
+    link.disabled = index > state.completed || active;
+    link.textContent = lesson.title;
+    if (index === state.index) link.setAttribute("aria-current", "step");
+    if (index < state.completed) link.setAttribute("aria-label", lesson.title + "（完了）");
+    link.addEventListener("click", () => openLesson(index, true));
+    item.append(link);
+    return item;
+  });
+  list.replaceChildren(...items);
+  element("progress").textContent = "公開中の課題 " + state.completed + " / " + lessons.length + " 完了";
+  nextButton.hidden = state.index >= state.completed || state.index === lessons.length - 1 || active;
+  element("finish").hidden = state.completed !== lessons.length;
+}
+
+function clearResult() {
+  output.hidden = true;
+  output.textContent = "";
+  diagnostic.hidden = true;
+}
+
+function openLesson(index, moveFocus) {
+  state.index = index;
+  const lesson = lessons[index];
+  element("lesson-title").textContent = lesson.title;
+  element("instruction").textContent = lesson.instruction;
+  element("material").hidden = !lesson.material;
+  element("material").open = false;
+  element("material-text").textContent = lesson.material || "";
+  const reference = document.createElement("a");
+  reference.href = "../../novels/aduin/ep01.html";
+  reference.textContent = "出典 『アデューン！』EP01「ワンを48回」";
+  element("material-source").replaceChildren(reference);
+  element("hint").open = false;
+  element("hint-text").textContent = lesson.hint;
+  code.value = state.drafts[lesson.id] ?? lesson.source;
+  clearResult();
+  status.textContent = "実行すると、出力と課題の確認結果をここに表示します。";
+  renderProgress();
+  save();
+  if (moveFocus) element("lesson-title").focus();
+}
+
+function setActive(value) {
+  active = value;
+  code.readOnly = value;
+  runButton.disabled = value;
+  stopButton.disabled = !value;
+  element("reset").disabled = value;
+  renderProgress();
+}
+
+function stop(message) {
+  clearTimeout(timer);
+  worker?.terminate();
+  worker = null;
+  setActive(false);
+  status.textContent = message;
+}
+
+function showResult(result) {
+  clearTimeout(timer);
+  output.textContent = result.stdout;
+  output.hidden = !result.stdout;
+  if (result.error) {
+    const error = result.error;
+    const location = error.line ? error.line + "行 " + error.column + "列　" : "";
+    element("diagnostic-location").textContent = location;
+    element("diagnostic-code").textContent = error.code ? "gēvila " + error.code : "";
+    element("diagnostic-code").hidden = !error.code;
+    element("diagnostic-text").textContent = error.message;
+    diagnostic.hidden = false;
+    status.textContent = "コードを確認してください。";
+  } else if (result.passed) {
+    state.completed = Math.max(state.completed, state.index + 1);
+    save();
+    status.textContent = "課題に合格しました。";
+  } else {
+    status.textContent = result.feedback || "終了値が 0 になるように確認してください。";
+  }
+  setActive(false);
+}
+
+function run() {
+  if (active) return;
+  clearResult();
+  if (code.value.length > 32768) {
+    status.textContent = "ソースは32,768文字まで入力できます。";
+    return;
+  }
+  status.textContent = worker ? "実行を準備しています…" : "実行環境を読み込んでいます…";
+  setActive(true);
+  try { worker ??= new Worker("./runtime/worker.js"); } catch {
+    stop("このブラウザでは実行環境を起動できません。");
+    return;
+  }
+  const current = worker;
+  current.onmessage = ({data}) => {
+    if (worker !== current) return;
+    if (data.type === "running") {
+      status.textContent = "実行中…";
+      clearTimeout(timer);
+      timer = setTimeout(() => stop("実行時間の上限に達しました。"), 5000);
+    } else if (data.type === "result") {
+      showResult(data.result);
+    } else if (data.type === "failure") {
+      stop("実行環境で問題が発生しました。もう一度実行できます。");
+    }
+  };
+  current.onerror = () => {
+    if (worker === current) stop("実行環境を起動できませんでした。");
+  };
+  timer = setTimeout(() => stop("実行環境の読み込みが時間内に完了しませんでした。"), 45000);
+  current.postMessage({type: "run", lesson: lessons[state.index].id, source: code.value});
+}
+
+code.addEventListener("input", () => {
+  if (code.value.length <= 32768) {
+    state.drafts[lessons[state.index].id] = code.value;
+    save();
+  }
+});
+code.addEventListener("keydown", event => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+    event.preventDefault();
+    run();
+  }
+});
+runButton.addEventListener("click", run);
+stopButton.addEventListener("click", () => stop("実行を停止しました。"));
+nextButton.addEventListener("click", () => openLesson(state.index + 1, true));
+element("reset").addEventListener("click", () => {
+  if (code.value !== lessons[state.index].source && !window.confirm("この課題のコードを初期状態に戻しますか？")) return;
+  delete state.drafts[lessons[state.index].id];
+  openLesson(state.index, false);
+  code.focus();
+});
+
+openLesson(state.index, false);
+element("training").hidden = false;

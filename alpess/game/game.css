@@ -1,0 +1,47 @@
+.primary-nav [aria-current="page"] { color: var(--blue); text-decoration: underline; }
+.training { padding-block: 38px 26px; }
+.training-header { margin-bottom: 26px; padding-bottom: 17px; border-bottom: 1px solid var(--line); }
+.training-header h1 { font-size: clamp(1.9rem, 5vw, 2.9rem); letter-spacing: -.04em; line-height: 1.2; margin: 0 0 8px; }
+.training-header p { max-width: 60em; margin: 0; color: var(--muted); }
+.training-layout { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(0, 5fr); align-items: start; gap: clamp(18px, 3vw, 39px); }
+.lesson-sidebar ol { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; counter-reset: lesson; }
+.lesson-sidebar li { counter-increment: lesson; }
+.lesson-sidebar button { width: 100%; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+.lesson-sidebar button::before { content: counter(lesson); display: inline-block; min-width: 1.45em; font-family: var(--mono); }
+.lesson-sidebar button[aria-current] { background: var(--surface); border-color: #81aebf; color: var(--blue-deep); font-weight: 750; }
+.lesson-sidebar button:disabled { cursor: default; background: #f7f9fa; color: var(--muted); }
+#progress { color: var(--muted); font-size: .85rem; }
+.lesson h2 { margin-bottom: 6px; }
+#instruction { color: var(--muted); margin: 0 0 14px; }
+.lesson details { margin: 0 0 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: #f8fbfc; }
+.lesson summary { cursor: pointer; color: var(--blue-deep); font-weight: 700; }
+.lesson details p { margin: 6px 0; }
+.source-note { color: var(--muted); font-size: .83rem; }
+.workbench { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; margin-block: 17px; }
+.editor-pane, .result-pane { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; min-width: 0; }
+.editor-pane { background: #132638; color: #edf5fa; border-color: #304d65; }
+.result-pane { background: #f8fbfc; }
+.pane-header { min-height: 46px; padding: 8px 11px; font-size: .9rem; display: flex; align-items: center; justify-content: space-between; gap: 7px; flex-wrap: wrap; background: var(--surface); border-bottom: 1px solid var(--line); }
+.editor-pane .pane-header { background: #1d3448; border-color: #375064; }
+#code { display: block; width: 100%; min-height: 245px; padding: 12px; resize: vertical; border: 0; border-radius: 0; background: transparent; color: inherit; font: .9rem / 1.75 var(--alpess-code); font-variant-ligatures: none; }
+#code:focus-visible { outline: 2px solid #afe7d2; outline-offset: -2px; }
+.editor-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 9px; border-top: 1px solid #375064; }
+.editor-footer .primary { background: #a8ddf1; color: #12334a; }
+.editor-footer .secondary { border-color: #82a1b4; background: transparent; color: #e9f3f8; }
+.editor-footer button:disabled { opacity: .55; cursor: default; }
+.reset-draft { border: 0; background: transparent; color: #e9f3f8; padding: 6px; text-decoration: underline; font-size: .8rem; }
+.result-body { padding: 13px; min-height: 140px; }
+.result-body p { margin: 0 0 10px; }
+#run-status { color: var(--muted); font-size: .9rem; }
+#stdout { margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 280px; overflow-y: auto; }
+.error { border-left: 3px solid #ae482b; background: #fff1e9; color: #73351c; padding: 8px; overflow-wrap: anywhere; }
+.error code { margin-inline-end: .45em; }
+.finish { margin: 12px 0; padding: 9px 12px; background: var(--surface); border-left: 3px solid var(--blue); }
+.training-footer { display: flex; gap: 8px 18px; flex-wrap: wrap; padding-block: 17px; margin-top: 18px; color: var(--muted); font-size: .85rem; }
+
+@media (max-width: 810px) {
+  .training-layout, .workbench { grid-template-columns: minmax(0, 1fr); }
+  .lesson-sidebar ol { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+  .training { padding-top: 24px; }
+  #code { font-size: 16px; }
+}
