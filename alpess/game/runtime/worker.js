@@ -55,6 +55,15 @@ async function initialize(lesson) {
     const entries = JSON.stringify(dictionary);
     return data => run(data.source, exercise, entries, data.bulk === true);
   }
+  if (lesson === "reka") {
+    const [pyodide, records] = await Promise.all([
+      loadAlpessRuntime(base, {"reka.py": new URL("reka.py" + version, game)}),
+      fetchAlpessText(new URL("../archive/reka/records.json?v=phase4-reka-1", game)),
+    ]);
+    pyodide.runPython("from reka import run_reka");
+    const run = pyodide.globals.get("run_reka");
+    return data => run(data.source, records);
+  }
   const pyodide = await loadAlpessRuntime(base, {
     "training.py": new URL("training.py" + version, game),
     "moko_mock.py": new URL("moko_mock.py" + version, game),

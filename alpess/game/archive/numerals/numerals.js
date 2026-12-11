@@ -1,5 +1,5 @@
 import {readProgress, writeProgress} from "../../progress.js?v=ef5d36bafa41";
-import {chronologySaveKey, element, loadDocument, numeralsSaveKey, openWorkbench} from "../document.js?v=932b5596ef46";
+import {chronologySaveKey, element, loadDocument, numeralsSaveKey, openWorkbench} from "../document.js?v=phase4-reka-1";
 
 const excerptSaveKey = "alpess-archive-numerals-excerpt-v1";
 
@@ -67,7 +67,7 @@ function openRecord({groups, excerptSize, batchSize}) {
   if (!bulk.disabled) batch.value = "bulk";
   openWorkbench({
     saveKey: numeralsSaveKey,
-    workerUrl: "../../runtime/worker.js?v=acd8b7e35c4e",
+    workerUrl: "../../runtime/worker.js?v=phase4-reka-1",
     lesson: "numerals",
     source,
     input: () => ({bulk: batch.value === "bulk"}),
