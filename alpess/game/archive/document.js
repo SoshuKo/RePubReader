@@ -4,11 +4,13 @@ import {mountWorkbench, sourceLimit} from "../workbench.js?v=c0885981605b";
 export const indexSaveKey = "alpess-archive-v1";
 export const chronologySaveKey = "alpess-archive-chronology-v1";
 export const numeralsSaveKey = "alpess-archive-numerals-v1";
+export const rekaSaveKey = "alpess-archive-reka-v1";
 export const element = id => document.getElementById(id);
 const documents = [
   {id: "IDX-01", path: "./", title: "未登録の索引", saveKey: indexSaveKey},
   {id: "CHR-02", path: "./chronology/", title: "セナリーナの夜", saveKey: chronologySaveKey},
   {id: "NUM-03", path: "./numerals/", title: "数詞の転写記録", saveKey: numeralsSaveKey},
+  {id: "REK-04", path: "./reka/", title: "レカが消さなかったもの", saveKey: rekaSaveKey},
 ];
 const timestamp = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",

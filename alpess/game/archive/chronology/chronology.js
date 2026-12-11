@@ -1,4 +1,4 @@
-import {chronologySaveKey, element, indexSaveKey, loadDocument, openWorkbench} from "../document.js?v=932b5596ef46";
+import {chronologySaveKey, element, indexSaveKey, loadDocument, openWorkbench} from "../document.js?v=phase4-reka-1";
 
 const starter = [
   "çimen year_gap(earlier: pølvate, later: pølvate) -> pølvate:",
@@ -33,7 +33,7 @@ loadDocument("./records.json?v=89bc8eb2c2c5", {
     populateTimeline(element("national-record"), [records.republic, records.defeat, records.independence]);
     openWorkbench({
       saveKey: chronologySaveKey,
-      workerUrl: "../../runtime/worker.js?v=acd8b7e35c4e",
+      workerUrl: "../../runtime/worker.js?v=phase4-reka-1",
       lesson: "chronology",
       source: starter,
       passMessage: "年表の照合を完了しました。",
