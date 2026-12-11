@@ -45,7 +45,7 @@ async function check(browser, viewport) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
     const starter = await page.locator("#code").inputValue();
     await page.locator("#run").click();
-    await page.waitForFunction(() => !document.getElementById("run").disabled, {timeout: 60000});
+    await page.waitForFunction(() => !document.getElementById("run").disabled, null, {timeout: 60000});
     assert.match(await page.locator("#run-status").textContent(), /原目録の順/);
     assert.equal(await page.locator("#archive-completed").isVisible(), false);
     const body = [
