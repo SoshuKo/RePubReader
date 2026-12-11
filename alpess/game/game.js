@@ -172,7 +172,7 @@ if (stored && Number.isInteger(stored.completed) && stored.completed >= 0 && sto
 }
 
 const resetResult = mountWorkbench({
-  workerUrl: "./runtime/worker.js?v=phase4-reka-1",
+  workerUrl: "./runtime/worker.js?v=phase4-grammar-1",
   request() {
     const lesson = lessons[state.index];
     return {

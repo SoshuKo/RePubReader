@@ -64,6 +64,16 @@ async function initialize(lesson) {
     const run = pyodide.globals.get("run_reka");
     return data => run(data.source, records);
   }
+  if (lesson === "grammar") {
+    const [pyodide, records, prior] = await Promise.all([
+      loadAlpessRuntime(base, {"grammar.py": new URL("grammar.py" + version, game)}),
+      fetchAlpessText(new URL("../archive/grammar/records.json?v=phase4-grammar-1", game)),
+      fetchAlpessText(new URL("../archive/reka/records.json?v=phase4-reka-1", game)),
+    ]);
+    pyodide.runPython("from grammar import run_grammar");
+    const run = pyodide.globals.get("run_grammar");
+    return data => run(data.source, records, prior);
+  }
   const pyodide = await loadAlpessRuntime(base, {
     "training.py": new URL("training.py" + version, game),
     "moko_mock.py": new URL("moko_mock.py" + version, game),

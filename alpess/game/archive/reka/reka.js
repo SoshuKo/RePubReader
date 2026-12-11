@@ -1,4 +1,4 @@
-import {element, loadDocument, numeralsSaveKey, openWorkbench, rekaSaveKey} from "../document.js?v=phase4-reka-1";
+import {element, loadDocument, numeralsSaveKey, openWorkbench, rekaSaveKey} from "../document.js?v=phase4-grammar-1";
 
 function populate(id, rows) {
   for (const [number, fragment, description] of rows) {
@@ -34,7 +34,7 @@ function openRecord(records) {
   ].join("\n");
   openWorkbench({
     saveKey: rekaSaveKey,
-    workerUrl: "../../runtime/worker.js?v=phase4-reka-1",
+    workerUrl: "../../runtime/worker.js?v=phase4-grammar-1",
     lesson: "reka",
     source,
     passMessage: "原目録を復元しました。断片番号を照合ログに記録しました。",

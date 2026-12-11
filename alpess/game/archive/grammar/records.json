@@ -1,0 +1,49 @@
+{
+  "source": "アルディア語 — 音と文法・基礎辞典 §2.02、§2.05",
+  "stem": "lich",
+  "noun": "lach",
+  "dative": "lachir",
+  "genitive": "lachen",
+  "rows": [
+    [
+      14,
+      "lich",
+      "er lach"
+    ],
+    [
+      27,
+      "ll'lichaðt",
+      "er lach"
+    ],
+    [
+      36,
+      "l'lichaðt",
+      "er lach"
+    ],
+    [
+      49,
+      "eðlichtill",
+      "lachir"
+    ],
+    [
+      52,
+      "liche",
+      "lachir"
+    ],
+    [
+      63,
+      "eðlicht",
+      "lachen"
+    ],
+    [
+      81,
+      "ll'lichaðt",
+      "er lachen"
+    ],
+    [
+      95,
+      "eðlicht",
+      "lachir"
+    ]
+  ]
+}

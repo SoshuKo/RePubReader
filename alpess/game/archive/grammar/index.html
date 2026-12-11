@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>通信記録の格支配 | 文書閲覧端末</title>
+  <link rel="icon" href="../../../assets/alpess.png" type="image/png">
+  <link rel="stylesheet" href="../../../assets/site.css">
+  <link rel="stylesheet" href="../../workbench.css?v=ddda3dd55cce">
+  <link rel="stylesheet" href="../archive.css?v=de538256810e">
+  <script src="../../../assets/script-display.js" defer></script>
+  <script type="module" src="./grammar.js?v=phase4-grammar-1"></script>
+</head>
+<body>
+  <a class="skip" href="#main">本文へ移動</a>
+  <header class="terminal-header">
+    <div class="wrap terminal-nav">
+      <span>文書閲覧端末</span>
+      <a href="../reka/">原目録へ戻る</a>
+    </div>
+  </header>
+  <main id="main" class="wrap archive">
+    <noscript><p>文書を開くには JavaScript が必要です。</p></noscript>
+    <section id="locked" hidden>
+      <h1>原目録の復元後に閲覧できます</h1>
+      <a class="button primary" href="../reka/">原目録を開く</a>
+    </section>
+    <p id="loading" role="status" hidden></p>
+    <div id="record" hidden>
+      <header class="record-header">
+        <p class="record-id alpess-script">GRM-05</p>
+        <h1>通信記録の格支配</h1>
+        <p>復元した断片番号に対応する通信の転写が残っています。動詞と目的語の形を照合し、規則に合わない記録を識別してください。</p>
+        <p class="complete" id="archive-completed" hidden>照合済み</p>
+      </header>
+      <div class="archive-layout">
+        <section class="index-panel" aria-labelledby="documents-title">
+          <h2 id="documents-title">参照資料</h2>
+          <details class="record-source" open><summary>文法参照：ハーレイズ方言</summary>
+            <p>不定形 <span class="alpess-script">lichen</span>（食べる）の語幹は <span class="alpess-script">lich</span>。肉の主格・与格・属格は順に <span class="alpess-script">lach / lachir / lachen</span>。</p>
+            <table class="codes"><thead><tr><th scope="col">番号・時制／相</th><th scope="col">動詞の形成</th><th scope="col">直接目的語</th></tr></thead><tbody>
+            <tr><td>1 現在</td><td>語幹＋<span class="alpess-script">e</span></td><td>与格</td></tr>
+            <tr><td>2 現在進行</td><td><span class="alpess-script">l'</span>＋語幹＋<span class="alpess-script">aðt</span></td><td><span class="alpess-script">er</span>＋主格</td></tr>
+            <tr><td>3 現在完了</td><td><span class="alpess-script">eð</span>＋語幹＋<span class="alpess-script">t</span></td><td>与格</td></tr>
+            <tr><td>4 アオリスト</td><td>語幹</td><td><span class="alpess-script">er</span>＋主格</td></tr>
+            <tr><td>5 未完了過去</td><td><span class="alpess-script">ll'</span>＋語幹＋<span class="alpess-script">aðt</span></td><td><span class="alpess-script">er</span>＋属格</td></tr>
+            <tr><td>6 過去完了</td><td><span class="alpess-script">eð</span>＋語幹＋<span class="alpess-script">till</span></td><td>与格</td></tr>
+            </tbody></table>
+            <p class="record-credit">『アルディア語 — 音と文法・基礎辞典』2.02、2.05 に基づく。通信番号と転写の異常箇所は照合用データ。</p>
+          </details>
+          <details class="record-source" open><summary>通信の転写</summary><table class="codes"><thead><tr><th scope="col">断片番号</th><th scope="col">転写</th></tr></thead><tbody id="grammar-rows"></tbody></table></details>
+          <p>対象は表にある六つの能動の時制・相のみ。実際の日付や改変者の特定はこの照合からはできません。</p>
+        </section>
+        <section aria-labelledby="repair-title">
+          <h2 id="repair-title">通信を照合する</h2>
+          <p>前の文書の復元ログから断片番号を順に転記し、<code class="alpess-script">order</code> を修正してください。照合済みの文書はもう一度実行できます。</p>
+          <p><code class="alpess-script">classify</code> は語幹、動詞、目的語句、名詞の主格・与格・属格を受け取ります。動詞と目的語が両方とも表の規則を満たすときだけ、対応する番号 1〜6 を返してください。それ以外は 0 です。出力は断片番号、判定番号を交互に1行ずつ。別の語幹・名詞でも照合できる必要があります。</p>
+          <details class="hints"><summary>照合の手引き</summary>
+            <details><summary>資料の場所</summary><p>原目録の復元結果を参照して、通信を読む順を戻します。文法参照の表から動詞の接辞と格の組を調べてください。</p></details>
+            <details><summary>照合の考え方</summary><p>現在と現在完了は同じ格を使いますが、活用は異なります。目的語だけを見て判定してはいけません。</p></details>
+            <details><summary>処理の組み立て</summary><p>文字列は <code class="alpess-script">+</code> で連結できます。各活用の文字列を語幹から作り、動詞と一致したときに対応する目的語句も比較します。全条件に該当しない場合は最後に 0 を返してください。</p></details>
+          </details>
+          <div class="workbench">
+            <div class="editor-pane">
+              <div class="pane-header">
+                <label for="code">ソースコード</label>
+                <select class="script-select" aria-label="アルディア語とコードの表記" data-script-select hidden>
+                  <option value="latin">ラテン文字</option>
+                  <option value="ardia-standard">アルディア文字（通常）</option>
+                  <option value="ardia-segment" selected>アルディア文字（セグメント）</option>
+                </select>
+              </div>
+              <textarea id="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+              <div class="editor-footer">
+                <button class="button primary" id="run" type="button">実行して照合</button>
+                <button class="button secondary" id="stop" type="button" disabled>停止</button>
+                <button class="reset-draft" id="reset" type="button">初期コードに戻す</button>
+              </div>
+            </div>
+            <div class="result-pane">
+              <div class="pane-header"><strong>照合ログ</strong></div>
+              <div class="result-body">
+                <p id="run-status" role="status"></p>
+                <pre id="stdout" class="alpess-script" aria-label="標準出力" tabindex="0" hidden></pre>
+                <p id="diagnostic" class="error" role="alert" hidden><span id="diagnostic-location"></span><code id="diagnostic-code" hidden></code><span id="diagnostic-text"></span></p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <footer class="archive-footer">照合状況と作業中のコードをこの端末に保存します。</footer>
+    </div>
+  </main>
+</body>
+</html>
