@@ -6,17 +6,20 @@ const version = self.location.search;
 importScripts(new URL("engine.js" + version, base).href);
 let initialization;
 
-async function loadArdiaDictionary() {
+async function loadDictionaries(ids) {
   const directory = new URL("../../../languages/dictionary/data/", game);
   const catalog = JSON.parse(await fetchAlpessText(new URL("catalog.json" + version, directory)));
-  const ardia = catalog.find(language => language.id === "aldia");
-  if (!ardia) throw new Error("Ardia dictionary unavailable");
-  const parts = await Promise.all(ardia.files.map(async name => {
-    return JSON.parse(await fetchAlpessText(new URL(name + version, directory)));
+  const dictionaries = await Promise.all(ids.map(async id => {
+    const language = catalog.find(item => item.id === id);
+    if (!language) throw new Error("Dictionary unavailable");
+    const parts = await Promise.all(language.files.map(async name => {
+      return JSON.parse(await fetchAlpessText(new URL(name + version, directory)));
+    }));
+    const entries = parts.flat();
+    if (entries.length !== language.count) throw new Error("Dictionary incomplete");
+    return [id, entries];
   }));
-  const entries = parts.flat();
-  if (entries.length !== ardia.count) throw new Error("Ardia dictionary incomplete");
-  return JSON.stringify(entries);
+  return Object.fromEntries(dictionaries);
 }
 
 async function initialize(lesson) {
@@ -24,11 +27,12 @@ async function initialize(lesson) {
     const [pyodide, exercise, dictionary] = await Promise.all([
       loadAlpessRuntime(base, {"archive.py": new URL("archive.py" + version, game)}),
       fetchAlpessText(new URL("../archive/exercise.json?v=a5601dfb64c7", game)),
-      loadArdiaDictionary(),
+      loadDictionaries(["aldia"]),
     ]);
     pyodide.runPython("from archive import run_archive");
     const run = pyodide.globals.get("run_archive");
-    return data => run(data.source, exercise, dictionary);
+    const entries = JSON.stringify(dictionary.aldia);
+    return data => run(data.source, exercise, entries);
   }
   if (lesson === "chronology") {
     const [pyodide, records] = await Promise.all([
@@ -38,6 +42,18 @@ async function initialize(lesson) {
     pyodide.runPython("from archive import run_chronology");
     const run = pyodide.globals.get("run_chronology");
     return data => run(data.source, records);
+  }
+  if (lesson === "numerals") {
+    const records = fetchAlpessText(new URL("../archive/numerals/records.json?v=ada2a75061ae", game));
+    const [pyodide, exercise, dictionary] = await Promise.all([
+      loadAlpessRuntime(base, {"archive.py": new URL("archive.py" + version, game)}),
+      records,
+      records.then(raw => loadDictionaries(JSON.parse(raw).groups.map(group => group.id))),
+    ]);
+    pyodide.runPython("from archive import run_numerals");
+    const run = pyodide.globals.get("run_numerals");
+    const entries = JSON.stringify(dictionary);
+    return data => run(data.source, exercise, entries, data.bulk === true);
   }
   const pyodide = await loadAlpessRuntime(base, {
     "training.py": new URL("training.py" + version, game),

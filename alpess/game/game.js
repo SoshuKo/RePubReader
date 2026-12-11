@@ -1,5 +1,5 @@
 import {readTutorialProgress, writeTutorialProgress} from "./progress.js?v=ef5d36bafa41";
-import {mountWorkbench, sourceLimit} from "./workbench.js?v=42f3e767a7b7";
+import {mountWorkbench, sourceLimit} from "./workbench.js?v=c0885981605b";
 
 const element = id => document.getElementById(id);
 const recordingSource = {
@@ -172,7 +172,7 @@ if (stored && Number.isInteger(stored.completed) && stored.completed >= 0 && sto
 }
 
 const resetResult = mountWorkbench({
-  workerUrl: "./runtime/worker.js?v=ff560945c61b",
+  workerUrl: "./runtime/worker.js?v=acd8b7e35c4e",
   request() {
     const lesson = lessons[state.index];
     return {

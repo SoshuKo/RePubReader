@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>数詞の転写記録 | 文書閲覧端末</title>
+  <link rel="icon" href="../../../assets/alpess.png" type="image/png">
+  <link rel="stylesheet" href="../../../assets/site.css">
+  <link rel="stylesheet" href="../../workbench.css?v=ddda3dd55cce">
+  <link rel="stylesheet" href="../archive.css?v=de538256810e">
+  <script src="../../../assets/script-display.js" defer></script>
+  <script type="module" src="./numerals.js?v=0e2b5d226adc"></script>
+</head>
+<body>
+  <a class="skip" href="#main">本文へ移動</a>
+  <header class="terminal-header">
+    <div class="wrap terminal-nav">
+      <span>文書閲覧端末</span>
+      <a href="../chronology/">年表へ戻る</a>
+    </div>
+  </header>
+  <main id="main" class="wrap archive">
+    <noscript><p>文書を開くには JavaScript が必要です。</p></noscript>
+    <section id="locked" hidden>
+      <h1>関連文書は年表の照合後に閲覧できます</h1>
+      <a class="button primary" href="../chronology/">年表を開く</a>
+    </section>
+    <p id="loading" role="status" hidden></p>
+    <div id="record" hidden>
+      <header class="record-header">
+        <p class="record-id alpess-script">NUM-03</p>
+        <h1>数詞の転写記録</h1>
+        <p>四言語の数詞が混在しています。語形を辞書と照合し、失われた数値欄を復元してください。</p>
+        <p class="complete" id="archive-completed" hidden>照合済み</p>
+      </header>
+      <div class="archive-layout">
+        <section class="index-panel" aria-labelledby="documents-title">
+          <h2 id="documents-title">受信抜粋</h2>
+          <table class="codes received-table">
+            <thead><tr><th scope="col">転写元</th><th scope="col">転写</th><th scope="col">数値</th></tr></thead>
+            <tbody id="numeral-excerpt"></tbody>
+          </table>
+          <div id="numeral-sources"></div>
+          <p class="record-credit">語形・語義の参照先は RePubS の言語横断辞書です。</p>
+        </section>
+        <section aria-labelledby="repair-title">
+          <h2 id="repair-title">欠損した数値を復元する</h2>
+          <ol class="output-order">
+            <li>抜粋の語形を調べ、<code>decode</code> が対応する整数を返すようにしてください。</li>
+            <li>抜粋の照合後、<code>transcribe</code> で全記録を受け取り、元の順に数値を1行ずつ出力してください。</li>
+          </ol>
+          <details class="hints">
+            <summary>照合の手引き</summary>
+            <details><summary>参照する記録</summary><p>転写を選ぶと、その言語の辞書で語形を検索できます。完全に一致する見出しの語義を確認します。</p></details>
+            <details><summary>共通する語形</summary><p>別の言語に同じ語形が出ることがあります。この記録では、同じ語形が表す数は一致します。受信簿にない語形には <code>-1</code> を返してください。</p></details>
+            <details><summary>全記録に適用する</summary><p>配列 <code>words</code> の各語を <code>suç</code> で順に取り出し、<code>decode</code> が返した値を <code>zēloma</code> で出力します。</p></details>
+          </details>
+          <div class="batch-control">
+            <label for="batch">照合対象</label>
+            <select id="batch">
+              <option value="excerpt" id="excerpt-option">抜粋</option>
+              <option value="bulk" id="bulk-option" disabled>全記録</option>
+            </select>
+          </div>
+          <div class="workbench">
+            <div class="editor-pane">
+              <div class="pane-header">
+                <label for="code">ソースコード</label>
+                <select class="script-select" aria-label="アルディア語とコードの表記" data-script-select hidden>
+                  <option value="latin">ラテン文字</option>
+                  <option value="ardia-standard">アルディア文字（通常）</option>
+                  <option value="ardia-segment" selected>アルディア文字（セグメント）</option>
+                </select>
+              </div>
+              <textarea id="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+              <div class="editor-footer">
+                <button class="button primary" id="run" type="button">実行して照合</button>
+                <button class="button secondary" id="stop" type="button" disabled>停止</button>
+                <button class="reset-draft" id="reset" type="button">初期コードに戻す</button>
+              </div>
+            </div>
+            <div class="result-pane">
+              <div class="pane-header"><strong>照合ログ</strong></div>
+              <div class="result-body">
+                <p id="run-status" role="status"></p>
+                <pre id="stdout" class="alpess-script" aria-label="標準出力" tabindex="0" hidden></pre>
+                <p id="diagnostic" class="error" role="alert" hidden><span id="diagnostic-location"></span><code id="diagnostic-code" hidden></code><span id="diagnostic-text"></span></p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <footer class="archive-footer">照合状況と作業中のコードをこの端末に保存します。</footer>
+    </div>
+  </main>
+</body>
+</html>

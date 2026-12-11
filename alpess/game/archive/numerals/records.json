@@ -1,0 +1,10 @@
+{
+  "excerptSize": 2,
+  "batchSize": 128,
+  "groups": [
+    {"id": "valaria", "name": "ヴァラリア語", "forms": ["kenti", "tax", "kav", "azam", "tari"]},
+    {"id": "south-valaria", "name": "南方ヴァラリア語", "forms": ["xav", "tari", "gazam", "tax", "xenti"]},
+    {"id": "lotraz", "name": "ロトラズ語", "forms": ["tak", "henti", "gazam", "haf", "tari"]},
+    {"id": "lefal", "name": "レファル語", "forms": ["täri", "tah", "haf", "gazam", "henti"]}
+  ]
+}

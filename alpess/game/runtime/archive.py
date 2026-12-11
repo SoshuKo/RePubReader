@@ -2,7 +2,7 @@
 
 import json
 
-from frontend import Diagnostic, STRING
+from frontend import ArrayType, Diagnostic, STRING, UNIT
 from interpreter import execute, verified_function
 
 
@@ -82,3 +82,74 @@ def assess_chronology(source, records):
 
 def run_chronology(source, records_json):
     return json.dumps(assess_chronology(source, json.loads(records_json)), ensure_ascii=False)
+
+
+def numeral_values(groups, dictionaries):
+    """Accept only unambiguous single-digit readings from the specified source languages."""
+    decoded = {}
+    for group in groups:
+        entries = dictionaries.get(group["id"], ())
+        digits = {word: set() for word in group["forms"]}
+        for word, meaning, _ipa, _kana, _native, part_of_speech, *_ in entries:
+            if word in digits and part_of_speech == "数詞" and len(meaning) == 1 and meaning in "0123456789":
+                digits[word].add(int(meaning))
+        for word, values in digits.items():
+            if len(values) != 1:
+                return None
+            value = next(iter(values))
+            if word in decoded and decoded[word] != value:
+                return None
+            decoded[word] = value
+    return decoded
+
+
+def assess_numerals(source, records, dictionaries, bulk=False):
+    result = execute_for_assessment(source)
+    if result["error"] or result["exitCode"] != 0:
+        return result
+
+    groups = records["groups"]
+    values = numeral_values(groups, dictionaries)
+    if values is None:
+        result["feedback"] = "転写と辞書の語義を照合できません。資料を再読み込みしてください。"
+        return result
+    excerpt = tuple(word for group in groups for word in group["forms"][:records["excerptSize"]])
+    expected = "".join(f"{values[word]}\n" for word in excerpt)
+    try:
+        decoder = verified_function(source, "decode", (STRING,), 64)
+        words = values if bulk else excerpt
+        if (result["stdout"] != expected or decoder is None
+                or not all(decoder.call("decode", (word,)) == values.get(word, -1) for word in (*words, ""))):
+            result["feedback"] = "語形を辞書と照合し、decode が数値を返すようにしてください。"
+            return result
+        if not bulk:
+            result["passed"] = True
+            return result
+
+        transcriber = verified_function(source, "transcribe", (ArrayType(STRING),), UNIT)
+        if transcriber is None:
+            result["feedback"] = "transcribe は文字列の配列を一つ受け取る関数にしてください。"
+            return result
+        forms = [group["forms"] for group in groups]
+        batch = []
+        for position in range(records["batchSize"]):
+            row, column = divmod(position, len(forms))
+            terms = forms[(row + column) % len(forms)]
+            batch.append(terms[(row * 3 + column + row // 7) % len(terms)])
+        transcriber.call("transcribe", (tuple(batch),))
+        result["stdout"] = "".join(transcriber.output)
+        expected = [f"{values[word]}\n" for word in batch]
+        alternate = ("?", *reversed(excerpt))
+        transcriber.call("transcribe", (alternate,))
+        result["passed"] = (
+            transcriber.output == [*expected, *(f"{values.get(word, -1)}\n" for word in alternate)]
+        )
+        result["feedback"] = "transcribe が受け取った配列の順に、数値を1行ずつ出力してください。"
+    except (Diagnostic, RecursionError):
+        result["feedback"] = "転写の照合を完了できませんでした。"
+    return result
+
+
+def run_numerals(source, records_json, dictionary_json, bulk):
+    result = assess_numerals(source, json.loads(records_json), json.loads(dictionary_json), bulk)
+    return json.dumps(result, ensure_ascii=False)

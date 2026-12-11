@@ -1,4 +1,4 @@
-import {element, indexSaveKey, loadDocument, openWorkbench} from "./document.js?v=f3d53e6aed31";
+import {element, indexSaveKey, loadDocument, openWorkbench} from "./document.js?v=932b5596ef46";
 
 function dictionaryWord(word) {
   const url = new URL("../../../languages/dictionary/", location.href);
@@ -40,7 +40,7 @@ function openRecord({sample, codes, unclassified}) {
   ].join("\n");
   openWorkbench({
     saveKey: indexSaveKey,
-    workerUrl: "../runtime/worker.js?v=ff560945c61b",
+    workerUrl: "../runtime/worker.js?v=acd8b7e35c4e",
     lesson: "index-words",
     source,
     passMessage: "索引の照合を完了しました。",

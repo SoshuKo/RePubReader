@@ -54,8 +54,7 @@ export function mountWorkbench({workerUrl, request, onActive, onPass, passMessag
       diagnostic.hidden = false;
       status.textContent = "コードを確認してください。";
     } else if (result.passed) {
-      onPass();
-      status.textContent = passMessage;
+      status.textContent = onPass() ?? passMessage;
     } else {
       status.textContent = result.feedback || "終了値が 0 になるように確認してください。";
     }
