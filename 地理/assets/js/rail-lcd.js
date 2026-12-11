@@ -64,6 +64,26 @@ const RailLCD=(()=>{
  }
  const fmt=n=>{const m=Math.floor(n+1e-7);return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");};
  const duration=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+ // Spell out numbers rather than displaying Arabic numerals with a different font.
+ const digitWords={k:["gïnuï","ghír","jìu","gíje","hrïl","cïlíl","fïrï","bïrï","tï","dïrím"],ar:["till","gan","swo","lo","pé","peng","tar","diwitt","giwitt","niwitt"]};
+ function cardinal(n,lang){
+  const d=digitWords[lang];
+  if(n<10)return d[n];
+  const ten=Math.floor(n/10),one=n%10;
+  if(n<100){
+   if(lang==="k")return (ten===1?"bìu":d[ten]+"-bìu")+(one?" prī "+d[one]:"");
+   return (ten===1?"sor":d[ten]+"-de-sor")+(one?d[one]:"");
+  }
+  if(n<1000){const h=Math.floor(n/100),r=n%100;return lang==="k"?(h===1?"tïnïu":d[h]+"-tïnïu")+(r?" prī "+cardinal(r,lang):""):(h===1?"quor":d[h]+"-de-quor")+(r?"-de-"+cardinal(r,lang):"");}
+  return String(n).split("").map(c=>d[Number(c)]).join(" ");
+ }
+ function numberText(value,lang){
+  const s=String(value);
+  if(lang==="ja")return s;
+  // Clock fields retain both digits, including the leading zero. Other counts use cardinal words.
+  return s.replace(/\d+:\d+|\d+/g,part=>part.includes(":")?part.split(":").map(group=>[...group].map(c=>digitWords[lang][Number(c)]).join(" ")).join(" : "):cardinal(Number(part),lang));
+ }
+ function numberDisplay(value,lang){const s=numberText(value,lang);return lang==="k"?karabal(s):s;}
  function mount(dialog,lines){
   const screen=dialog.querySelector(".lcd-screen"),body=dialog.querySelector(".lcd-content"),selector=dialog.querySelector("#lcdLanguage");
   let t=null,minute=0,lang="ja",key="",returnFocus=null;
@@ -75,7 +95,7 @@ const RailLCD=(()=>{
    return x;
   }
   function label(k){return words(translate(k,lang));}
-  function number(value){const x=element("b","lcd-num");x.textContent=value;return x;}
+  function number(value){const x=element("b","lcd-num");x.textContent=numberDisplay(value,lang);if(lang!=="ja"){x.setAttribute("aria-label",numberText(value,lang));x.lang=lang==="ar"?"art":"und";}return x;}
   function item(k,value){const x=element("div","lcd-stat");x.append(label(k),number(value));return x;}
   function stationWord(e,cls=""){return words(station(e.name,lang),cls);}
   function render(force=false){
@@ -121,6 +141,6 @@ const RailLCD=(()=>{
   dialog.addEventListener("close",()=>{t=null;key="";if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});});
   return {open(train,m){t=train;minute=m;returnFocus=document.activeElement;if(!dialog.open)dialog.showModal();render(true);},update(train,m){if(dialog.open&&t?.id===train?.id){minute=m;render();}},close(){if(dialog.open)dialog.close();}};
  }
- return {mount,karabal,station,line,model,ardiaName};
+ return {mount,karabal,station,line,model,ardiaName,numberText,numberDisplay};
 })();
 if(typeof module!=="undefined")module.exports=RailLCD;
