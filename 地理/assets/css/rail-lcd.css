@@ -27,9 +27,8 @@
 
 .lcd-up-next{display:flex;gap:8px;align-items:center;color:#345770;font-size:clamp(13px,2vw,21px);font-weight:700;flex-wrap:wrap}
 
-/* Native number words replace Arabic digits in both fictional languages. */
-.lcd-screen[data-language="ar"] .lcd-num{font-family:ArdiaLCD,serif;font-weight:400;font-synthesis:none}
-.lcd-screen[data-language="k"] .lcd-num{font-family:KarabalLCD,serif;font-weight:400;font-synthesis:none}
-
-.lcd-screen:not([data-language="ja"]) .lcd-num{white-space:normal;overflow-wrap:anywhere;line-height:1.4;min-width:0;max-width:100%;font-variant-numeric:normal}.lcd-screen:not([data-language="ja"]) .lcd-clock{min-width:0;max-width:46%;flex-shrink:1}.lcd-screen:not([data-language="ja"]) .lcd-clock .lcd-num{font-size:clamp(15px,2.3vw,24px)}.lcd-screen:not([data-language="ja"]) .lcd-stat .lcd-num{font-size:clamp(14px,2vw,23px)}.lcd-screen:not([data-language="ja"]) .lcd-route-head{gap:12px;flex-wrap:wrap}.lcd-screen[data-language="k"] .lcd-num{text-align:right;font-feature-settings:"ccmp" 1,"calt" 1}.lcd-screen:not([data-language="ja"]) .lcd-node .lcd-num{font-size:clamp(11px,1.5vw,15px)}
-@media(max-width:620px){.lcd-screen:not([data-language="ja"]) .lcd-node{grid-template-columns:18px minmax(0,1fr) minmax(0,1fr) auto}.lcd-screen:not([data-language="ja"]) .lcd-clock{max-width:45%}.lcd-screen:not([data-language="ja"]) .lcd-stat .lcd-num{font-size:13px}}
+/* Dedicated digit fonts retain the original 0–9 glyphs from the uploaded typefaces. */
+@font-face{font-family:KarabalLCDDigits;src:url("../fonts/karabal-lcd-digits.woff2") format("woff2");font-style:normal;font-weight:400;font-display:block;unicode-range:U+0020,U+002D,U+002F,U+0030-003A,U+2013}
+@font-face{font-family:ArdiaLCDDigits;src:url("../fonts/ardia-lcd-digits.woff2") format("woff2");font-style:normal;font-weight:400;font-display:block;unicode-range:U+0020,U+002D,U+002F,U+0030-003A,U+2013}
+.lcd-screen[data-language="ar"] .lcd-num{font-family:ArdiaLCDDigits;font-weight:400;font-synthesis:none;font-feature-settings:normal}
+.lcd-screen[data-language="k"] .lcd-num{font-family:KarabalLCDDigits;font-weight:400;font-synthesis:none;font-feature-settings:normal}
