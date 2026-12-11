@@ -34,6 +34,18 @@ class ReaderContent(unittest.TestCase):
         self.assertIn('その他/visa-top.html',source)
 
 
+    def test_home_live_rail_preview(self):
+        home=(ROOT/'index.html').read_text()
+        self.assertIn('id="home-rail-preview"',home)
+        self.assertIn('id="home-rail-trains"',home)
+        self.assertLess(home.index('id="home-rail-preview"'),home.index('id="updates"'))
+        for path in ('assets/reader/home-rail.css','assets/reader/home-rail.js','地理/assets/js/rail-network.js','地理/assets/js/rail-timetable.js'):
+            self.assertIn(path+'?v=',home)
+            self.assertTrue((ROOT/path).is_file())
+        preview=home.split('id="home-rail-preview"',1)[1].split('</section>',1)[0]
+        self.assertIn('href="地理/realtimemap.html"',preview)
+        self.assertNotIn('<iframe',preview)
+
     def test_home_update_reuses_status_details(self):
         home=(ROOT/'index.html').read_text()
         status=(ROOT/'site-status.html').read_text()
