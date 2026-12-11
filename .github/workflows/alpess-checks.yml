@@ -1,0 +1,22 @@
+name: Alpess regression checks
+on:
+  pull_request:
+    paths:
+      - 'alpess/**'
+      - '_alpess/**'
+      - 'tests/**'
+      - '.github/workflows/alpess-checks.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Alpess runtime and native tests
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s _alpess -p 'test_*.py'
+      - name: Site Python tests
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests
+      - name: Site Node tests
+        run: node --test tests/*.test.cjs
