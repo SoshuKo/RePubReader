@@ -3,17 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Alpess の日本語ドキュメント。言語仕様、技術辞典、入門、サンプルと løveta の使い方。">
-  <title>Alpess — 言語ドキュメント</title>
+  <title>Alpess｜アルディア語で書くプログラミング言語 | RePubS</title>
+  <meta name="description" content="Alpessは、亜空世界の創作言語・アルディア語で書く静的型付けのプログラミング言語です。入門、言語仕様、技術辞典、サンプルを掲載し、ブラウザで試せます。">
   <link rel="canonical" href="https://soshuko.github.io/RePubReader/alpess/">
-  <meta property="og:title" content="Alpess — 言語ドキュメント">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RePubS">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:title" content="Alpess｜アルディア語で書くプログラミング言語 | RePubS">
+  <meta property="og:description" content="Alpessは、亜空世界の創作言語・アルディア語で書く静的型付けのプログラミング言語です。入門、言語仕様、技術辞典、サンプルを掲載し、ブラウザで試せます。">
   <meta property="og:url" content="https://soshuko.github.io/RePubReader/alpess/">
   <meta property="og:image" content="https://soshuko.github.io/RePubReader/alpess/assets/alpess.png">
+  <meta property="og:image:alt" content="Alpess のロゴ">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Alpess","url":"https://soshuko.github.io/RePubReader/alpess/","description":"Alpessは、亜空世界の創作言語・アルディア語で書く静的型付けのプログラミング言語です。入門、言語仕様、技術辞典、サンプルを掲載し、ブラウザで試せます。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"RePubS","url":"https://soshuko.github.io/RePubReader/index.html"}}</script>
   <link rel="icon" href="./assets/alpess.png" type="image/png">
   <link rel="stylesheet" href="./assets/site.css?v=08a964b209d9">
   <script src="./assets/script-display.js?v=b102ec559764" defer></script>
   <script src="./assets/site.js" defer></script>
+  <script defer src="../assets/reader/analytics.js?v=f57db07b2392"></script>
+  <script defer src="./assets/analytics-events.js?v=29086aa8f079"></script>
 </head>
 <body>
   <a class="skip" href="#main">本文へ移動</a>
@@ -29,7 +37,7 @@
         <a href="#glossary">技術辞典</a>
         <a href="#examples">サンプル</a>
         <a href="#cli">CLI</a>
-        <a href="./playground/">プレイグラウンド</a>
+        <a href="./playground/" data-alpess-event="alpess_playground_open">プレイグラウンド</a>
       </nav>
       <a class="reader-link" href="https://soshuko.github.io/RePubReader/">RePubReader <span aria-hidden="true">↗</span></a>
     </div>
@@ -44,7 +52,7 @@
           <p class="subtitle">アルディア語で書くプログラミング言語</p>
           <p class="summary">Alpess は静的型付けの言語です。インデントで処理のまとまりを表し、変数の型は値から推論できます。</p>
           <div class="intro-actions">
-            <a class="button primary" href="./playground/">ブラウザで実行 <span aria-hidden="true">→</span></a>
+            <a class="button primary" href="./playground/" data-alpess-event="alpess_playground_open">ブラウザで実行 <span aria-hidden="true">→</span></a>
             <a class="button secondary" href="#start">入門を読む</a>
           </div>
         </div>
@@ -106,10 +114,10 @@
         <section id="reference" aria-labelledby="reference-title">
           <h2 id="reference-title">言語仕様と動作範囲</h2>
           <p>Alpess 2.1 の字句、構文、型、標準環境、ネイティブ ABI、診断は技術文書 ALP-LS-210 を参照してください。</p>
-          <a class="document-link" href="./documents/language-reference.txt"><strong>Alpess 2.1 言語リファレンス</strong><span>ALP-LS-210 · 全文（UTF-8） <span aria-hidden="true">→</span></span></a>
+          <a class="document-link" href="./documents/language-reference.txt" data-alpess-event="alpess_reference_open"><strong>Alpess 2.1 言語リファレンス</strong><span>ALP-LS-210 · 全文（UTF-8） <span aria-hidden="true">→</span></span></a>
           <h3>教材で使える範囲</h3>
           <p>現在の教材では整数・真偽値・文字列、条件分岐と繰り返し、配列と辞書、仮想ファイルの読み書き、位置付き診断を利用できます。</p>
-          <p><a href="./playground/">プレイグラウンド</a>は Web Worker 内で動くインタープリタです。Linux x86-64 向けの開発版コンパイラ <code>løveta</code> と、構文解析・型検査を共有しています。</p>
+          <p><a href="./playground/" data-alpess-event="alpess_playground_open">プレイグラウンド</a>は Web Worker 内で動くインタープリタです。Linux x86-64 向けの開発版コンパイラ <code>løveta</code> と、構文解析・型検査を共有しています。</p>
         </section>
 
         <section id="glossary" aria-labelledby="glossary-title">
@@ -124,12 +132,12 @@
           </form>
           <p id="term-status" class="term-status" role="status" hidden></p>
           <dl id="term-results" class="explanation" hidden></dl>
-          <a class="document-link" href="./documents/technical-lexicon.txt"><strong>Alpess 2.1 総合技術辞典</strong><span>ALP-TD-210 · 全文（UTF-8） <span aria-hidden="true">→</span></span></a>
+          <a class="document-link" href="./documents/technical-lexicon.txt" data-alpess-event="alpess_lexicon_open"><strong>Alpess 2.1 総合技術辞典</strong><span>ALP-TD-210 · 全文（UTF-8） <span aria-hidden="true">→</span></span></a>
         </section>
 
         <section id="examples" aria-labelledby="examples-title">
           <h2 id="examples-title">学習用サンプル</h2>
-          <p><a href="./playground/">プレイグラウンド</a>でサンプルを開けます。手元のコンパイラで試すには、ソースをダウンロードしてください。</p>
+          <p><a href="./playground/" data-alpess-event="alpess_playground_open">プレイグラウンド</a>でサンプルを開けます。手元のコンパイラで試すには、ソースをダウンロードしてください。</p>
           <ul class="sample-list">
             <li><a href="./examples/asmel.alp" download><strong>挨拶と加算</strong><code>asmel.alp</code></a></li>
             <li><a href="./examples/branch.alp" download><strong>変数と条件分岐</strong><code>branch.alp</code></a></li>

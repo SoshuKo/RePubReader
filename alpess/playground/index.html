@@ -3,14 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Alpess のサンプルを編集し、実行結果をブラウザ内で確かめるプレイグラウンド。">
-  <title>Alpess プレイグラウンド</title>
+  <title>Alpess プレイグラウンド｜アルディア語のコードを試す | RePubS</title>
+  <meta name="description" content="亜空世界の創作言語・アルディア語で書くプログラミング言語「Alpess」をブラウザで試せます。サンプルを編集して、実行結果や診断を確認できます。">
   <link rel="canonical" href="https://soshuko.github.io/RePubReader/alpess/playground/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RePubS">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:title" content="Alpess プレイグラウンド｜アルディア語のコードを試す | RePubS">
+  <meta property="og:description" content="亜空世界の創作言語・アルディア語で書くプログラミング言語「Alpess」をブラウザで試せます。サンプルを編集して、実行結果や診断を確認できます。">
+  <meta property="og:url" content="https://soshuko.github.io/RePubReader/alpess/playground/">
+  <meta property="og:image" content="https://soshuko.github.io/RePubReader/alpess/assets/alpess.png">
+  <meta property="og:image:alt" content="Alpess のロゴ">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Alpess プレイグラウンド","url":"https://soshuko.github.io/RePubReader/alpess/playground/","description":"亜空世界の創作言語・アルディア語で書くプログラミング言語「Alpess」をブラウザで試せます。サンプルを編集して、実行結果や診断を確認できます。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"RePubS","url":"https://soshuko.github.io/RePubReader/index.html"},"mainEntity":{"@type":"WebApplication","name":"Alpess プレイグラウンド","url":"https://soshuko.github.io/RePubReader/alpess/playground/","applicationCategory":"DeveloperApplication","operatingSystem":"Web browser"}}</script>
   <link rel="icon" href="../assets/alpess.png" type="image/png">
   <link rel="stylesheet" href="../assets/site.css?v=08a964b209d9">
   <link rel="stylesheet" href="./playground.css?v=22b2eea4fdc9">
   <script src="../assets/script-display.js?v=b102ec559764" defer></script>
   <script src="./playground.js?v=28d42936477f" defer></script>
+  <script defer src="../../assets/reader/analytics.js?v=f57db07b2392"></script>
+  <script defer src="../assets/analytics-events.js?v=29086aa8f079"></script>
 </head>
 <body>
   <a class="skip" href="#main">本文へ移動</a>
@@ -81,7 +93,7 @@
     brefen 0
 </textarea>
         <div class="editor-footer" id="editor-footer" hidden>
-          <button class="button primary" id="run" type="button">実行</button>
+          <button class="button primary" id="run" data-alpess-event="alpess_run_click" type="button">実行</button>
           <button class="button secondary" id="stop" type="button" disabled>停止</button>
           <span id="keyboard-hint">Ctrl / ⌘ + Enter</span>
         </div>
