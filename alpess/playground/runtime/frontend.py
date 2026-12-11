@@ -20,10 +20,15 @@ WRITE_RESULT = 6  # dēluca[vøçabe, viezoba]
 FILE_EFFECT = "mēsle"
 FILE_READ = "mēsle.viplueen"
 FILE_WRITE = "mēsle.swuzebien"
-FILE_OPERATIONS = {FILE_READ: (FILE_RESULT, 1), FILE_WRITE: (WRITE_RESULT, 2)}
-RESULT_PAYLOADS = {FILE_RESULT: STRING, WRITE_RESULT: UNIT}
+MOKO_EFFECT = "moko"
+MOKO_SESSION = 7
+MOKO_RESOURCE = 8
+MOKO_SESSION_RESULT = 9
+MOKO_SEARCH_RESULT = 10
+MOKO_RESOURCE_RESULT = 11
+MOKO_TYPES = {"moko.pémta": MOKO_SESSION, "moko.ceslørt": MOKO_RESOURCE}
 RESULT_ARMS = {"dluçeben", "foxēten"}
-ERROR_FIELDS = {"gløke": 32, "vel": STRING}
+FIELDS = {ERROR: {"gløke": 32, "vel": STRING}, MOKO_RESOURCE: {"ema": STRING, "vel": STRING}}
 TYPES = {"pølvate": 64, "pølvate32": 32, "pølvate64": 64, "gøsima": BOOLEAN, "zēlipa": STRING}
 LENGTH_FUNCTIONS = {"gensen", "døziva", "zēlipa.gép"}
 ORDERING = {"<", "<=", ">", ">="}
@@ -178,6 +183,18 @@ class DictionaryType:
 
 ValueType = int | ArrayType | DictionaryType
 COLLECTIONS = (ArrayType, DictionaryType)
+RESULT_PAYLOADS = {
+    FILE_RESULT: STRING, WRITE_RESULT: UNIT, MOKO_SESSION_RESULT: MOKO_SESSION,
+    MOKO_SEARCH_RESULT: ArrayType(MOKO_RESOURCE), MOKO_RESOURCE_RESULT: MOKO_RESOURCE,
+}
+OPERATIONS = {
+    FILE_READ: (FILE_EFFECT, FILE_RESULT, (STRING,)),
+    FILE_WRITE: (FILE_EFFECT, WRITE_RESULT, (STRING, STRING)),
+    "moko.ciezen": (MOKO_EFFECT, MOKO_SESSION_RESULT, ()),
+    "moko.tacrēnen": (MOKO_EFFECT, WRITE_RESULT, (MOKO_SESSION,)),
+    "moko.sēnit": (MOKO_EFFECT, MOKO_SEARCH_RESULT, (MOKO_SESSION, STRING)),
+    "moko.sampo": (MOKO_EFFECT, MOKO_RESOURCE_RESULT, (MOKO_SESSION, STRING)),
+}
 
 
 @dataclass
@@ -280,9 +297,11 @@ class Function:
 
 
 class Parser:
-    def __init__(self, source):
+    def __init__(self, source, *, moko=False):
         self.tokens = iter(lex(source))
         self.token = next(self.tokens)
+        self.moko = moko
+        self.modules = {FILE_EFFECT, MOKO_EFFECT} if moko else {FILE_EFFECT}
 
     def take(self, kind):
         token = self.token
@@ -310,27 +329,40 @@ class Parser:
         token = self.take("name")
         if token.value == "dēluca":
             self.take("[")
-            first = self.take("name")
+            payload = self.typename()
             self.take(",")
             second = self.take("name")
             self.take("]")
-            if second.value != "viezoba" or first.value not in ("zēlipa", "vøçabe"):
-                raise Diagnostic(token, None, "この実装では dēluca[zēlipa, viezoba] と dēluca[vøçabe, viezoba] に対応します。")
-            return FILE_RESULT if first.value == "zēlipa" else WRITE_RESULT
+            if second.value == "viezoba":
+                for result, success in RESULT_PAYLOADS.items():
+                    if payload == success:
+                        return result
+            raise Diagnostic(token, None, "この実装で扱えない dēluca の型です。")
         if token.value == "viezoba":
             return ERROR
         if token.value == "vøçabe":
             return UNIT
         if token.value in ("zømina", "fēloma"):
             self.take("[")
-            first = self.scalar_type(self.take("name"))
+            first_token = self.take("name")
             if token.value == "fēloma":
+                first = self.scalar_type(first_token)
                 self.take(",")
                 collection = DictionaryType(first, self.scalar_type(self.take("name")))
             else:
-                collection = ArrayType(first)
+                collection = ArrayType(self.named_type(first_token))
             self.take("]")
             return collection
+        return self.named_type(token)
+
+    def named_type(self, token):
+        if self.moko and token.value == MOKO_EFFECT:
+            self.take(".")
+            member = self.take("name")
+            width = MOKO_TYPES.get(f"moko.{member.value}")
+            if width is None:
+                raise Diagnostic(member, None, f"この実装で扱えない MOKO の型です: {member.value}")
+            return width
         return self.scalar_type(token)
 
     @staticmethod
@@ -363,7 +395,7 @@ class Parser:
 
     def effect(self):
         token = self.take("name")
-        if token.value != FILE_EFFECT:
+        if token.value not in self.modules:
             raise Diagnostic(token, None, f"この実装で扱えない権限です: {token.value}")
         return token.value
 
@@ -492,10 +524,8 @@ class Parser:
                 member = self.take("name")
                 if self.token.kind == "(":
                     left.value += "." + member.value
-                elif member.value in ERROR_FIELDS:
-                    left = Expression(member, "error_field", member.value, (left,))
                 else:
-                    raise Diagnostic(member, None, "この実装では関数呼び出しと viezoba のフィールドに対応します。")
+                    left = Expression(member, "field", member.value, (left,))
             if self.accept("("):
                 left.kind = "call"
                 left.operands = self.sequence(self.expression)
@@ -534,7 +564,7 @@ class Parser:
         while self.token.kind != "eof":
             if self.accept("nēen"):
                 module = self.take("name")
-                if module.value != FILE_EFFECT:
+                if module.value not in self.modules:
                     raise Diagnostic(module, None, f"この実装で扱えないモジュールです: {module.value}")
                 if module.value in imports:
                     raise Diagnostic(module, "0302", f"インポートが重複しています: {module.value}")
@@ -568,14 +598,14 @@ def type_name(width):
         return "gøsima"
     if width == STRING:
         return "zēlipa"
-    if width == FILE_RESULT:
-        return "dēluca[zēlipa, viezoba]"
-    if width == WRITE_RESULT:
-        return "dēluca[vøçabe, viezoba]"
+    if width in RESULT_PAYLOADS:
+        return f"dēluca[{type_name(RESULT_PAYLOADS[width])}, viezoba]"
     if width == UNIT:
         return "vøçabe"
     if width == ERROR:
         return "viezoba"
+    if width in MOKO_TYPES.values():
+        return next(name for name, value in MOKO_TYPES.items() if value == width)
     return f"pølvate{width}"
 
 
@@ -619,8 +649,10 @@ class Checker:
         function = self.functions.get(expression.value)
         if function is None:
             raise Diagnostic(expression.token, "0301", f"未定義の関数です: {expression.value}")
-        if not self.function_effects(function) <= self.effects:
-            raise Diagnostic(expression.token, "0506", f"{expression.value} の呼び出しには por [mēsle] が必要です。")
+        missing = self.function_effects(function) - self.effects
+        if missing:
+            effects = ", ".join(sorted(missing))
+            raise Diagnostic(expression.token, "0506", f"{expression.value} の呼び出しには por [{effects}] が必要です。")
         return function
 
     def function_effects(self, function):
@@ -632,11 +664,15 @@ class Checker:
         if expression.kind == "call" and expression.value != "zēloma":
             if expression.value in LENGTH_FUNCTIONS:
                 return 64
-            if expression.value in FILE_OPERATIONS:
-                return FILE_OPERATIONS[expression.value][0]
+            if expression.value in OPERATIONS:
+                return OPERATIONS[expression.value][1]
             return self.callee(expression).width
-        if expression.kind == "error_field":
-            return ERROR_FIELDS[expression.value]
+        if expression.kind == "field":
+            base = self.concrete_width(expression.operands[0])
+            width = FIELDS.get(base, {}).get(expression.value)
+            if width is None:
+                raise Diagnostic(expression.token, "0401", f"{type_name(base)} に {expression.value} フィールドはありません。")
+            return width
         if expression.kind == "array":
             return self.array_type(expression)
         if expression.kind == "dictionary":
@@ -730,16 +766,17 @@ class Checker:
                 operand(item, width.key if index % 2 == 0 else width.value)
         elif kind == "index":
             self.index(expression, reachable)
-        elif kind == "error_field":
-            operand(expression.operands[0], ERROR)
-        elif kind == "call" and expression.value in FILE_OPERATIONS:
-            if FILE_EFFECT not in self.imports:
-                raise Diagnostic(expression.token, "0301", "mēsle をインポートしてください。")
-            if FILE_EFFECT not in self.effects:
-                raise Diagnostic(expression.token, "0506", "mēsle のファイル操作権限が必要です。")
-            self.check_arity(expression, FILE_OPERATIONS[expression.value][1])
-            for argument in expression.operands:
-                operand(argument, STRING)
+        elif kind == "field":
+            operand(expression.operands[0], 0)
+        elif kind == "call" and expression.value in OPERATIONS:
+            effect, _, parameters = OPERATIONS[expression.value]
+            if effect not in self.imports:
+                raise Diagnostic(expression.token, "0301", f"{effect} をインポートしてください。")
+            if effect not in self.effects:
+                raise Diagnostic(expression.token, "0506", f"{effect} の操作権限が必要です。")
+            self.check_arity(expression, len(parameters))
+            for argument, parameter in zip(expression.operands, parameters):
+                operand(argument, parameter)
         elif kind == "call" and expression.value in LENGTH_FUNCTIONS:
             self.check_arity(expression, 1)
             argument = expression.operands[0]
@@ -874,7 +911,7 @@ class Checker:
         if isinstance(statement, ResultMatch):
             result_type = self.value(statement.value, reachable=reachable)
             if result_type not in RESULT_PAYLOADS:
-                raise Diagnostic(statement.value.token, "0401", "この smaxen にはファイル操作の dēluca が必要です。")
+                raise Diagnostic(statement.value.token, "0401", "この smaxen には dēluca が必要です。")
             statement.slot = self.allocate_slot()
             seen = set()
             falls_through = False
@@ -958,8 +995,8 @@ class Checker:
         return True
 
 
-def check(source, grants=frozenset()):
-    functions, imports, eof = Parser(source).parse()
+def check(source, grants=frozenset(), *, moko=False):
+    functions, imports, eof = Parser(source, moko=moko).parse()
     entry = functions.get("asmel")
     if entry is None:
         raise Diagnostic(eof, None, "この実装では明示的な asmel が必要です。")
@@ -967,8 +1004,10 @@ def check(source, grants=frozenset()):
         raise Diagnostic(entry.token, "0404", "asmel に引数は指定できません。")
     if entry.width not in (32, UNIT):
         raise Diagnostic(entry.token, "0401", "asmel の戻り型には pølvate32 または vøçabe が必要です。")
-    if not entry.effects <= grants:
-        raise Diagnostic(entry.token, "0506", "asmel に必要な mēsle 権限が付与されていません。")
+    missing = entry.effects - grants
+    if missing:
+        effects = ", ".join(sorted(missing))
+        raise Diagnostic(entry.token, "0506", f"asmel に必要な権限が付与されていません: {effects}")
     for function in functions.values():
         checker = Checker(functions, function, imports, grants)
         if checker.block(function.statements) and function.width != UNIT:

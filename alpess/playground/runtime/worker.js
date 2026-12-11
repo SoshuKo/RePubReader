@@ -1,6 +1,6 @@
 "use strict";
 
-importScripts("./engine.js");
+importScripts("./engine.js" + self.location.search);
 
 const base = new URL("./", self.location.href);
 let initialization;

@@ -115,6 +115,38 @@ const lessons = [
       "",
     ].join("\n"),
   },
+  {
+    id: "moko",
+    title: "モコで資料を探す",
+    allowMoko: true,
+    instruction: "まず「MOKO API の実行を許可」だけを選び、同意がない場合の出力を確かめます。その後、検索・閲覧に同意し、search の moko.sēnit に空の文字列の代わりに引数 word を渡してください。「録音」に該当する資料IDが1行ずつ表示されます。",
+    material: "モコは実習用の目録から、規定の48件（record-48）、規定外の1件（record-49）、研究利用への回答（decision-01）を探せます。録音を残した理由を記録したのは、試作機モココココです。目録には作品中の出来事の要約を登録しています。",
+    references: [
+      recordingSource,
+      {href: "../../novels/aduin/ep03.html", text: "『アデューン！』EP03「自主制作」"},
+    ],
+    hint: "moko.ciezen でセッションを開き、moko.sēnit(ben, word) で検索します。結果の配列が空なら何も出力されません。0506 は実行権限不足、7002 は検索・閲覧への同意がない場合です。最後に moko.tacrēnen でセッションを閉じます。",
+    source: [
+      "nēen moko",
+      "",
+      "çimen search(ben: moko.pémta, word: zēlipa) -> vøçabe por [moko]:",
+      '    smaxen moko.sēnit(ben, ""):',
+      "        ma dēluca.dluçeben(records):",
+      "            suç record we records:",
+      "                zēloma(record.ema)",
+      "        ma dēluca.foxēten(error):",
+      "            zēloma(error.gløke)",
+      "",
+      "çimen asmel() -> vøçabe por [moko]:",
+      "    smaxen moko.ciezen():",
+      "        ma dēluca.dluçeben(ben):",
+      '            search(ben, "録音")',
+      "            moko.tacrēnen(ben)",
+      "        ma dēluca.foxēten(error):",
+      "            zēloma(error.gløke)",
+      "",
+    ].join("\n"),
+  },
 ];
 
 const saveKey = "alpess-training-v1";
@@ -123,6 +155,8 @@ const runButton = element("run");
 const stopButton = element("stop");
 const nextButton = element("next");
 const allowFiles = element("allow-files");
+const allowMoko = element("allow-moko");
+const searchConsent = element("search-consent");
 const status = element("run-status");
 const output = element("stdout");
 const diagnostic = element("diagnostic");
@@ -196,6 +230,9 @@ function openLesson(index, moveFocus) {
   element("hint-text").textContent = lesson.hint;
   element("file-permission").hidden = !lesson.allowFiles;
   allowFiles.checked = false;
+  element("moko-permission").hidden = !lesson.allowMoko;
+  allowMoko.checked = false;
+  searchConsent.checked = false;
   code.value = state.drafts[lesson.id] ?? lesson.source;
   clearResult();
   status.textContent = "実行すると、出力と課題の確認結果をここに表示します。";
@@ -210,6 +247,8 @@ function setActive(value) {
   runButton.disabled = value;
   stopButton.disabled = !value;
   allowFiles.disabled = value;
+  allowMoko.disabled = value;
+  searchConsent.disabled = value;
   element("reset").disabled = value;
   renderProgress();
 }
@@ -254,7 +293,7 @@ function run() {
   }
   status.textContent = worker ? "実行を準備しています…" : "実行環境を読み込んでいます…";
   setActive(true);
-  try { worker ??= new Worker("./runtime/worker.js?v=8425355c0d5f"); } catch {
+  try { worker ??= new Worker("./runtime/worker.js?v=028f2d2dd0a1"); } catch {
     stop("このブラウザでは実行環境を起動できません。");
     return;
   }
@@ -277,7 +316,9 @@ function run() {
   timer = setTimeout(() => stop("実行環境の読み込みが時間内に完了しませんでした。"), 45000);
   const lesson = lessons[state.index];
   current.postMessage({type: "run", lesson: lesson.id, source: code.value,
-    allowFiles: Boolean(lesson.allowFiles && allowFiles.checked)});
+    allowFiles: Boolean(lesson.allowFiles && allowFiles.checked),
+    allowMoko: Boolean(lesson.allowMoko && allowMoko.checked),
+    searchConsent: Boolean(lesson.allowMoko && searchConsent.checked)});
 }
 
 code.addEventListener("input", () => {

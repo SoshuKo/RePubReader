@@ -8,9 +8,9 @@
   <link rel="canonical" href="https://soshuko.github.io/RePubReader/alpess/game/">
   <link rel="icon" href="../assets/alpess.png" type="image/png">
   <link rel="stylesheet" href="../assets/site.css">
-  <link rel="stylesheet" href="./game.css?v=dc2cc43405d3">
+  <link rel="stylesheet" href="./game.css?v=5c3093dc00c2">
   <script src="../assets/script-display.js" defer></script>
-  <script src="./game.js?v=e1e02ba1e1c8" defer></script>
+  <script src="./game.js?v=6425abfbc0d2" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">本文へ移動</a>
@@ -49,9 +49,14 @@
           <summary>ヒントを見る</summary>
           <p id="hint-text"></p>
         </details>
-        <div class="file-permission" id="file-permission" hidden>
+        <div class="permissions" id="file-permission" hidden>
           <label><input type="checkbox" id="allow-files" aria-describedby="file-permission-note"> 仮想ファイル操作を許可</label>
           <p id="file-permission-note">実習用の文書にアクセスできます。作業用ファイルは実行ごとに初期化されます。</p>
+        </div>
+        <div class="permissions" id="moko-permission" role="group" aria-label="MOKO の許可設定" hidden>
+          <div><label><input type="checkbox" id="allow-moko" aria-describedby="moko-permission-note"> MOKO API の実行を許可</label></div>
+          <div><label><input type="checkbox" id="search-consent" aria-describedby="moko-permission-note"> 資料の検索・閲覧に同意</label></div>
+          <p id="moko-permission-note">検索対象は実習用の目録です。入力した検索語を外部には送信しません。</p>
         </div>
         <section class="workbench" aria-label="課題の実行">
           <div class="editor-pane">
@@ -80,7 +85,7 @@
             </div>
           </div>
         </section>
-        <p class="finish" id="finish" hidden>公開中の課題をすべて終えました。続く課題では、MOKO API を扱います。</p>
+        <p class="finish" id="finish" hidden>チュートリアルの全6課題を完了しました。</p>
       </section>
     </div>
     <footer class="training-footer"><span>進み具合と編集中のコードは、このブラウザに保存されます。</span><a href="../#reference">言語仕様</a></footer>

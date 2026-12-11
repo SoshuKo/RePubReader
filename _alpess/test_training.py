@@ -7,6 +7,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "alpess/game/runtime"), str(ROOT / "alpess/playground/runtime")]
 from training import DECISION_TEXT, assess
+from interpreter import execute
+from moko_mock import Consent, MokoMock, Resource
 
 
 class TrainingTests(unittest.TestCase):
@@ -93,3 +95,58 @@ class TrainingTests(unittest.TestCase):
         spoofed = assess("archive", source.replace("copy, text", f'copy, "{constant}"'), True)
         self.assertEqual(spoofed["stdout"], DECISION_TEXT + "\n")
         self.assertFalse(spoofed["passed"])
+
+    def test_moko_requires_a_grant_consent_and_a_live_search(self):
+        source = (
+            "nēen moko\n"
+            "çimen search(ben: moko.pémta, word: zēlipa) -> vøçabe por [moko]:\n"
+            "    smaxen moko.sēnit(ben, word):\n"
+            "        ma dēluca.dluçeben(records):\n"
+            "            suç record we records:\n"
+            "                zēloma(record.ema)\n"
+            "        ma dēluca.foxēten(error):\n"
+            "            zēloma(error.gløke)\n"
+            "çimen asmel() -> vøçabe por [moko]:\n"
+            "    smaxen moko.ciezen():\n"
+            "        ma dēluca.dluçeben(ben):\n"
+            '            search(ben, "録音")\n'
+            "            moko.tacrēnen(ben)\n"
+            "        ma dēluca.foxēten(error):\n"
+            "            zēloma(error.gløke)\n"
+        )
+        self.assertEqual(assess("moko", source, search_consent=True)["error"]["code"], "0506")
+        denied = assess("moko", source, allow_moko=True)
+        self.assertEqual(denied["stdout"], "7002\n")
+        self.assertFalse(denied["passed"])
+        self.assertIsNotNone(assess("start", source, allow_moko=True, search_consent=True)["error"])
+        self.assertTrue(assess("moko", source, allow_moko=True, search_consent=True)["passed"])
+        spoof = source.replace("ben, word", 'ben, "録音"')
+        spoofed = assess("moko", spoof, allow_moko=True, search_consent=True)
+        self.assertEqual(spoofed["stdout"], "record-48\nrecord-49\n")
+        self.assertFalse(spoofed["passed"])
+
+    def test_moko_page_reads_require_a_live_session_and_a_registered_page(self):
+        source = (
+            "nēen moko\n"
+            "çimen read(ben: moko.pémta, page: zēlipa) -> vøçabe por [moko]:\n"
+            "    sace result: dēluca[moko.ceslørt, viezoba] = moko.sampo(ben, page)\n"
+            "    smaxen result:\n"
+            "        ma dēluca.dluçeben(record):\n"
+            "            zēloma(record.vel)\n"
+            "        ma dēluca.foxēten(error):\n"
+            "            zēloma(error.gløke)\n"
+            "çimen asmel() -> vøçabe por [moko]:\n"
+            "    smaxen moko.ciezen():\n"
+            "        ma dēluca.dluçeben(ben):\n"
+            '            read(ben, "record")\n'
+            '            read(ben, "elsewhere")\n'
+            "            moko.tacrēnen(ben)\n"
+            '            read(ben, "record")\n'
+            "        ma dēluca.foxēten(error):\n"
+            "            zēloma(error.gløke)\n"
+        )
+        host = MokoMock((Resource("record", "資料の本文"),), enabled=True, consent=Consent(sēnit=True))
+        result = execute(source, moko_host=host, allow_moko=True)
+        self.assertEqual(result, {"stdout": "資料の本文\n7011\n7001\n", "exitCode": 0, "error": None})
+        wrong_type = source.replace("moko.sampo(ben, page)", "moko.sampo(page, page)")
+        self.assertEqual(execute(wrong_type, moko_host=host, allow_moko=True)["error"]["code"], "0401")

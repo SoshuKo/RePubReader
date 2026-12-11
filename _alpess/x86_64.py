@@ -99,7 +99,7 @@ class Encoder:
             else:
                 target = self.labels[name]
             self.call_with_operands(target, expression.operands)
-        elif expression.kind == "error_field":
+        elif expression.kind == "field":
             target = "alpess_error_code" if expression.value == "gløke" else "alpess_error_message"
             self.call_with_operands(target, expression.operands)
         elif expression.kind == "comparison":

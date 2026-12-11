@@ -2,8 +2,9 @@
 
 import json
 
-from frontend import ArrayType, Diagnostic, DictionaryType, FILE_EFFECT, STRING, UNIT, check
+from frontend import ArrayType, Diagnostic, DictionaryType, FILE_EFFECT, MOKO_EFFECT, MOKO_SESSION, STRING, UNIT, check
 from interpreter import Interpreter, execute
+from moko_mock import Consent, MokoMock, Resource
 
 
 TOTAL_CASES = ((48, 1), (3, 2), (0, 9), (7, 0))
@@ -23,10 +24,24 @@ ARCHIVE_CASES = (
     ("forms/missing.txt", "scratch/old.txt", {"scratch/old.txt": "旧記録"}, False),
     ("forms/answer.txt", "../outside.txt", {"forms/answer.txt": "原文"}, False),
 )
+MOKO_CATALOGUE = (
+    Resource("record-48", "モコ用の規定の録音は48種。"),
+    Resource("record-49", "規定外の録音が1件持ち込まれた。モココココは残した理由を記録した。"),
+    Resource("decision-01", "レスクーンは音声の研究利用を打診し、権利者の不同意を受け入れた。"),
+)
+MOKO_CASES = (
+    ("録音", True, ["record-48\n", "record-49\n"]),
+    ("研究利用", True, ["decision-01\n"]),
+    ("  RECORD-49  ", True, ["record-49\n"]),
+    ("該当なし", True, []),
+    ("", True, ["7000\n"]),
+    ("録音", False, ["7002\n"]),
+)
+ALTERNATE_CATALOGUE = (Resource("sample-01", "実習用の録音。"),)
 
 
-def verified_function(source, name, parameter_types, return_type, *, allow_files=False):
-    functions = check(source, frozenset({FILE_EFFECT}) if allow_files else frozenset())
+def verified_function(source, name, parameter_types, return_type, *, grants=frozenset()):
+    functions = check(source, grants, moko=MOKO_EFFECT in grants)
     function = functions.get(name)
     if (function is None or function.width != return_type
             or tuple(parameter.width for parameter in function.parameters) != parameter_types):
@@ -36,10 +51,15 @@ def verified_function(source, name, parameter_types, return_type, *, allow_files
     return interpreter
 
 
-def assess(lesson, source, allow_files=False):
+def assess(lesson, source, allow_files=False, allow_moko=False, search_consent=False):
     files = lesson == "archive"
     fixtures = {DECISION_PATH: DECISION_TEXT} if files else None
-    shown = execute(source, allow_files=files and allow_files, fixtures=fixtures)
+    moko_host = (
+        MokoMock(MOKO_CATALOGUE, enabled=allow_moko, consent=Consent(sēnit=search_consent))
+        if lesson == "moko" else None
+    )
+    shown = execute(source, allow_files=files and allow_files, fixtures=fixtures,
+                    moko_host=moko_host, allow_moko=allow_moko)
     shown["passed"] = False
     shown["feedback"] = ""
     if shown["error"] or shown["exitCode"] != 0:
@@ -77,13 +97,27 @@ def assess(lesson, source, allow_files=False):
             )
             shown["feedback"] = "配列の順に、指定した語を説明文に含む番号だけを出力してください。"
         elif lesson == "archive":
-            interpreter = verified_function(source, "archive", (STRING, STRING), UNIT, allow_files=allow_files)
+            grants = frozenset({FILE_EFFECT}) if allow_files else frozenset()
+            interpreter = verified_function(source, "archive", (STRING, STRING), UNIT, grants=grants)
             shown["passed"] = (
                 shown["stdout"] == DECISION_TEXT + "\n" and interpreter is not None
                 and all(check_archive(interpreter, original, copy, initial, succeeds)
                         for original, copy, initial, succeeds in ARCHIVE_CASES)
             )
             shown["feedback"] = "資料にある元のパスを開き、読み込んだ本文を書き込んでから読み戻してください。"
+        elif lesson == "moko":
+            if not search_consent:
+                shown["feedback"] = "資料の検索・閲覧への同意を有効にしてから実行してください。"
+                return shown
+            interpreter = verified_function(source, "search", (MOKO_SESSION, STRING), UNIT,
+                                            grants=frozenset({MOKO_EFFECT}))
+            shown["passed"] = (
+                allow_moko and shown["stdout"] == "".join(MOKO_CASES[0][2]) and interpreter is not None
+                and all(check_moko(interpreter, word, consent, expected)
+                        for word, consent, expected in MOKO_CASES)
+                and check_moko(interpreter, "録音", True, ["sample-01\n"], catalog=ALTERNATE_CATALOGUE)
+            )
+            shown["feedback"] = "検索語に引数 word を使い、成功時に資料ID、失敗時にエラー番号を表示してください。"
     except (Diagnostic, RecursionError):
         shown["feedback"] = "入力を変えた確認用の教材で、実行を完了できませんでした。"
     return shown
@@ -101,6 +135,7 @@ def check_catalogue(interpreter, order, notes, word):
     return interpreter.output[before:] == [f"{number}\n" for number in order
                                           if number in notes and word in notes[number]]
 
+
 def check_archive(interpreter, original, copy, initial, succeeds):
     interpreter.files = dict(initial)
     before = len(interpreter.output)
@@ -112,5 +147,14 @@ def check_archive(interpreter, original, copy, initial, succeeds):
     return interpreter.files == initial and interpreter.output[before:] == [code + "\n"]
 
 
-def run_training(lesson, source, allow_files=False):
-    return json.dumps(assess(lesson, source, allow_files), ensure_ascii=False)
+def check_moko(interpreter, word, consent, expected, *, catalog=MOKO_CATALOGUE):
+    host = MokoMock(catalog, enabled=True, consent=Consent(sēnit=consent))
+    interpreter.moko_host = host
+    session = host.ciezen().value
+    before = len(interpreter.output)
+    interpreter.call("search", (session, word))
+    return interpreter.output[before:] == expected
+
+
+def run_training(lesson, source, allow_files=False, allow_moko=False, search_consent=False):
+    return json.dumps(assess(lesson, source, allow_files, allow_moko, search_consent), ensure_ascii=False)

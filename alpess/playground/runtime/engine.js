@@ -8,10 +8,11 @@ async function fetchAlpessText(url) {
 
 async function loadAlpessRuntime(base, extraFiles = {}) {
   const runtime = new URL("./pyodide/", base);
+  const version = self.location.search;
   importScripts(new URL("pyodide.js", runtime).href);
   const files = {
-    "frontend.py": new URL("./frontend.py", base),
-    "interpreter.py": new URL("./interpreter.py", base),
+    "frontend.py": new URL("./frontend.py" + version, base),
+    "interpreter.py": new URL("./interpreter.py" + version, base),
     ...extraFiles,
   };
   const [pyodide, sources] = await Promise.all([

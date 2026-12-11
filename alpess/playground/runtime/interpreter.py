@@ -1,4 +1,4 @@
-"""Execute a checked Alpess AST using browser-supplied virtual files."""
+"""Execute a checked Alpess AST with host-supplied resources."""
 
 import json
 from dataclasses import dataclass
@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from frontend import (
     Assignment, BOOLEAN, COMPARISONS, Conditional, Declaration, Diagnostic,
     FILE_EFFECT, FILE_READ, FILE_WRITE, ForEach, ForRange, LENGTH_FUNCTIONS,
-    LoopControl, ResultMatch, Return, UNIT, While, check,
+    LoopControl, MOKO_EFFECT, OPERATIONS, ResultMatch, Return, UNIT, While, check,
 )
 
 MAX_SOURCE_BYTES = 128 * 1024
@@ -18,8 +18,8 @@ MAX_CALL_DEPTH = 128
 
 @dataclass(frozen=True)
 class FileError:
-    code: int
-    message: str
+    gløke: int
+    vel: str
 
 
 @dataclass(frozen=True)
@@ -43,8 +43,9 @@ class LoopJump(Exception):
 
 
 class Interpreter:
-    def __init__(self, fixtures):
+    def __init__(self, fixtures, *, moko_host=None):
         self.files = dict(fixtures)
+        self.moko_host = moko_host
         self.functions = {}
         self.output = []
         self.steps_left = MAX_STEPS
@@ -102,9 +103,9 @@ class Interpreter:
             base, index = (self.expression(item, frame) for item in node.operands)
             self.validate_index(base, index, node.token, reading=True)
             return base[index]
-        if kind == "error_field":
-            error = self.expression(node.operands[0], frame)
-            return error.code if node.value == "gløke" else error.message
+        if kind == "field":
+            base = self.expression(node.operands[0], frame)
+            return getattr(base, node.value)
         if kind == "call":
             return self.call_expression(node, frame)
 
@@ -147,7 +148,20 @@ class Interpreter:
             return len(value.encode() if name == "zēlipa.gép" else value)
         if name in (FILE_READ, FILE_WRITE):
             return self.file_operation(name, arguments, node.token)
+        if name in OPERATIONS and OPERATIONS[name][0] == MOKO_EFFECT:
+            return self.moko_operation(node, arguments)
         return self.call(name, arguments)
+
+    def moko_operation(self, node, arguments):
+        operation = node.value.removeprefix("moko.")
+        reply = getattr(self.moko_host, operation)(*arguments)
+        if reply.error is not None:
+            return Result(False, reply.error)
+        if operation == "ciezen":
+            self.reserve(128, node.token)
+        if operation == "sēnit":
+            self.reserve(8 + 8 * len(reply.value), node.token)
+        return Result(True, reply.value)
 
     def file_operation(self, name, args, token):
         path = args[0]
@@ -267,16 +281,22 @@ class Interpreter:
         self.output.append(line)
 
 
-def execute(source, allow_files=False, fixture_text="", *, fixtures=None):
-    interpreter = Interpreter({"lesson/welcome.txt": fixture_text} if fixtures is None else fixtures)
+def execute(source, allow_files=False, fixture_text="", *, fixtures=None, moko_host=None, allow_moko=False):
+    if fixtures is None:
+        fixtures = {"lesson/welcome.txt": fixture_text}
+    interpreter = Interpreter(fixtures, moko_host=moko_host)
     error = None
     exit_code = None
     phase = "compile"
     try:
         if len(source.encode("utf-8")) > MAX_SOURCE_BYTES:
             raise Diagnostic(None, "0802", "ソースは128 KiBまで入力できます。")
-        grants = frozenset({FILE_EFFECT}) if allow_files else frozenset()
-        interpreter.functions = check(source, grants)
+        grants = set()
+        if allow_files:
+            grants.add(FILE_EFFECT)
+        if moko_host is not None and allow_moko:
+            grants.add(MOKO_EFFECT)
+        interpreter.functions = check(source, frozenset(grants), moko=moko_host is not None)
         phase = "runtime"
         value = interpreter.call("asmel", ())
         exit_code = (value or 0) & 255

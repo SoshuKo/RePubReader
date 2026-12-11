@@ -17,10 +17,10 @@
 .lesson summary { cursor: pointer; color: var(--blue-deep); font-weight: 700; }
 .lesson details p { margin: 6px 0; }
 .source-note { color: var(--muted); font-size: .83rem; display: flex; flex-wrap: wrap; gap: 4px 12px; }
-.file-permission { margin-top: 14px; }
-.file-permission label { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
-.file-permission input { width: 17px; height: 17px; accent-color: var(--blue); }
-.file-permission p { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+.permissions { margin-top: 14px; }
+.permissions label { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.permissions input { width: 17px; height: 17px; accent-color: var(--blue); }
+.permissions p { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
 .workbench { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; margin-block: 17px; }
 .editor-pane, .result-pane { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; min-width: 0; }
 .editor-pane { background: #132638; color: #edf5fa; border-color: #304d65; }
