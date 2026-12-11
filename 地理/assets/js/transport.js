@@ -57,8 +57,77 @@ function fare(l,seat){const d=distance(l),t=l.tr;if(metro(t.line))return .25;if(
 function renderRoute(legs,label,start){const div=document.createElement("article");div.className="route-option";const end=legs.at(-1).arr,km=legs.reduce((s,l)=>s+distance(l),0);div.innerHTML="<h3>"+label+"</h3><div class='summary'><strong>"+fmt(legs[0].dep,true)+" 発 → "+fmt(end,true)+" 着</strong><span>"+Math.ceil(end-start)+"分（待ち時間含む）</span><span>"+(legs.length-1)+"回乗換</span><span>"+km.toFixed(1)+" km</span><strong class='total'></strong></div>";const seats=legs.map(()=>"標準");function total(){div.querySelector(".total").textContent=legs.reduce((s,l,i)=>s+fare(l,seats[i]),0).toFixed(2)+" K"}
  legs.forEach((l,i)=>{const t=l.tr,a=t.events[l.i],b=t.events[l.j],part=document.createElement("section");part.className="leg";part.style.setProperty("--line",t.color);part.innerHTML="<div class='leg-head'><strong>"+title(t)+"</strong><span>"+terminal(t)+"行</span><span class='leg-fare'></span></div><p><time>"+fmt(l.dep,true)+"</time>　"+a.name+" 発<br><time>"+fmt(l.arr,true)+"</time>　"+b.name+" 着</p><details><summary>途中駅・通過時刻</summary><ol>"+t.events.slice(l.i+1,l.j).map(e=>"<li>"+fmt(e.arr+l.day*1440,true)+"　"+e.name+(e.stop?" 停車":" 通過")+"</li>").join("")+"</ol></details>";const cost=()=>{part.querySelector(".leg-fare").textContent=fare(l,seats[i]).toFixed(2)+" K";total()};if(["limited","semi","intl","airport"].includes(t.type)){const sel=document.createElement("select");sel.setAttribute("aria-label","座席クラス");sel.replaceChildren(...(t.type==="airport"?["標準","アルター"]:["標準","アルター","ガネット"]).map(n=>new Option(n,n)));sel.onchange=()=>{seats[i]=sel.value;cost()};part.querySelector(".leg-head").append(sel)}div.append(part);cost()});return div}
 $("routeForm").onsubmit=e=>{e.preventDefault();const from=$("from").value,to=$("to").value,start=readTime($("depart").value),out=$("routeResult");out.replaceChildren();if(canonical(from)===canonical(to)){out.textContent="出発駅と到着駅は同一です。";return}const fast=RailTimetable.journey(trains,from,to,start),normal=RailTimetable.journey(trains,from,to,start,true);if(!fast){out.textContent="経路が見つかりません。";return}out.append(renderRoute(fast,"最早到着",start));if(normal&&normal.map(l=>l.tr.id).join()!==fast.map(l=>l.tr.id).join())out.append(renderRoute(normal,"普通・空港急行・BRT利用",start))};
-const parishSelect=$("parishSelect");parishSelect.replaceChildren(new Option("教区を選択",""),...Object.entries(parishDatabase).map(([id,p])=>new Option(p.name,id)));function showParish(id){const p=parishDatabase[id];if(!p)return;parishSelect.value=id;document.querySelectorAll(".parish-point").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.id===id)));$("parishDetails").innerHTML="<strong>"+p.name+"</strong><table class='parish-stats'><tr><th>大教区</th><td>"+p.archdiocese+"</td></tr><tr><th>州</th><td>"+p.state+"</td></tr><tr><th>人口</th><td>"+p.population+"</td></tr></table>"+(p.pageUrl?"<p><a href='"+(p.pageUrl.includes("/")?p.pageUrl:"pages/stations/"+p.pageUrl)+"'>教区の詳細</a></p>":"")}
-parishSelect.onchange=()=>showParish(parishSelect.value);for(const b of document.querySelectorAll("[data-image]"))b.onclick=()=>{for(const other of document.querySelectorAll("[data-image]"))other.setAttribute("aria-pressed",String(other===b));$("geoImage").src="assets/maps/"+b.dataset.image;$("geoImage").alt="カラベイ"+b.textContent};
-const mask=new Image();mask.onload=()=>{const c=document.createElement("canvas");c.width=mask.naturalWidth;c.height=mask.naturalHeight;const ctx=c.getContext("2d");ctx.drawImage(mask,0,0);const d=ctx.getImageData(0,0,c.width,c.height).data,points=new Map();for(let i=0;i<d.length;i+=4){if(!d[i+3]||d[i]||d[i+1])continue;const h=d[i+2].toString(16);if(!/^\d+$/.test(h)||!parishDatabase[+h])continue;const p=points.get(h)||{x:0,y:0,n:0};p.x+=(i/4)%c.width;p.y+=Math.floor(i/4/c.width);p.n++;points.set(h,p)}for(const [id,p] of points){const b=document.createElement("button");b.className="parish-point";b.dataset.id=id;b.style.left=p.x/p.n/c.width*100+"%";b.style.top=p.y/p.n/c.height*100+"%";b.setAttribute("aria-label",parishDatabase[+id].name);b.setAttribute("aria-pressed","false");b.onclick=()=>showParish(String(+id));$("geoPoints").append(b)}};mask.src="assets/maps/カラーコード.png";
-function switchTab(){const key=location.hash.slice(1),tab=["rail","metro","route","geo"].includes(key)?key:"rail";for(const a of document.querySelectorAll("[data-tab]")){if(a.dataset.tab===tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}$("operation").hidden=!["rail","metro"].includes(tab);$("route").hidden=tab!=="route";$("geo").hidden=tab!=="geo";if(tab==="rail"||tab==="metro"){mode=tab;$("mapTitle").textContent=tab==="metro"?"地下鉄運行図":"鉄道運行マップ";clearSelection();lineOptions();drawMap()}}
+const parishSelect=$("parishSelect");
+parishSelect.replaceChildren(new Option("教区を選択",""),...Object.entries(parishDatabase).map(([id,p])=>new Option(p.name,id)));
+const parishArticle=$("parishArticle"),parishArticleContent=$("parishArticleContent");
+let articleRequest=null,articleId=null;
+const articleCache=new Map();
+function hideParishArticle(){
+ if(articleRequest)articleRequest.abort();
+ articleRequest=null;articleId=null;parishArticle.hidden=true;parishArticleContent.replaceChildren();
+}
+function showParish(id){
+ const p=parishDatabase[id];if(!p)return;
+ if(articleId!==id)hideParishArticle();
+ parishSelect.value=id;
+ document.querySelectorAll(".parish-point").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.id===id)));
+ $("parishDetails").innerHTML="<strong>"+p.name+"</strong><table class='parish-stats'><tr><th>大教区</th><td>"+p.archdiocese+"</td></tr><tr><th>州</th><td>"+p.state+"</td></tr><tr><th>人口</th><td>"+p.population+"</td></tr></table>"+(p.pageUrl?"<p><a class='parish-read' href='#geo/"+id+"'>教区の詳細を読む</a></p>":"");
+ const link=$("parishDetails").querySelector(".parish-read");
+ if(link)link.addEventListener("click",e=>{e.preventDefault();if(location.hash!=="#geo/"+id)location.hash="geo/"+id;else openParishArticle(id,true);});
+}
+async function openParishArticle(id,scroll=false){
+ const p=parishDatabase[id];if(!p?.pageUrl)return;
+ if(articleId===id&&!parishArticle.hidden){if(scroll){$("parishArticleTitle").focus({preventScroll:true});parishArticle.scrollIntoView({block:"start"});}return;}
+ hideParishArticle();articleId=id;
+ $("parishArticleTitle").textContent=p.name;$("parishArticleRegion").textContent=p.archdiocese+" / "+p.state;
+ parishArticle.hidden=false;
+ if(scroll){$("parishArticleTitle").focus({preventScroll:true});parishArticle.scrollIntoView({block:"start"});}
+ const controller=new AbortController();articleRequest=controller;
+ const content=parishArticleContent;
+ content.textContent="記事を読み込んでいます。";
+ try{
+  if(!articleCache.has(id)){
+   const url=new URL(p.pageUrl.includes("/")?p.pageUrl:"pages/stations/"+p.pageUrl,location.href);
+   const response=await fetch(url,{signal:controller.signal});
+   if(!response.ok)throw Error("記事を取得できません");
+   const doc=new DOMParser().parseFromString(await response.text(),"text/html"),main=doc.querySelector("main");
+   if(!main)throw Error("本文がありません");
+   main.querySelectorAll("script,style,iframe,object,embed").forEach(n=>n.remove());
+   for(const node of main.querySelectorAll("[href],[src],[poster]")){
+    for(const attr of ["href","src","poster"]){
+     const value=node.getAttribute(attr);if(!value||value.startsWith("#"))continue;
+     const absolute=new URL(value,url);
+     if(["http:","https:","mailto:","tel:"].includes(absolute.protocol))node.setAttribute(attr,absolute.href);else node.removeAttribute(attr);
+    }
+   }
+   for(const node of main.querySelectorAll("h2,h3,h4,h5")){
+    const heading=doc.createElement("h"+(Number(node.tagName.slice(1))+1));
+    for(const attr of node.attributes)heading.setAttribute(attr.name,attr.value);
+    heading.append(...node.childNodes);node.replaceWith(heading);
+   }
+   articleCache.set(id,main.innerHTML);
+  }
+  if(articleId!==id||controller.signal.aborted)return;
+  content.innerHTML=articleCache.get(id);
+ }catch(err){
+  if(controller.signal.aborted||articleId!==id)return;
+  content.textContent="記事を読み込めませんでした。";
+  const retry=document.createElement("button");retry.type="button";retry.textContent="再読み込み";retry.onclick=()=>{hideParishArticle();openParishArticle(id,false)};content.append(" ",retry);
+ }finally{if(articleRequest===controller)articleRequest=null}
+}
+function selectParish(id){
+ id=String(id);
+ if(location.hash.startsWith("#geo/"))history.replaceState(null,"",location.pathname+location.search+"#geo");
+ hideParishArticle();
+ if(!parishDatabase[id]){parishSelect.value="";document.querySelectorAll(".parish-point").forEach(b=>b.setAttribute("aria-pressed","false"));$("parishDetails").innerHTML="<p>地図の教区または一覧から選択してください。</p>";return}
+ showParish(id);
+}
+parishSelect.onchange=()=>selectParish(parishSelect.value);
+for(const id of ["parishBack","parishBackBottom"])$(id).addEventListener("click",e=>{
+ e.preventDefault();hideParishArticle();history.replaceState(null,"",location.pathname+location.search+"#geo");
+ parishSelect.focus({preventScroll:true});$("geoTitle").scrollIntoView({block:"start"});
+});
+for(const b of document.querySelectorAll("[data-image]"))b.onclick=()=>{for(const other of document.querySelectorAll("[data-image]"))other.setAttribute("aria-pressed",String(other===b));$("geoImage").src="assets/maps/"+b.dataset.image;$("geoImage").alt="カラベイ"+b.textContent};
+const mask=new Image();mask.onload=()=>{const c=document.createElement("canvas");c.width=mask.naturalWidth;c.height=mask.naturalHeight;const ctx=c.getContext("2d");ctx.drawImage(mask,0,0);const d=ctx.getImageData(0,0,c.width,c.height).data,points=new Map();for(let i=0;i<d.length;i+=4){if(!d[i+3]||d[i]||d[i+1])continue;const h=d[i+2].toString(16);if(!/^\d+$/.test(h)||!parishDatabase[+h])continue;const p=points.get(h)||{x:0,y:0,n:0};p.x+=(i/4)%c.width;p.y+=Math.floor(i/4/c.width);p.n++;points.set(h,p)}for(const [id,p] of points){const b=document.createElement("button");b.className="parish-point";b.dataset.id=id;b.style.left=p.x/p.n/c.width*100+"%";b.style.top=p.y/p.n/c.height*100+"%";b.setAttribute("aria-label",parishDatabase[+id].name);b.setAttribute("aria-pressed",String(parishSelect.value===String(+id)));b.onclick=()=>selectParish(String(+id));$("geoPoints").append(b)}};mask.src="assets/maps/カラーコード.png";
+function switchTab(){const key=location.hash.slice(1),articleMatch=/^geo\/(\d+)$/.exec(key),tab=articleMatch?"geo":["rail","metro","route","geo"].includes(key)?key:"rail";for(const a of document.querySelectorAll("[data-tab]")){if(a.dataset.tab===tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}$("operation").hidden=!["rail","metro"].includes(tab);$("route").hidden=tab!=="route";$("geo").hidden=tab!=="geo";if(tab==="geo"){if(articleMatch&&parishDatabase[articleMatch[1]]?.pageUrl){showParish(articleMatch[1]);openParishArticle(articleMatch[1],true)}else hideParishArticle()}if(tab==="rail"||tab==="metro"){mode=tab;$("mapTitle").textContent=tab==="metro"?"地下鉄運行図":"鉄道運行マップ";clearSelection();lineOptions();drawMap()}}
 window.addEventListener("hashchange",switchTab);switchTab();setInterval(()=>{if(!$("operation").hidden)tick();else last=performance.now()},500);

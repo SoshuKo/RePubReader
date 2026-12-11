@@ -42,3 +42,15 @@ test('public page has four sections and scripts are syntactically valid',()=>{
  for(const file of ['rail-network.js','rail-timetable.js','parishes.js','transport.js'])new vm.Script(fs.readFileSync(root+'assets/js/'+file,'utf8'));
  for(const page of ['geo.html','trainmap.html'])assert.ok(!fs.existsSync(root+page));
 });
+
+test('parish articles are available within the geography archive',()=>{
+ const root='地理/',html=fs.readFileSync(root+'realtimemap.html','utf8');
+ const source=fs.readFileSync(root+'assets/js/transport.js','utf8');
+ const parishes=fs.readFileSync(root+'assets/js/parishes.js','utf8');
+ assert.ok(html.includes('id="parishArticle"')&&html.includes('id="parishArticleContent"'));
+ assert.ok(source.includes('doc.querySelector("main")')&&source.includes('articleMatch')&&source.includes('AbortController'));
+ for(const [,file] of parishes.matchAll(/pageUrl:\s*"([^"]+)"/g)){
+  const path=root+(file.includes('/')?file:'pages/stations/'+file);
+  assert.match(fs.readFileSync(path,'utf8'),/<main(?:\s[^>]*)?>[\s\S]+?<\/main>/i,path);
+ }
+});
