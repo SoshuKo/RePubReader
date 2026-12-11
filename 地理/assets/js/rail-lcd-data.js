@@ -327,7 +327,7 @@ const RailLCDData={
     ],
     "approach": [
       "まもなく",
-      "chossan",
+      "l'chossaðt",
       "hnuāme"
     ],
     "before": [
@@ -427,8 +427,8 @@ const RailLCDData={
     ],
     "cargo": [
       "貨物列車・旅客扱いなし",
-      "zuiedizs vuejácz",
-      "fafïufo suābia"
+      "zuiedizs vuejácz - nø rexizs",
+      "fafïufo suābia kuo-amál"
     ],
     "local": [
       "普通",
@@ -442,7 +442,7 @@ const RailLCDData={
     ],
     "semi": [
       "区間特急",
-      "diswo mēpelist",
+      "soujen mēpelist",
       "bïalïxuār"
     ],
     "limited": [

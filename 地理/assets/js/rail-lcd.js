@@ -40,7 +40,7 @@ const RailLCD=(()=>{
   if(lang==="ar"&&name==="デュラベイBRT")return ardiaStation("Duïlavé")+" mēpel casnit";
   return data.lineData[name]?.[idx[lang]]||name;
  }
- const brandNames={"マガセ":"magáse","フリカウ":"Hlïkau","デュラベイ":"Duïlavé","ドゥラム":"Dùram","Á-Lĭnar":"Á-Lïnar"};
+ const brandNames={"マガセ":"magáse","フリカウ":"Hlïkau","デュラベイ":"Duïlavé","ドゥラム":"Durám","Á-Lĭnar":"Á-Lïnar"};
  function brand(t,lang){if(!t.name||t.name===t.line||t.name==="貨物")return "";if(lang==="ja")return t.name;const k=brandNames[t.name];return k?(lang==="k"?k:ardiaStation(k)):"";}
  const canonical=n=>({"ナラター":"イラー中央","マラゼイ":"アーケイ中央"}[n]||n);
  function model(t,minute,lines){
