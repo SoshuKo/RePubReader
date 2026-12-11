@@ -121,7 +121,7 @@ const lessons = [
     title: "モコで資料を探す",
     allowMoko: true,
     instruction: "まず「MOKO API の実行を許可」だけを選び、同意がない場合の出力を確かめます。その後、検索・閲覧に同意し、search の moko.sēnit に空の文字列の代わりに引数 word を渡してください。「録音」に該当する資料IDが1行ずつ表示されます。",
-    material: "モコは実習用の目録から、規定の48件（record-48）、規定外の1件（record-49）、研究利用への回答（decision-01）を探せます。録音を残した理由を記録したのは、試作機モココココです。目録には作品中の出来事の要約を登録しています。",
+    material: "モコは実習用の目録から、規定の48件（record-48）、規定外の1件（record-49）、研究利用への回答（decision-01）を探せます。録音を残した理由を記録したのは、試作機モココココです。",
     references: [
       recordingSource,
       {href: "../../novels/aduin/ep03.html", text: "『アデューン！』EP03「自主制作」"},
@@ -172,7 +172,7 @@ if (stored && Number.isInteger(stored.completed) && stored.completed >= 0 && sto
 }
 
 const resetResult = mountWorkbench({
-  workerUrl: "./runtime/worker.js?v=ccd18f9267bf",
+  workerUrl: "./runtime/worker.js?v=ff560945c61b",
   request() {
     const lesson = lessons[state.index];
     return {

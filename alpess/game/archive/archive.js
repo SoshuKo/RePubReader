@@ -1,9 +1,4 @@
-import {readProgress, readTutorialProgress, tutorialLength, writeProgress} from "../progress.js?v=ef5d36bafa41";
-import {mountWorkbench, sourceLimit} from "../workbench.js?v=42f3e767a7b7";
-
-const saveKey = "alpess-archive-v1";
-const element = id => document.getElementById(id);
-const loading = element("loading");
+import {element, indexSaveKey, loadDocument, openWorkbench} from "./document.js?v=f3d53e6aed31";
 
 function dictionaryWord(word) {
   const url = new URL("../../../languages/dictionary/", location.href);
@@ -43,54 +38,13 @@ function openRecord({sample, codes, unclassified}) {
     "        zēloma(classify(word))",
     "",
   ].join("\n");
-  const saved = readProgress(saveKey);
-  const state = {complete: saved?.complete === true, draft: null};
-  if (typeof saved?.draft === "string" && saved.draft.length <= sourceLimit) state.draft = saved.draft;
-  const code = element("code");
-  const reset = element("reset");
-  const completion = element("archive-completed");
-  completion.hidden = !state.complete;
-  code.value = state.draft ?? source;
-
-  const resetResult = mountWorkbench({
-    workerUrl: "../runtime/worker.js?v=ccd18f9267bf",
-    request: () => ({lesson: "index-words"}),
-    onActive: active => { reset.disabled = active; },
-    onPass() {
-      state.complete = true;
-      completion.hidden = false;
-      writeProgress(saveKey, state);
-    },
+  openWorkbench({
+    saveKey: indexSaveKey,
+    workerUrl: "../runtime/worker.js?v=ff560945c61b",
+    lesson: "index-words",
+    source,
     passMessage: "索引の照合を完了しました。",
   });
-  code.addEventListener("input", () => {
-    if (code.value.length <= sourceLimit) {
-      state.draft = code.value;
-      writeProgress(saveKey, state);
-    }
-  });
-  reset.addEventListener("click", () => {
-    if (code.value !== source && !window.confirm("コードを初期状態に戻しますか？")) return;
-    state.draft = null;
-    writeProgress(saveKey, state);
-    code.value = source;
-    resetResult();
-    code.focus();
-  });
-  resetResult();
-  loading.hidden = true;
-  element("record").hidden = false;
 }
 
-if (readTutorialProgress()?.completed !== tutorialLength) {
-  element("locked").hidden = false;
-} else {
-  loading.hidden = false;
-  loading.textContent = "索引を読み込んでいます…";
-  fetch("./exercise.json?v=a5601dfb64c7").then(response => {
-    if (!response.ok) throw new Error("Index unavailable");
-    return response.json();
-  }).then(openRecord).catch(() => {
-    loading.textContent = "索引を読み込めませんでした。ページを再読み込みしてください。";
-  });
-}
+loadDocument("./exercise.json?v=a5601dfb64c7", {onOpen: openRecord});

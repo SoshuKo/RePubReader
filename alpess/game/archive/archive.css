@@ -33,6 +33,13 @@
 .codes caption { text-align: start; font-weight: 750; margin-bottom: 6px; }
 .codes th, .codes td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: start; }
 .codes thead { color: var(--muted); }
+.record-source { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.record-source summary { cursor: pointer; color: var(--blue); }
+.record-source p, .timeline { margin: 8px 0 0; }
+.record-source .record-credit { color: var(--muted); font-size: .8rem; }
+.timeline dt { font-weight: 720; }
+.timeline dd { margin: 0 0 9px; }
+.output-order { padding-inline-start: 1.6em; margin: 0 0 13px; }
 .hints { border-block: 1px solid var(--line); padding: 8px 0; }
 .hints details { margin: 6px 0 6px 12px; }
 .hints p { margin: 3px 0 8px; color: var(--muted); }

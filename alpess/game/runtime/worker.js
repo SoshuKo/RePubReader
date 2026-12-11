@@ -30,6 +30,15 @@ async function initialize(lesson) {
     const run = pyodide.globals.get("run_archive");
     return data => run(data.source, exercise, dictionary);
   }
+  if (lesson === "chronology") {
+    const [pyodide, records] = await Promise.all([
+      loadAlpessRuntime(base, {"archive.py": new URL("archive.py" + version, game)}),
+      fetchAlpessText(new URL("../archive/chronology/records.json?v=89bc8eb2c2c5", game)),
+    ]);
+    pyodide.runPython("from archive import run_chronology");
+    const run = pyodide.globals.get("run_chronology");
+    return data => run(data.source, records);
+  }
   const pyodide = await loadAlpessRuntime(base, {
     "training.py": new URL("training.py" + version, game),
     "moko_mock.py": new URL("moko_mock.py" + version, game),

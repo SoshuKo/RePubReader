@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "alpess/game/runtime"), str(ROOT / "alpess/playground/runtime")]
-from archive import assess_index
+from archive import assess_chronology, assess_index
 
 
 class ArchiveTests(unittest.TestCase):
@@ -44,3 +44,31 @@ class ArchiveTests(unittest.TestCase):
         spoofed = assess_index(stub + hardcoded, exercise, dictionary)
         self.assertEqual(spoofed["stdout"], correct["stdout"])
         self.assertFalse(spoofed["passed"])
+
+    def test_chronology_checks_full_date_and_the_two_distinct_intervals(self):
+        records = {
+            "persecution": {"date": [1234, 8, 9]},
+            "republic": {"date": [1235]},
+            "defeat": {"date": [1238]},
+            "independence": {"date": [1300]},
+        }
+        source = (
+            "çimen year_gap(earlier: pølvate, later: pølvate) -> pølvate:\n"
+            "    brefen later - earlier\n"
+            "çimen asmel() -> vøçabe:\n"
+            "    sace seizure = [1234, 8, 9]\n"
+            "    zēloma(seizure[0] * 10000 + seizure[1] * 100 + seizure[2])\n"
+            "    zēloma(year_gap(1235, 1300))\n"
+            "    zēloma(year_gap(1238, 1300))\n"
+        )
+        correct = assess_chronology(source, records)
+        self.assertTrue(correct["passed"])
+        self.assertEqual(correct["stdout"], "12340809\n65\n62\n")
+        wrong_date = assess_chronology(source.replace("1234, 8, 9", "1234, 9, 8"), records)
+        self.assertIn("1行目", wrong_date["feedback"])
+        wrong_interval = assess_chronology(source.replace("year_gap(1235,", "year_gap(1238,"), records)
+        self.assertIn("2行目", wrong_interval["feedback"])
+        hardcoded = source.replace("later - earlier", "0").replace("year_gap(1235, 1300)", "65").replace(
+            "year_gap(1238, 1300)", "62"
+        )
+        self.assertFalse(assess_chronology(hardcoded, records)["passed"])

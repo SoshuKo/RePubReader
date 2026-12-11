@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>セナリーナの夜 | 文書閲覧端末</title>
+  <link rel="icon" href="../../../assets/alpess.png" type="image/png">
+  <link rel="stylesheet" href="../../../assets/site.css">
+  <link rel="stylesheet" href="../../workbench.css?v=ddda3dd55cce">
+  <link rel="stylesheet" href="../archive.css?v=081afcd5b37e">
+  <script src="../../../assets/script-display.js" defer></script>
+  <script type="module" src="./chronology.js?v=99365e1f944a"></script>
+</head>
+<body>
+  <a class="skip" href="#main">本文へ移動</a>
+  <header class="terminal-header">
+    <div class="wrap terminal-nav">
+      <span>文書閲覧端末</span>
+      <a href="../">索引へ戻る</a>
+    </div>
+  </header>
+  <main id="main" class="wrap archive">
+    <noscript><p>文書を開くには JavaScript が必要です。</p></noscript>
+    <section id="locked" hidden>
+      <h1>関連文書は索引の照合後に閲覧できます</h1>
+      <a class="button primary" href="../">索引を開く</a>
+    </section>
+    <p id="loading" role="status" hidden></p>
+    <div id="record" hidden>
+      <header class="record-header">
+        <p class="record-id alpess-script">CHR-02</p>
+        <h1>セナリーナの夜</h1>
+        <p>同じ名で呼ばれる二つの夜が記録されています。最初の事件の日付と、共和国の沿革を照合してください。</p>
+        <p class="complete" id="archive-completed" hidden>照合済み</p>
+      </header>
+      <div class="archive-layout">
+        <section class="index-panel" aria-labelledby="documents-title">
+          <h2 id="documents-title">参照資料</h2>
+          <details class="record-source">
+            <summary>ヘリエンの一斉摘発</summary>
+            <dl class="timeline" id="city-record"></dl>
+            <p class="record-credit">『主要都市』ヘリエン直轄市「歴史」より要約</p>
+          </details>
+          <details class="record-source">
+            <summary>共和国の沿革</summary>
+            <dl class="timeline" id="national-record"></dl>
+            <p class="record-credit">『ハーロピノン共和国』「歴史」より要約</p>
+          </details>
+          <details class="record-source">
+            <summary>後年の追悼記録</summary>
+            <p>1996年8月31日、ヘリエンの聖ガル大聖堂の周辺では、18世紀の迫害を悼む追悼行事が開かれていた。</p>
+            <p class="record-credit">『ハーロピノン共和国物語Ⅱ』</p>
+            <p><a href="../../../../novels/haropinon-2/ep17.html#p131" target="_blank" rel="noopener">EP17 8月31日、午前0時</a><br>
+              <a href="../../../../novels/haropinon-2/ep18.html#p51" target="_blank" rel="noopener">EP18 聖ガル大聖堂の追悼行事</a></p>
+          </details>
+        </section>
+        <section aria-labelledby="repair-title">
+          <h2 id="repair-title">年表を照合する</h2>
+          <p>資料から日付と年を転記し、<code>year_gap</code> が後の年から前の年を引いた値を返すようにしてください。沿革に年だけが残る箇所は、その年の差を照合します。</p>
+          <ol class="output-order" aria-label="照合ログに出す順番">
+            <li>最初のセナリーナの夜の日付（年4桁・月2桁・日2桁を続けた整数）</li>
+            <li>共和国成立から独立回復までの年の差</li>
+            <li>アルモナに敗れてから独立回復までの年の差</li>
+          </ol>
+          <details class="hints">
+            <summary>照合の手引き</summary>
+            <details><summary>参照する記録</summary><p>最初の事件の日付は「ヘリエンの一斉摘発」にあります。成立、敗戦、独立回復の年は「共和国の沿革」で照合できます。</p></details>
+            <details><summary>転記する箇所</summary><p><code>seizure</code> に年・月・日を順に入れ、<code>republic</code>、<code>defeat</code>、<code>independence</code> に沿革の年を入れます。</p></details>
+            <details><summary>差の求め方</summary><p><code>year_gap</code> の <code>later</code> から <code>earlier</code> を引き、その式を <code>brefen</code> で返します。</p></details>
+          </details>
+          <div class="workbench">
+            <div class="editor-pane">
+              <div class="pane-header">
+                <label for="code">ソースコード</label>
+                <select class="script-select" aria-label="アルディア語とコードの表記" data-script-select hidden>
+                  <option value="latin">ラテン文字</option>
+                  <option value="ardia-standard">アルディア文字（通常）</option>
+                  <option value="ardia-segment" selected>アルディア文字（セグメント）</option>
+                </select>
+              </div>
+              <textarea id="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+              <div class="editor-footer">
+                <button class="button primary" id="run" type="button">実行して照合</button>
+                <button class="button secondary" id="stop" type="button" disabled>停止</button>
+                <button class="reset-draft" id="reset" type="button">初期コードに戻す</button>
+              </div>
+            </div>
+            <div class="result-pane">
+              <div class="pane-header"><strong>照合ログ</strong></div>
+              <div class="result-body">
+                <p id="run-status" role="status"></p>
+                <pre id="stdout" class="alpess-script" aria-label="標準出力" tabindex="0" hidden></pre>
+                <p id="diagnostic" class="error" role="alert" hidden><span id="diagnostic-location"></span><code id="diagnostic-code" hidden></code><span id="diagnostic-text"></span></p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <footer class="archive-footer">照合状況と作業中のコードをこの端末に保存します。</footer>
+    </div>
+  </main>
+</body>
+</html>
