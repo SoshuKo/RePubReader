@@ -26,3 +26,7 @@
 @media(prefers-reduced-motion:no-preference){.lcd-at .lcd-led{animation:lcd-blink 1.5s step-end infinite}@keyframes lcd-blink{50%{opacity:.35}}}
 
 .lcd-up-next{display:flex;gap:8px;align-items:center;color:#345770;font-size:clamp(13px,2vw,21px);font-weight:700;flex-wrap:wrap}
+
+/* Numerical information follows the selected writing system; time digits retain their order. */
+.lcd-screen[data-language="ar"] .lcd-num{font-family:ArdiaLCD,serif;font-weight:400;font-synthesis:none}
+.lcd-screen[data-language="k"] .lcd-num{font-family:KarabalLCD,serif;font-weight:400;font-synthesis:none}
