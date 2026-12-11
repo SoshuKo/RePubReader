@@ -1,4 +1,12 @@
 @font-face {
+  font-family: "Ardia Script";
+  src: url("./ArdiaScript-Extended.ttf") format("truetype");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+
+@font-face {
   font-family: "Ardia Segment";
   src: url("./ArdiaSegment-Regular.ttf") format("truetype");
   font-display: swap;
@@ -22,6 +30,7 @@
   line-height: 1.7;
 }
 :root[data-code-script="latin"] { --alpess-code: var(--mono); }
+:root[data-code-script="ardia-standard"] { --alpess-code: "Ardia Script", var(--mono); }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -142,6 +151,16 @@ h1 {
   border-bottom: 1px solid #375064;
 }
 .code-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.script-select {
+  max-width: 100%;
+  border: 1px solid #94adba;
+  border-radius: 5px;
+  padding: 3px 5px;
+  background: #1d3448;
+  color: #e9f3f8;
+  font: inherit;
+  font-size: .78rem;
+}
 .copy {
   border: 1px solid #94adba;
   border-radius: 5px;

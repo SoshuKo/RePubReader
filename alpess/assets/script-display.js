@@ -1,25 +1,28 @@
 "use strict";
 
 const scriptKey = "alpess-code-script";
-const scriptButtons = document.querySelectorAll("[data-script-switch]");
-let script = "ardia";
+const scripts = new Set(["latin", "ardia-standard", "ardia-segment"]);
+const controls = document.querySelectorAll("[data-script-select]");
+let script = "ardia-segment";
 try {
-  if (localStorage.getItem(scriptKey) === "latin") script = "latin";
+  const stored = localStorage.getItem(scriptKey);
+  if (scripts.has(stored)) script = stored;
 } catch {
   // The display still works when browser storage is unavailable.
 }
 
 function applyScript() {
   document.documentElement.dataset.codeScript = script;
-  for (const button of scriptButtons) {
-    button.hidden = false;
-    button.textContent = script === "ardia" ? "通常フォントに切替" : "セグメントフォントに切替";
+  for (const control of controls) {
+    control.value = script;
+    control.hidden = false;
   }
 }
 
-for (const button of scriptButtons) {
-  button.addEventListener("click", () => {
-    script = script === "ardia" ? "latin" : "ardia";
+for (const control of controls) {
+  control.addEventListener("change", () => {
+    if (!scripts.has(control.value)) return;
+    script = control.value;
     try { localStorage.setItem(scriptKey, script); } catch { /* Apply for this page. */ }
     applyScript();
   });

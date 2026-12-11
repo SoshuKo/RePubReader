@@ -7,9 +7,9 @@
   <title>Alpess プレイグラウンド</title>
   <link rel="canonical" href="https://soshuko.github.io/RePubReader/alpess/playground/">
   <link rel="icon" href="../assets/alpess.png" type="image/png">
-  <link rel="stylesheet" href="../assets/site.css?v=716230ad51d2">
+  <link rel="stylesheet" href="../assets/site.css?v=08a964b209d9">
   <link rel="stylesheet" href="./playground.css?v=22b2eea4fdc9">
-  <script src="../assets/script-display.js?v=2c08ab738aa1" defer></script>
+  <script src="../assets/script-display.js?v=b102ec559764" defer></script>
   <script src="./playground.js?v=d55b6762d112" defer></script>
 </head>
 <body>
@@ -65,7 +65,11 @@
           <h2 id="editor-title">ソースコード</h2>
           <span class="code-actions">
             <code id="filename">asmel.alp</code>
-            <button class="copy" type="button" data-script-switch hidden>通常フォントに切替</button>
+            <select class="script-select" aria-label="コードの表示書体" data-script-select hidden>
+              <option value="latin">ラテン文字</option>
+              <option value="ardia-standard">アルディア文字（通常）</option>
+              <option value="ardia-segment" selected>アルディア文字（セグメント）</option>
+            </select>
           </span>
         </div>
         <textarea id="source" aria-labelledby="editor-title" aria-describedby="keyboard-hint" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off">çimen vomen(ganet: pølvate, swøt: pølvate) -&gt; pølvate:
