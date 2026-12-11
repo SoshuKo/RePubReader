@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Command-line entry point for the Alpess native bootstrap."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import platform
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "alpess/playground/runtime"))
+
+from frontend import Diagnostic, FILE_EFFECT, Token, check
+from x86_64 import Encoder
+
+
+def arguments(argv):
+    parser = argparse.ArgumentParser(prog="løveta")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, description in (
+        ("çimen", "ELF 実行ファイルを生成"),
+        ("fērruva", "ELF オブジェクトを生成"),
+        ("fofulen", "ソースの検査"),
+        ("gēvila", "ソースの診断"),
+    ):
+        command = commands.add_parser(name, help=description)
+        command.add_argument("source", type=Path)
+        command.add_argument("--por", default="", help="実行入口に付与する権限")
+        if name == "gēvila":
+            command.add_argument("--format", choices=("text", "json"), default="text")
+        if name in ("çimen", "fērruva"):
+            command.add_argument("--ça", dest="output", type=Path)
+            command.add_argument("--fērruva", dest="target", default="x86_64-linux")
+            command.add_argument("--fixture", action="append", default=[], metavar="VIRTUAL=PATH",
+                                 help="読み取り専用仮想ファイルを埋め込む")
+        if name == "çimen":
+            command.add_argument("--aw", dest="project", type=Path, help="ソース検索ルート")
+    version = commands.add_parser("gensen", help="言語仕様と実装範囲の表示")
+    version.add_argument("--sace", action="store_true", required=True)
+    options = parser.parse_args(argv)
+    if options.command == "gensen":
+        return options
+    if options.source.suffix != ".alp":
+        parser.error("入力には .alp ファイルを指定してください。")
+    options.grants = frozenset(options.por.split(",")) if options.por else frozenset()
+    if options.grants - {FILE_EFFECT}:
+        parser.error("この実装で付与できる権限は mēsle です。")
+    if getattr(options, "project", None) and not options.project.is_dir():
+        parser.error("--aw には実在するディレクトリを指定してください。")
+    if options.command in ("çimen", "fērruva"):
+        if options.fixture and FILE_EFFECT not in options.grants:
+            parser.error("--fixture には --por mēsle が必要です。")
+        options.fixture_sources = {}
+        for entry in options.fixture:
+            name, separator, local = entry.partition("=")
+            if (not separator or not local or "\\" in name or
+                    any(part in ("", ".", "..") for part in name.split("/"))):
+                parser.error("--fixture は正規化された相対パスを VIRTUAL=PATH で指定してください。")
+            if name in options.fixture_sources:
+                parser.error(f"--fixture の仮想パスが重複しています: {name}")
+            options.fixture_sources[name] = Path(local)
+        if options.output is None:
+            options.output = options.source.with_suffix("" if options.command == "çimen" else ".o")
+        if options.output.resolve() == options.source.resolve():
+            parser.error("--ça に入力ファイルと同じ出力先は指定できません。")
+    return options
+
+
+def build(options, functions):
+    if options.target != "x86_64-linux" or (platform.system(), platform.machine()) != ("Linux", "x86_64"):
+        raise Diagnostic(None, "0701", "対応する対象とビルド環境は Linux x86-64 です。")
+    fixtures = {}
+    for name, path in options.fixture_sources.items():
+        try:
+            fixtures[name] = path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise Diagnostic(None, "0101", f"仮想ファイルをUTF-8として読み取れません: {path}") from error
+    with TemporaryDirectory(prefix=".loveta-", dir=options.output.parent.absolute()) as directory:
+        stage = Path(directory)
+        assembly = stage / "source.s"
+        assembly.write_text(Encoder(functions, fixtures).assembly(), encoding="ascii")
+        product = stage / "output"
+        command = ["cc", "-x", "assembler", str(assembly)]
+        if options.command == "fērruva":
+            command.append("-c")
+        else:
+            runtime = Path(__file__).resolve().with_name("runtime.c")
+            command.extend(["-x", "c", str(runtime)])
+        subprocess.run(command + ["-o", str(product)], check=True)
+        os.replace(product, options.output)
+
+
+def decode_source(raw):
+    try:
+        source = raw.decode("utf-8")
+    except UnicodeDecodeError as error:
+        prefix = raw[:error.start].decode("utf-8-sig")
+        line = prefix.count("\n") + 1
+        column = len(prefix.rsplit("\n", 1)[-1]) + 1
+        raise Diagnostic(Token("", "", line, column), "0101", "UTF-8 として読み取れません。") from error
+    return source
+
+
+def report(options, error, raw):
+    position = str(options.source)
+    token = error.token
+    if getattr(options, "format", "text") == "json":
+        location = None
+        if token is not None:
+            lines = raw.split(b"\n")
+            index = token.line - 1
+            begin = sum(len(line) + 1 for line in lines[:index])
+            line = lines[index] if index < len(lines) else b""
+            if index == 0 and line.startswith(b"\xef\xbb\xbf"):
+                begin += 3
+                line = line[3:]
+            spelling = token.spelling or token.value
+            begin += len(line.decode("utf-8", errors="replace")[:token.column - 1].encode("utf-8"))
+            location = {
+                "line": token.line, "column": token.column, "byte_offset": begin,
+                "end_column": token.column + len(spelling), "end_byte_offset": begin + len(spelling.encode("utf-8")),
+            }
+        print(json.dumps({"path": position, "code": error.code, "message": str(error),
+                          "severity": "pilcz", "range": location, **error.details},
+                         ensure_ascii=False), file=sys.stderr)
+        return
+    if token is not None:
+        position += f":{token.line}:{token.column}"
+    code = f"gēvila {error.code}" if error.code else "実装範囲"
+    print(f"{position}: {code} | {error}", file=sys.stderr)
+
+
+def main(argv=None):
+    options = arguments(argv)
+    if options.command == "gensen":
+        print("løveta — Alpess 2.1 (ALP-LS-210), 最小ネイティブ実装")
+        return 0
+    raw = b""
+    try:
+        raw = options.source.read_bytes()
+        functions = check(decode_source(raw), options.grants)
+        if options.command in ("çimen", "fērruva"):
+            build(options, functions)
+    except Diagnostic as error:
+        report(options, error, raw)
+        return 1
+    except subprocess.CalledProcessError:
+        print("gēvila 0704 | ELF の生成またはリンクに失敗しました。", file=sys.stderr)
+        return 1
+    except OSError as error:
+        report(options, Diagnostic(None, "4011", f"入出力エラー | {error}"), raw)
+        return 1
+    except RecursionError:
+        report(options, Diagnostic(None, "0802", "ソースの入れ子が実装上限を超えています。"), raw)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

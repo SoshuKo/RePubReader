@@ -1,0 +1,16 @@
+çimen asmel() -> pølvate32:
+    sace original: fēloma[zēlipa, pølvate] = {
+        "海": 3,
+        "山": 5,
+        "海": 7,
+    }
+    jetanen scores = original
+    scores["川"] = 11
+    scores["山"] = 13
+
+    zēloma("川" we original)
+    zēloma(gensen(scores))
+    suç key we scores:
+        zēloma(key)
+        zēloma(scores[key])
+    brefen 0

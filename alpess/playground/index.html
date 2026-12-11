@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Alpess のサンプルを編集し、実行結果をブラウザ内で確かめるプレイグラウンド。">
+  <title>Alpess プレイグラウンド</title>
+  <link rel="canonical" href="https://soshuko.github.io/RePubReader/alpess/playground/">
+  <link rel="icon" href="../assets/alpess.png" type="image/png">
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="stylesheet" href="./playground.css">
+  <script src="../assets/script-display.js" defer></script>
+  <script src="./playground.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">本文へ移動</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../" aria-label="Alpess ドキュメントトップ">
+        <img src="../assets/alpess.png" width="52" height="34" alt="">
+        <span>Alpess</span>
+      </a>
+      <nav class="primary-nav" aria-label="メインメニュー">
+        <a href="../#start">入門</a>
+        <a href="../#reference">言語仕様</a>
+        <a href="../#examples">サンプル</a>
+        <a href="./" aria-current="page">プレイグラウンド</a>
+      </nav>
+      <a class="reader-link" href="https://soshuko.github.io/RePubReader/">RePubReader <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap playground">
+    <div class="play-intro">
+      <h1>プレイグラウンド</h1>
+      <p>Alpess のコードを編集して、出力と診断を確認できます。実行はこの端末のブラウザ内で行います。</p>
+    </div>
+
+    <noscript><p class="play-note">実行とファイル操作には JavaScript が必要です。コードはこのページでも読めます。</p></noscript>
+
+    <div class="play-toolbar" id="play-toolbar" hidden>
+      <div class="toolbar-group">
+        <label for="sample">サンプル</label>
+        <select id="sample">
+          <option value="asmel.alp">挨拶と加算</option>
+          <option value="branch.alp">変数と条件分岐</option>
+          <option value="loops.alp">繰り返しと短絡評価</option>
+          <option value="strings.alp">文字列と Unicode</option>
+          <option value="arrays.alp">配列の更新と反復</option>
+          <option value="dictionaries.alp">辞書と挿入順</option>
+          <option value="files.alp">仮想ファイルの読み書き</option>
+        </select>
+        <button class="button secondary" id="load-sample" type="button">読み込む</button>
+      </div>
+      <div class="toolbar-group file-actions">
+        <button class="button secondary" id="open-file" type="button">ファイルを開く</button>
+        <input type="file" id="file-input" accept=".alp,.txt,text/plain" hidden>
+        <button class="button secondary" id="save-file" type="button">保存</button>
+      </div>
+    </div>
+
+    <div class="workbench">
+      <section class="editor-pane" aria-labelledby="editor-title">
+        <div class="pane-header">
+          <h2 id="editor-title">ソースコード</h2>
+          <span class="code-actions">
+            <span id="filename">asmel.alp</span>
+            <button class="copy" type="button" data-script-switch hidden>ラテン文字に切替</button>
+          </span>
+        </div>
+        <textarea id="source" aria-labelledby="editor-title" aria-describedby="keyboard-hint" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off">çimen vomen(ganet: pølvate, swøt: pølvate) -&gt; pølvate:
+    brefen ganet + swøt
+
+çimen asmel() -&gt; pølvate32:
+    zēloma("spetámp")
+    zēloma(vomen(20, 22))
+    brefen 0
+</textarea>
+        <div class="editor-footer" id="editor-footer" hidden>
+          <button class="button primary" id="run" type="button">実行</button>
+          <button class="button secondary" id="stop" type="button" disabled>停止</button>
+          <span id="keyboard-hint">Ctrl / ⌘ + Enter</span>
+        </div>
+      </section>
+
+      <section class="output-pane" aria-labelledby="output-title">
+        <div class="pane-header">
+          <h2 id="output-title">実行結果</h2>
+          <span id="exit-code" hidden></span>
+        </div>
+        <div class="output-body">
+          <p id="run-status" role="status">実行すると、ここに結果が表示されます。</p>
+          <div id="diagnostic" class="diagnostic" role="alert" hidden>
+            <p id="diagnostic-text"></p>
+            <button class="button secondary" id="diagnostic-location" type="button" hidden></button>
+          </div>
+          <pre id="stdout" aria-label="標準出力" tabindex="0" hidden></pre>
+        </div>
+        <div class="options" id="file-options" hidden>
+          <label><input type="checkbox" id="allow-files"> 仮想ファイル操作を許可</label>
+          <p>教材ファイルと実行中の書き込みを使えます。内容は実行ごとに初期化されます。</p>
+        </div>
+      </section>
+    </div>
+
+    <p id="file-status" class="play-note" role="status"></p>
+    <p class="play-note">実行できる範囲は入門教材向けです。初回は Python / WebAssembly の実行環境を読み込みます。 <a href="../#reference">対応範囲と仕様を読む</a></p>
+  </main>
+</body>
+</html>

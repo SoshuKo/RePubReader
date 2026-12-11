@@ -1,0 +1,109 @@
+.primary-nav [aria-current="page"] { color: var(--blue); text-decoration: underline; }
+.playground { padding-block: 42px 48px; }
+.play-intro h1 {
+  margin: 0 0 10px;
+  letter-spacing: -.045em;
+  line-height: 1.2;
+  font-size: clamp(1.8rem, 4vw, 2.75rem);
+}
+.play-intro p { margin: 0 0 23px; color: var(--muted); }
+.play-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-block: 0 12px;
+}
+.toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toolbar-group label { font-weight: 700; font-size: .875rem; margin-inline-end: 4px; }
+.toolbar-group select {
+  max-width: 100%;
+  min-height: 42px;
+  padding: 6px 12px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #a9c1cc;
+  border-radius: 6px;
+}
+.workbench { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; }
+.editor-pane, .output-pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.editor-pane { border-color: #29465e; background: #132638; color: #edf5fa; }
+.pane-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #edf4f6;
+  border-bottom: 1px solid var(--line);
+}
+.pane-header h2 { font-size: .94rem; margin: 0; white-space: nowrap; }
+.pane-header span { font-size: .8rem; font-family: var(--mono); overflow-wrap: anywhere; }
+.editor-pane .pane-header { background: #1d3448; border-color: #375064; }
+.editor-pane .pane-header span { color: #b9d2e3; }
+#source {
+  width: 100%;
+  min-width: 0;
+  min-height: 360px;
+  resize: vertical;
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  caret-color: #b4e7da;
+  font: .9rem / 1.75 var(--alpess-code);
+  font-variant-ligatures: none;
+  padding: 14px;
+  tab-size: 4;
+}
+#source:focus-visible { outline: 2px solid #a3e8cf; outline-offset: -2px; }
+.editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  background: #1d3448;
+  border-top: 1px solid #375064;
+}
+.editor-footer .primary { background: #a8ddf1; color: #12334a; }
+.editor-footer .primary:hover { background: #cbebf5; }
+.editor-footer .secondary { background: transparent; color: #e9f3f8; border-color: #82a1b4; }
+.editor-footer .secondary:hover { background: #2c4a61; }
+.editor-footer :focus-visible { outline-color: #a3e8cf; }
+.editor-footer button:disabled { opacity: .48; cursor: default; }
+#keyboard-hint { margin-left: auto; color: #b9d2e3; font: .76rem var(--mono); }
+.output-pane { background: #fafcfd; }
+.output-body { padding: 14px; min-height: 230px; flex: 1; }
+.output-body p { margin: 0 0 9px; color: var(--muted); font-size: .875rem; }
+#stdout { color: var(--ink); font-size: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow-y: auto; }
+.options { border-top: 1px solid var(--line); padding: 11px 14px; }
+.options label { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; font-weight: 650; }
+.options input { accent-color: var(--blue); width: 16px; height: 16px; }
+.options p { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }
+.diagnostic { padding: 9px 10px; background: #fff0e9; border-left: 3px solid #af4320; margin-block: 8px 10px; }
+.diagnostic p { color: #7d2e17; }
+.diagnostic button { padding: 3px 8px; min-height: 30px; font-size: .8rem; }
+.play-note { color: var(--muted); font-size: .875rem; margin: 12px 0 0; }
+#file-status:empty { margin: 0; }
+
+@media (max-width: 760px) {
+  .playground { padding-top: 26px; }
+  .workbench { grid-template-columns: minmax(0, 1fr); }
+  #source { min-height: 275px; font-size: 16px; }
+  .output-body { min-height: 130px; }
+  #keyboard-hint { font-size: .7rem; }
+}
+@media (max-width: 460px) {
+  .toolbar-group:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; width: 100%; }
+  .toolbar-group select { width: 100%; }
+  #source { white-space: pre-wrap; overflow-wrap: anywhere; }
+}

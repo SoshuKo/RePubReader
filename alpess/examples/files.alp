@@ -1,0 +1,20 @@
+nēen mēsle
+
+çimen report(path: zēlipa) -> pølvate32 por [mēsle]:
+    smaxen mēsle.viplueen(path):
+        ma dēluca.dluçeben(text):
+            zēloma(text)
+            brefen 0
+        ma dēluca.foxēten(error):
+            zēloma(error.gløke)
+            zēloma(error.vel)
+            brefen 1
+
+çimen asmel() -> pølvate32 por [mēsle]:
+    smaxen mēsle.swuzebien("scratch/notes.txt", "調査メモを保存しました。"):
+        ma dēluca.dluçeben(()):
+            report("lesson/welcome.txt")
+            brefen report("scratch/notes.txt")
+        ma dēluca.foxēten(error):
+            zēloma(error.vel)
+            brefen 1

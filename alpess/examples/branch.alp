@@ -1,0 +1,14 @@
+çimen asmel() -> pølvate32:
+    sace ganet = 40
+    jetanen goft = ganet
+    goft += 2
+
+    ma goft == 42:
+        zēloma(goft)
+        zēloma(jal)
+    nela ma goft < 42:
+        zēloma("under 42")
+    nela:
+        zēloma("over 42")
+
+    brefen 0

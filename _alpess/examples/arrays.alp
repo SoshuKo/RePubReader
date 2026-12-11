@@ -1,0 +1,14 @@
+çimen asmel() -> pølvate32:
+    sace original = [1, 2, 3]
+    jetanen results = original
+    results[1] = 7
+    cafen(results, 4)
+
+    jetanen total = 0
+    suç value we results:
+        total += value
+
+    zēloma(original[1])
+    zēloma(gensen(results))
+    zēloma(total)
+    brefen 0

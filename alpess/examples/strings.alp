@@ -1,0 +1,13 @@
+çimen join(a: zēlipa, b: zēlipa) -> zēlipa:
+    brefen a + b
+
+çimen asmel() -> pølvate32:
+    sace root = "Alpess"
+    jetanen title: zēlipa = join(root, " ")
+    title += "日本語"
+
+    zēloma(title)
+    zēloma(gensen(title))
+    zēloma(zēlipa.gép(title))
+    zēloma("日本" we title)
+    brefen 0

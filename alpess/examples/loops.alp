@@ -1,0 +1,20 @@
+çimen announce() -> gøsima:
+    zēloma("evaluated")
+    brefen jal
+
+çimen asmel() -> pølvate32:
+    jetanen goft = 0
+    suç ganet we pēmuca(1, 5):
+        goft += ganet
+
+    firint goft < 14:
+        goft += 1
+        ma goft == 12:
+            naken
+        ma goft == 13:
+            welten
+
+    zēloma(goft)
+    zēloma(nol de announce())
+    zēloma(jal vitt announce())
+    brefen 0

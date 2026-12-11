@@ -265,17 +265,21 @@ class ReaderContent(unittest.TestCase):
         urls=[entry[0].text for entry in ET.parse(ROOT/'sitemap.xml').getroot()]
         self.assertEqual(len(urls),len(set(urls)))
         for url in urls:
-            self.assertTrue(url.startswith(base) and url.endswith('.html'),url)
-            source=(ROOT/unquote(url.removeprefix(base))).read_text()
+            self.assertTrue(url.startswith(base) and url.endswith(('.html','/')),url)
+            target=ROOT/unquote(url.removeprefix(base))
+            source=(target/'index.html' if url.endswith('/') else target).read_text()
             canonical=re.search(r'<link rel="canonical" href="([^"]+)"',source)[1]
             self.assertEqual(canonical,url)
             self.assertNotRegex(source,r'<meta name="robots" content="[^"]*noindex')
         self.assertIn(base+'novels/karabatan/ep1.html',urls)
+        self.assertIn(base+'alpess/',urls)
+        self.assertIn(base+'alpess/playground/',urls)
         self.assertNotIn(base+'search.html',urls)
         self.assertNotIn(base+'novels/haropinon/ep0.html',urls)
         home=(ROOT/'index.html').read_text()
         self.assertIn('<title>亜空世界のWeb小説・創作言語・架空鉄道 | RePubS</title>',home)
         self.assertIn('<h1>亜空世界とは</h1>',home)
+        self.assertIn('<a href="alpess/"><img src="alpess/assets/alpess.png"',home)
         self.assertIn('同じ地図と歴史を共有する共同創作',home)
         self.assertIn('href="index.html#first-guide">亜空世界</a>',(ROOT/'reader.html').read_text())
         def episode(n): return (ROOT/f'novels/karabatan/ep{n}.html').read_text()

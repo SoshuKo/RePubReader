@@ -1,5 +1,6 @@
 # Keep editorial inputs and the retired tourism portal out of GitHub Pages.
 exclude:
+  - _alpess
   - _language_archive
   - _language_content
   - "観光"

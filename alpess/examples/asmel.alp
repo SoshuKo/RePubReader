@@ -1,0 +1,7 @@
+çimen vomen(ganet: pølvate, swøt: pølvate) -> pølvate:
+    brefen ganet + swøt
+
+çimen asmel() -> pølvate32:
+    zēloma("spetámp")
+    zēloma(vomen(20, 22))
+    brefen 0
