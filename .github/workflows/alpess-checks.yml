@@ -20,3 +20,24 @@ jobs:
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests
       - name: Site Node tests
         run: node --test tests/*.test.cjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install browser test tooling in runner temp
+        run: |
+          npm install --prefix "$RUNNER_TEMP/alpess-browser" --no-package-lock playwright@1.56.1
+          node "$RUNNER_TEMP/alpess-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Verify archive in Chromium
+        run: |
+          preview="$(mktemp -d)"
+          ln -s "$GITHUB_WORKSPACE" "$preview/RePubReader"
+          python3 -m http.server 3000 --bind 127.0.0.1 --directory "$preview" > "$RUNNER_TEMP/alpess-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/RePubReader/alpess/game/archive/ >/dev/null; then break; fi
+            sleep 1
+          done
+          NODE_PATH="$RUNNER_TEMP/alpess-browser/node_modules" node _alpess/browser_reka.cjs
