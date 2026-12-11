@@ -8,9 +8,9 @@
   <link rel="canonical" href="https://soshuko.github.io/RePubReader/alpess/game/">
   <link rel="icon" href="../assets/alpess.png" type="image/png">
   <link rel="stylesheet" href="../assets/site.css">
-  <link rel="stylesheet" href="./game.css?v=00631405b88f">
+  <link rel="stylesheet" href="./game.css?v=dc2cc43405d3">
   <script src="../assets/script-display.js" defer></script>
-  <script src="./game.js?v=d16d59f297a3" defer></script>
+  <script src="./game.js?v=e1e02ba1e1c8" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">本文へ移動</a>
@@ -49,6 +49,10 @@
           <summary>ヒントを見る</summary>
           <p id="hint-text"></p>
         </details>
+        <div class="file-permission" id="file-permission" hidden>
+          <label><input type="checkbox" id="allow-files" aria-describedby="file-permission-note"> 仮想ファイル操作を許可</label>
+          <p id="file-permission-note">実習用の文書にアクセスできます。作業用ファイルは実行ごとに初期化されます。</p>
+        </div>
         <section class="workbench" aria-label="課題の実行">
           <div class="editor-pane">
             <div class="pane-header">
@@ -76,7 +80,7 @@
             </div>
           </div>
         </section>
-        <p class="finish" id="finish" hidden>公開中の課題をすべて終えました。続く課題では、仮想ファイルの読み書きと診断、MOKO API を扱います。</p>
+        <p class="finish" id="finish" hidden>公開中の課題をすべて終えました。続く課題では、MOKO API を扱います。</p>
       </section>
     </div>
     <footer class="training-footer"><span>進み具合と編集中のコードは、このブラウザに保存されます。</span><a href="../#reference">言語仕様</a></footer>

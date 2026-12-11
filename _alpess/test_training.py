@@ -6,7 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "alpess/game/runtime"), str(ROOT / "alpess/playground/runtime")]
-from training import assess
+from training import DECISION_TEXT, assess
 
 
 class TrainingTests(unittest.TestCase):
@@ -61,3 +61,35 @@ class TrainingTests(unittest.TestCase):
         wrong_order = assess("catalogue", source.replace("we order:", "we notes:"))
         self.assertEqual(wrong_order["stdout"], "49\n31\n")
         self.assertFalse(wrong_order["passed"])
+
+    def test_archive_requires_permission_and_copies_original_text(self):
+        source = (
+            "nēen mēsle\n"
+            "çimen archive(original: zēlipa, copy: zēlipa) -> vøçabe por [mēsle]:\n"
+            "    smaxen mēsle.viplueen(original):\n"
+            "        ma dēluca.dluçeben(text):\n"
+            "            smaxen mēsle.swuzebien(copy, text):\n"
+            "                ma dēluca.dluçeben(()):\n"
+            "                    ()\n"
+            "                ma dēluca.foxēten(error):\n"
+            "                    zēloma(error.gløke)\n"
+            "        ma dēluca.foxēten(error):\n"
+            "            zēloma(error.gløke)\n"
+            "çimen asmel() -> vøçabe por [mēsle]:\n"
+            '    archive("records/decision.txt", "scratch/decision.txt")\n'
+            '    smaxen mēsle.viplueen("scratch/decision.txt"):\n'
+            "        ma dēluca.dluçeben(text):\n"
+            "            zēloma(text)\n"
+            "        ma dēluca.foxēten(error):\n"
+            "            zēloma(error.gløke)\n"
+        )
+        self.assertEqual(assess("archive", source)["error"]["code"], "0506")
+        self.assertEqual(assess("start", source, True)["error"]["code"], "0506")
+        self.assertTrue(assess("archive", source, True)["passed"])
+        missing = assess("archive", source.replace("records/decision.txt", "records/draft.txt"), True)
+        self.assertEqual(missing["stdout"], "4011\n4011\n")
+        self.assertFalse(missing["passed"])
+        constant = DECISION_TEXT.replace("\n", r"\n")
+        spoofed = assess("archive", source.replace("copy, text", f'copy, "{constant}"'), True)
+        self.assertEqual(spoofed["stdout"], DECISION_TEXT + "\n")
+        self.assertFalse(spoofed["passed"])

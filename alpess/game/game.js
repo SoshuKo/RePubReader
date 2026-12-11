@@ -79,6 +79,42 @@ const lessons = [
       "",
     ].join("\n"),
   },
+  {
+    id: "archive",
+    title: "回答の記録を保管する",
+    allowFiles: true,
+    instruction: "仮想ファイル操作を許可して実行し、診断を調べてください。「資料を読む」で元のパスを確かめ、archive が読み込んだ本文を作業用ファイルに書き込みます。最後にそのファイルを読み戻し、本文と一致することを確かめます。",
+    material: "レスクーンは録音の研究利用を打診し、権利者の不同意を受け入れ、その理由も記録すると返答しました。実習で使うのは、申請への回答だけを記した文書です。元の文書は records/decision.txt、作業用の写しは scratch/decision.txt です。",
+    references: [
+      {href: "../../novels/aduin/ep03.html", text: "『アデューン！』EP03「自主制作」"},
+    ],
+    hint: "0506 は実行の権限不足です。4011 が表示されたら読み込むパスを資料と照合してください。読み込み成功時は、dēluca の成功パターンで受け取った text が本文です。mēsle.swuzebien の第2引数に渡します。",
+    source: [
+      "nēen mēsle",
+      "",
+      "çimen archive(original: zēlipa, copy: zēlipa) -> vøçabe por [mēsle]:",
+      "    smaxen mēsle.viplueen(original):",
+      "        ma dēluca.dluçeben(text):",
+      '            smaxen mēsle.swuzebien(copy, ""):',
+      "                ma dēluca.dluçeben(()):",
+      "                    ()",
+      "                ma dēluca.foxēten(error):",
+      "                    zēloma(error.gløke)",
+      "        ma dēluca.foxēten(error):",
+      "            zēloma(error.gløke)",
+      "",
+      "çimen asmel() -> vøçabe por [mēsle]:",
+      '    sace original = "records/draft.txt"',
+      '    sace copy = "scratch/decision.txt"',
+      "    archive(original, copy)",
+      "    smaxen mēsle.viplueen(copy):",
+      "        ma dēluca.dluçeben(text):",
+      "            zēloma(text)",
+      "        ma dēluca.foxēten(error):",
+      "            zēloma(error.gløke)",
+      "",
+    ].join("\n"),
+  },
 ];
 
 const saveKey = "alpess-training-v1";
@@ -86,6 +122,7 @@ const code = element("code");
 const runButton = element("run");
 const stopButton = element("stop");
 const nextButton = element("next");
+const allowFiles = element("allow-files");
 const status = element("run-status");
 const output = element("stdout");
 const diagnostic = element("diagnostic");
@@ -157,6 +194,8 @@ function openLesson(index, moveFocus) {
   element("material-source").replaceChildren("出典", ...references);
   element("hint").open = false;
   element("hint-text").textContent = lesson.hint;
+  element("file-permission").hidden = !lesson.allowFiles;
+  allowFiles.checked = false;
   code.value = state.drafts[lesson.id] ?? lesson.source;
   clearResult();
   status.textContent = "実行すると、出力と課題の確認結果をここに表示します。";
@@ -170,6 +209,7 @@ function setActive(value) {
   code.readOnly = value;
   runButton.disabled = value;
   stopButton.disabled = !value;
+  allowFiles.disabled = value;
   element("reset").disabled = value;
   renderProgress();
 }
@@ -214,7 +254,7 @@ function run() {
   }
   status.textContent = worker ? "実行を準備しています…" : "実行環境を読み込んでいます…";
   setActive(true);
-  try { worker ??= new Worker("./runtime/worker.js?v=3c293e9b4af9"); } catch {
+  try { worker ??= new Worker("./runtime/worker.js?v=8425355c0d5f"); } catch {
     stop("このブラウザでは実行環境を起動できません。");
     return;
   }
@@ -235,7 +275,9 @@ function run() {
     if (worker === current) stop("実行環境を起動できませんでした。");
   };
   timer = setTimeout(() => stop("実行環境の読み込みが時間内に完了しませんでした。"), 45000);
-  current.postMessage({type: "run", lesson: lessons[state.index].id, source: code.value});
+  const lesson = lessons[state.index];
+  current.postMessage({type: "run", lesson: lesson.id, source: code.value,
+    allowFiles: Boolean(lesson.allowFiles && allowFiles.checked)});
 }
 
 code.addEventListener("input", () => {

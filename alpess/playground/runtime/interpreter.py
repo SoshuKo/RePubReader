@@ -267,8 +267,8 @@ class Interpreter:
         self.output.append(line)
 
 
-def execute(source, allow_files=False, fixture_text=""):
-    interpreter = Interpreter({"lesson/welcome.txt": fixture_text})
+def execute(source, allow_files=False, fixture_text="", *, fixtures=None):
+    interpreter = Interpreter({"lesson/welcome.txt": fixture_text} if fixtures is None else fixtures)
     error = None
     exit_code = None
     phase = "compile"

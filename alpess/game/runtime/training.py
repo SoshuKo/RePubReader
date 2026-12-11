@@ -2,7 +2,7 @@
 
 import json
 
-from frontend import ArrayType, Diagnostic, DictionaryType, STRING, UNIT, check
+from frontend import ArrayType, Diagnostic, DictionaryType, FILE_EFFECT, STRING, UNIT, check
 from interpreter import Interpreter, execute
 
 
@@ -15,10 +15,18 @@ CATALOGUE_CASES = (
     ((5, 4), {4: "規定内", 5: "規定内"}, "保留"),
     ((), {6: "外れ値・保留"}, "保留"),
 )
+DECISION_PATH = "records/decision.txt"
+DECISION_TEXT = "研究利用：不同意\n対応：申請への回答を記録"
+ARCHIVE_CASES = (
+    ("forms/answer.txt", "scratch/answer.txt", {"forms/answer.txt": "確認済み\n保管のみ"}, True),
+    ("forms/empty.txt", "scratch/old.txt", {"forms/empty.txt": "", "scratch/old.txt": "旧記録"}, True),
+    ("forms/missing.txt", "scratch/old.txt", {"scratch/old.txt": "旧記録"}, False),
+    ("forms/answer.txt", "../outside.txt", {"forms/answer.txt": "原文"}, False),
+)
 
 
-def verified_function(source, name, parameter_types, return_type):
-    functions = check(source)
+def verified_function(source, name, parameter_types, return_type, *, allow_files=False):
+    functions = check(source, frozenset({FILE_EFFECT}) if allow_files else frozenset())
     function = functions.get(name)
     if (function is None or function.width != return_type
             or tuple(parameter.width for parameter in function.parameters) != parameter_types):
@@ -28,8 +36,10 @@ def verified_function(source, name, parameter_types, return_type):
     return interpreter
 
 
-def assess(lesson, source):
-    shown = execute(source)
+def assess(lesson, source, allow_files=False):
+    files = lesson == "archive"
+    fixtures = {DECISION_PATH: DECISION_TEXT} if files else None
+    shown = execute(source, allow_files=files and allow_files, fixtures=fixtures)
     shown["passed"] = False
     shown["feedback"] = ""
     if shown["error"] or shown["exitCode"] != 0:
@@ -66,6 +76,14 @@ def assess(lesson, source):
                         for order, notes, word in CATALOGUE_CASES)
             )
             shown["feedback"] = "配列の順に、指定した語を説明文に含む番号だけを出力してください。"
+        elif lesson == "archive":
+            interpreter = verified_function(source, "archive", (STRING, STRING), UNIT, allow_files=allow_files)
+            shown["passed"] = (
+                shown["stdout"] == DECISION_TEXT + "\n" and interpreter is not None
+                and all(check_archive(interpreter, original, copy, initial, succeeds)
+                        for original, copy, initial, succeeds in ARCHIVE_CASES)
+            )
+            shown["feedback"] = "資料にある元のパスを開き、読み込んだ本文を書き込んでから読み戻してください。"
     except (Diagnostic, RecursionError):
         shown["feedback"] = "入力を変えた確認用の教材で、実行を完了できませんでした。"
     return shown
@@ -83,6 +101,16 @@ def check_catalogue(interpreter, order, notes, word):
     return interpreter.output[before:] == [f"{number}\n" for number in order
                                           if number in notes and word in notes[number]]
 
+def check_archive(interpreter, original, copy, initial, succeeds):
+    interpreter.files = dict(initial)
+    before = len(interpreter.output)
+    interpreter.call("archive", (original, copy))
+    if succeeds:
+        expected = {**initial, copy: initial[original]}
+        return interpreter.files == expected and not interpreter.output[before:]
+    code = "4011" if original not in initial else "4008"
+    return interpreter.files == initial and interpreter.output[before:] == [code + "\n"]
 
-def run_training(lesson, source):
-    return json.dumps(assess(lesson, source), ensure_ascii=False)
+
+def run_training(lesson, source, allow_files=False):
+    return json.dumps(assess(lesson, source, allow_files), ensure_ascii=False)
