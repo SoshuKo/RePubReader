@@ -2,8 +2,8 @@
 
 import json
 
-from frontend import ArrayType, Diagnostic, DictionaryType, FILE_EFFECT, MOKO_EFFECT, MOKO_SESSION, STRING, UNIT, check
-from interpreter import Interpreter, execute
+from frontend import ArrayType, Diagnostic, DictionaryType, FILE_EFFECT, MOKO_EFFECT, MOKO_SESSION, STRING, UNIT
+from interpreter import execute, verified_function
 from moko_mock import Consent, MokoMock, Resource
 
 
@@ -38,17 +38,6 @@ MOKO_CASES = (
     ("録音", False, ["7002\n"]),
 )
 ALTERNATE_CATALOGUE = (Resource("sample-01", "実習用の録音。"),)
-
-
-def verified_function(source, name, parameter_types, return_type, *, grants=frozenset()):
-    functions = check(source, grants, moko=MOKO_EFFECT in grants)
-    function = functions.get(name)
-    if (function is None or function.width != return_type
-            or tuple(parameter.width for parameter in function.parameters) != parameter_types):
-        return None
-    interpreter = Interpreter({})
-    interpreter.functions = functions
-    return interpreter
 
 
 def assess(lesson, source, allow_files=False, allow_moko=False, search_consent=False):

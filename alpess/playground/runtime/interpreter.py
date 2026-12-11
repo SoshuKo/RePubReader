@@ -281,6 +281,17 @@ class Interpreter:
         self.output.append(line)
 
 
+def verified_function(source, name, parameter_types, return_type, *, grants=frozenset()):
+    functions = check(source, grants, moko=MOKO_EFFECT in grants)
+    function = functions.get(name)
+    if (function is None or function.width != return_type
+            or tuple(parameter.width for parameter in function.parameters) != parameter_types):
+        return None
+    interpreter = Interpreter({})
+    interpreter.functions = functions
+    return interpreter
+
+
 def execute(source, allow_files=False, fixture_text="", *, fixtures=None, moko_host=None, allow_moko=False):
     if fixtures is None:
         fixtures = {"lesson/welcome.txt": fixture_text}

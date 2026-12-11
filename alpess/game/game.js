@@ -1,4 +1,5 @@
-"use strict";
+import {readTutorialProgress, writeTutorialProgress} from "./progress.js?v=ef5d36bafa41";
+import {mountWorkbench, sourceLimit} from "./workbench.js?v=42f3e767a7b7";
 
 const element = id => document.getElementById(id);
 const recordingSource = {
@@ -149,41 +150,52 @@ const lessons = [
   },
 ];
 
-const saveKey = "alpess-training-v1";
 const code = element("code");
-const runButton = element("run");
-const stopButton = element("stop");
 const nextButton = element("next");
+const resetButton = element("reset");
 const allowFiles = element("allow-files");
 const allowMoko = element("allow-moko");
 const searchConsent = element("search-consent");
-const status = element("run-status");
-const output = element("stdout");
-const diagnostic = element("diagnostic");
 const state = {index: 0, completed: 0, drafts: {}};
-let worker;
 let active = false;
-let timer;
 
-try {
-  const stored = JSON.parse(localStorage.getItem(saveKey));
-  if (stored && Number.isInteger(stored.completed) && stored.completed >= 0 && stored.completed <= lessons.length) {
-    state.completed = stored.completed;
-    if (Number.isInteger(stored.index) && stored.index >= 0 && stored.index < lessons.length) {
-      state.index = Math.min(stored.index, state.completed);
-    }
-    for (const lesson of lessons) {
-      const draft = stored.drafts?.[lesson.id];
-      if (typeof draft === "string" && draft.length <= 32768) state.drafts[lesson.id] = draft;
-    }
+const stored = readTutorialProgress();
+if (stored && Number.isInteger(stored.completed) && stored.completed >= 0 && stored.completed <= lessons.length) {
+  state.completed = stored.completed;
+  if (Number.isInteger(stored.index) && stored.index >= 0 && stored.index < lessons.length) {
+    state.index = Math.min(stored.index, state.completed);
   }
-} catch {
-  // Continue with a fresh lesson if saved data is unavailable.
+  for (const lesson of lessons) {
+    const draft = stored.drafts?.[lesson.id];
+    if (typeof draft === "string" && draft.length <= sourceLimit) state.drafts[lesson.id] = draft;
+  }
 }
 
-function save() {
-  try { localStorage.setItem(saveKey, JSON.stringify(state)); } catch { /* Continue in this tab. */ }
-}
+const resetResult = mountWorkbench({
+  workerUrl: "./runtime/worker.js?v=ccd18f9267bf",
+  request() {
+    const lesson = lessons[state.index];
+    return {
+      lesson: lesson.id,
+      allowFiles: Boolean(lesson.allowFiles && allowFiles.checked),
+      allowMoko: Boolean(lesson.allowMoko && allowMoko.checked),
+      searchConsent: Boolean(lesson.allowMoko && searchConsent.checked),
+    };
+  },
+  onActive(value) {
+    active = value;
+    allowFiles.disabled = value;
+    allowMoko.disabled = value;
+    searchConsent.disabled = value;
+    resetButton.disabled = value;
+    renderProgress();
+  },
+  onPass() {
+    state.completed = Math.max(state.completed, state.index + 1);
+    writeTutorialProgress(state);
+  },
+  passMessage: "課題に合格しました。",
+});
 
 function renderProgress() {
   const list = element("lesson-list");
@@ -203,12 +215,6 @@ function renderProgress() {
   element("progress").textContent = "公開中の課題 " + state.completed + " / " + lessons.length + " 完了";
   nextButton.hidden = state.index >= state.completed || state.index === lessons.length - 1 || active;
   element("finish").hidden = state.completed !== lessons.length;
-}
-
-function clearResult() {
-  output.hidden = true;
-  output.textContent = "";
-  diagnostic.hidden = true;
 }
 
 function openLesson(index, moveFocus) {
@@ -234,109 +240,20 @@ function openLesson(index, moveFocus) {
   allowMoko.checked = false;
   searchConsent.checked = false;
   code.value = state.drafts[lesson.id] ?? lesson.source;
-  clearResult();
-  status.textContent = "実行すると、出力と課題の確認結果をここに表示します。";
+  resetResult();
   renderProgress();
-  save();
+  writeTutorialProgress(state);
   if (moveFocus) element("lesson-title").focus();
 }
 
-function setActive(value) {
-  active = value;
-  code.readOnly = value;
-  runButton.disabled = value;
-  stopButton.disabled = !value;
-  allowFiles.disabled = value;
-  allowMoko.disabled = value;
-  searchConsent.disabled = value;
-  element("reset").disabled = value;
-  renderProgress();
-}
-
-function stop(message) {
-  clearTimeout(timer);
-  worker?.terminate();
-  worker = null;
-  setActive(false);
-  status.textContent = message;
-}
-
-function showResult(result) {
-  clearTimeout(timer);
-  output.textContent = result.stdout;
-  output.hidden = !result.stdout;
-  if (result.error) {
-    const error = result.error;
-    const location = error.line ? error.line + "行 " + error.column + "列　" : "";
-    element("diagnostic-location").textContent = location;
-    element("diagnostic-code").textContent = error.code ? "gēvila " + error.code : "";
-    element("diagnostic-code").hidden = !error.code;
-    element("diagnostic-text").textContent = error.message;
-    diagnostic.hidden = false;
-    status.textContent = "コードを確認してください。";
-  } else if (result.passed) {
-    state.completed = Math.max(state.completed, state.index + 1);
-    save();
-    status.textContent = "課題に合格しました。";
-  } else {
-    status.textContent = result.feedback || "終了値が 0 になるように確認してください。";
-  }
-  setActive(false);
-}
-
-function run() {
-  if (active) return;
-  clearResult();
-  if (code.value.length > 32768) {
-    status.textContent = "ソースは32,768文字まで入力できます。";
-    return;
-  }
-  status.textContent = worker ? "実行を準備しています…" : "実行環境を読み込んでいます…";
-  setActive(true);
-  try { worker ??= new Worker("./runtime/worker.js?v=028f2d2dd0a1"); } catch {
-    stop("このブラウザでは実行環境を起動できません。");
-    return;
-  }
-  const current = worker;
-  current.onmessage = ({data}) => {
-    if (worker !== current) return;
-    if (data.type === "running") {
-      status.textContent = "実行中…";
-      clearTimeout(timer);
-      timer = setTimeout(() => stop("実行時間の上限に達しました。"), 5000);
-    } else if (data.type === "result") {
-      showResult(data.result);
-    } else if (data.type === "failure") {
-      stop("実行環境で問題が発生しました。もう一度実行できます。");
-    }
-  };
-  current.onerror = () => {
-    if (worker === current) stop("実行環境を起動できませんでした。");
-  };
-  timer = setTimeout(() => stop("実行環境の読み込みが時間内に完了しませんでした。"), 45000);
-  const lesson = lessons[state.index];
-  current.postMessage({type: "run", lesson: lesson.id, source: code.value,
-    allowFiles: Boolean(lesson.allowFiles && allowFiles.checked),
-    allowMoko: Boolean(lesson.allowMoko && allowMoko.checked),
-    searchConsent: Boolean(lesson.allowMoko && searchConsent.checked)});
-}
-
 code.addEventListener("input", () => {
-  if (code.value.length <= 32768) {
+  if (code.value.length <= sourceLimit) {
     state.drafts[lessons[state.index].id] = code.value;
-    save();
+    writeTutorialProgress(state);
   }
 });
-code.addEventListener("keydown", event => {
-  if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.isComposing) {
-    event.preventDefault();
-    run();
-  }
-});
-runButton.addEventListener("click", run);
-stopButton.addEventListener("click", () => stop("実行を停止しました。"));
 nextButton.addEventListener("click", () => openLesson(state.index + 1, true));
-element("reset").addEventListener("click", () => {
+resetButton.addEventListener("click", () => {
   if (code.value !== lessons[state.index].source && !window.confirm("この課題のコードを初期状態に戻しますか？")) return;
   delete state.drafts[lessons[state.index].id];
   openLesson(state.index, false);

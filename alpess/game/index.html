@@ -8,9 +8,10 @@
   <link rel="canonical" href="https://soshuko.github.io/RePubReader/alpess/game/">
   <link rel="icon" href="../assets/alpess.png" type="image/png">
   <link rel="stylesheet" href="../assets/site.css">
-  <link rel="stylesheet" href="./game.css?v=5c3093dc00c2">
+  <link rel="stylesheet" href="./workbench.css?v=ddda3dd55cce">
+  <link rel="stylesheet" href="./game.css?v=b89825732709">
   <script src="../assets/script-display.js" defer></script>
-  <script src="./game.js?v=6425abfbc0d2" defer></script>
+  <script type="module" src="./game.js?v=9db095af5314"></script>
 </head>
 <body>
   <a class="skip" href="#main">本文へ移動</a>
@@ -85,7 +86,11 @@
             </div>
           </div>
         </section>
-        <p class="finish" id="finish" hidden>チュートリアルの全6課題を完了しました。</p>
+        <section class="finish" id="finish" aria-label="チュートリアル修了" hidden>
+          <p>チュートリアルの全6課題を完了しました。</p>
+          <p>未登録の教材が1件見つかりました。</p>
+          <a class="button primary" href="./archive/">未登録の教材を開く</a>
+        </section>
       </section>
     </div>
     <footer class="training-footer"><span>進み具合と編集中のコードは、このブラウザに保存されます。</span><a href="../#reference">言語仕様</a></footer>
