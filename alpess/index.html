@@ -11,8 +11,8 @@
   <meta property="og:url" content="https://soshuko.github.io/RePubReader/alpess/">
   <meta property="og:image" content="https://soshuko.github.io/RePubReader/alpess/assets/alpess.png">
   <link rel="icon" href="./assets/alpess.png" type="image/png">
-  <link rel="stylesheet" href="./assets/site.css">
-  <script src="./assets/script-display.js" defer></script>
+  <link rel="stylesheet" href="./assets/site.css?v=716230ad51d2">
+  <script src="./assets/script-display.js?v=2c08ab738aa1" defer></script>
   <script src="./assets/site.js" defer></script>
 </head>
 <body>
@@ -53,7 +53,7 @@
           <figcaption>
             <span><code>asmel.alp</code></span>
             <span class="code-actions">
-              <button class="copy" type="button" data-script-switch hidden>ラテン文字に切替</button>
+              <button class="copy" type="button" data-script-switch hidden>通常フォントに切替</button>
               <button class="copy" type="button" data-copy="hello-code" hidden>コピー</button>
             </span>
           </figcaption>
@@ -66,7 +66,7 @@
     <span class="keyword">brefen</span> <span class="number">0</span></code></pre>
           <div class="code-output">
             <span>標準出力</span>
-            <pre>spetámp
+            <pre class="alpess-script">spetámp
 42</pre>
           </div>
         </figure>
@@ -95,7 +95,7 @@
             <div><dt><code>zēloma(値)</code></dt><dd>値を整形して標準出力へ1行書き込みます。</dd></div>
             <div><dt><code>brefen 0</code></dt><dd>関数から 0 を返します。ここでは実行プログラムの終了値になります。</dd></div>
           </dl>
-          <p><code>.alp</code> ファイルは UTF-8 で保存し、ブロックはスペース4つで字下げします。コード例とプレイグラウンドはアルディア語のセグメント文字で表示し、ラテン文字にも切り替えられます。</p>
+          <p><code>.alp</code> ファイルは UTF-8 で保存し、ブロックはスペース4つで字下げします。コード、ファイル名、実行結果は、通常フォントとアルディア語のセグメントフォントで切り替えられます。</p>
           <a class="text-link" href="#cli">Linux での実行手順へ <span aria-hidden="true">→</span></a>
         </section>
 
@@ -144,13 +144,13 @@
           <h3>ビルドして実行する</h3>
           <div class="light-code">
             <button class="copy" type="button" data-copy="cli-build" hidden>コピー</button>
-            <pre><code id="cli-build">_alpess/løveta çimen _alpess/examples/asmel.alp --ça /tmp/alpess-asmel
+            <pre><code id="cli-build" class="host-command">_alpess/løveta çimen _alpess/examples/asmel.alp --ça /tmp/alpess-asmel
 /tmp/alpess-asmel</code></pre>
           </div>
           <h3>コンパイル前に診断する</h3>
           <div class="light-code">
             <button class="copy" type="button" data-copy="cli-check" hidden>コピー</button>
-            <pre><code id="cli-check">_alpess/løveta fofulen _alpess/examples/asmel.alp
+            <pre><code id="cli-check" class="host-command">_alpess/løveta fofulen _alpess/examples/asmel.alp
 _alpess/løveta gēvila _alpess/examples/asmel.alp --format json</code></pre>
           </div>
           <p class="small">診断は標準エラーに出力されます。JSON を選ぶと、診断コード・行・列・UTF-8 バイト位置を取得できます。</p>

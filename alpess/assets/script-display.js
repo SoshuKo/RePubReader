@@ -13,7 +13,7 @@ function applyScript() {
   document.documentElement.dataset.codeScript = script;
   for (const button of scriptButtons) {
     button.hidden = false;
-    button.textContent = script === "ardia" ? "ラテン文字に切替" : "アルディア文字に切替";
+    button.textContent = script === "ardia" ? "通常フォントに切替" : "セグメントフォントに切替";
   }
 }
 

@@ -32,6 +32,10 @@ button { cursor: pointer; }
 button[hidden], [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid #117552; outline-offset: 4px; }
 pre, code { font-family: var(--mono); }
+code:not(.host-command), .alpess-script {
+  font-family: var(--alpess-code);
+  font-variant-ligatures: none;
+}
 pre { margin: 0; }
 .wrap { max-width: 1220px; padding-inline: clamp(18px, 4.6vw, 46px); margin-inline: auto; }
 .sr-only, .skip:not(:focus) {
@@ -150,7 +154,6 @@ h1 {
 .copy:hover { background: rgba(127, 162, 182, .17); }
 .code-panel :focus-visible { outline-color: #a3e8cf; }
 .hero-code { padding: 20px 18px; overflow-x: auto; font-size: clamp(.74rem, 1.25vw, .93rem); line-height: 1.75; }
-.hero-code code { font-family: var(--alpess-code); font-variant-ligatures: none; }
 .keyword { color: #9ad9ff; }
 .type { color: #afe7d2; }
 .string { color: #f4d092; }

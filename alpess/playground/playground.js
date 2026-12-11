@@ -9,7 +9,9 @@ const stopButton = byId("stop");
 const status = byId("run-status");
 const stdout = byId("stdout");
 const exitCode = byId("exit-code");
+const exitValue = byId("exit-value");
 const diagnostic = byId("diagnostic");
+const diagnosticCode = byId("diagnostic-code");
 const diagnosticText = byId("diagnostic-text");
 const diagnosticLocation = byId("diagnostic-location");
 const fileInput = byId("file-input");
@@ -54,8 +56,9 @@ function showResult(result, revision) {
   stdout.hidden = !result.stdout;
   if (result.error) {
     const {code, message, phase, line, column} = result.error;
-    const heading = code ? "gēvila " + code + " — " : "";
-    diagnosticText.textContent = heading + message;
+    diagnosticCode.hidden = !code;
+    diagnosticCode.textContent = code ? "gēvila " + code : "";
+    diagnosticText.textContent = message;
     status.textContent = phase === "compile" ? "コードの検査でエラーが発生しました。" : "実行中にエラーが発生しました。";
     diagnostic.hidden = false;
     if (line && column && revision === sourceRevision) {
@@ -66,7 +69,7 @@ function showResult(result, revision) {
     return;
   }
   status.textContent = result.stdout ? "実行が完了しました。" : "実行が完了しました。標準出力は空です。";
-  exitCode.textContent = "終了値 " + result.exitCode;
+  exitValue.textContent = result.exitCode;
   exitCode.hidden = false;
 }
 

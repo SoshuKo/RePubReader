@@ -47,7 +47,7 @@
 .pane-header h2 { font-size: .94rem; margin: 0; white-space: nowrap; }
 .pane-header span { font-size: .8rem; font-family: var(--mono); overflow-wrap: anywhere; }
 .editor-pane .pane-header { background: #1d3448; border-color: #375064; }
-.editor-pane .pane-header span { color: #b9d2e3; }
+.editor-pane #filename { color: #b9d2e3; overflow-wrap: anywhere; }
 #source {
   width: 100%;
   min-width: 0;
@@ -91,6 +91,7 @@
 .options p { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }
 .diagnostic { padding: 9px 10px; background: #fff0e9; border-left: 3px solid #af4320; margin-block: 8px 10px; }
 .diagnostic p { color: #7d2e17; }
+.diagnostic code { margin-inline-end: .4em; }
 .diagnostic button { padding: 3px 8px; min-height: 30px; font-size: .8rem; }
 .play-note { color: var(--muted); font-size: .875rem; margin: 12px 0 0; }
 #file-status:empty { margin: 0; }
