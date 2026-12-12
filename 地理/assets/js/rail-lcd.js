@@ -30,18 +30,18 @@ const RailLCD=(()=>{
  function station(name,lang){
   const item=data.stations[name];if(!item)return name;
   if(lang==="ja")return item.ja;
-  if(lang==="k")return item.k;
-  const special={"イラー中央":"Jela çopfuph","アーケイ中央":"Hake çopfuph","セラン中央":"Selan çopfuph","イリケレイ第一":"Ganet Jilikerre","イリケレイ第二":"Swøt Jilikerre","ニヴィギナセイ第一":"Ganet Niviginase","ニヴィギナセイ第二":"Swøt Niviginase"};
-  return special[name]||ardiaStation(item.k);
+  return item.k;
  }
  function line(name,lang){
-  if(lang==="ar"&&name==="ハヴァレイキ線")return ardiaStation("Xāváléqï")+" sujo";
-  if(lang==="ar"&&name==="KMRTゴネイキ線")return ardiaStation("Ggònéqï")+" sujo";
-  if(lang==="ar"&&name==="デュラベイBRT")return ardiaStation("Duïlavé")+" mēpel casnit";
+  if(lang==="ar"&&name==="ハヴァレイキ線")return "Xāváléqï sujo";
+  if(lang==="ar"&&name==="KMRTゴネイキ線")return "Ggònéqï sujo";
+  if(lang==="ar"&&name==="デュラベイBRT")return "Duïlavé mēpel casnit";
+  if(lang==="ar"&&name==="セラン線")return "Sèlàn sujo";
+  if(lang==="ar"&&name==="ツァパ線")return "Cápa sujo";
   return data.lineData[name]?.[idx[lang]]||name;
  }
  const brandNames={"マガセ":"magáse","フリカウ":"Hlïkau","デュラベイ":"Duïlavé","ドゥラム":"Durám","Á-Lĭnar":"Á-Lïnar"};
- function brand(t,lang){if(!t.name||t.name===t.line||t.name==="貨物")return "";if(lang==="ja")return t.name;const k=brandNames[t.name];return k?(lang==="k"?k:ardiaStation(k)):"";}
+ function brand(t,lang){if(!t.name||t.name===t.line||t.name==="貨物")return "";if(lang==="ja")return t.name;const k=brandNames[t.name];return k?(lang==="k"||["フリカウ","デュラベイ"].includes(t.name)?k:ardiaStation(k)):"";}
  const canonical=n=>({"ナラター":"イラー中央","マラゼイ":"アーケイ中央"}[n]||n);
  function model(t,minute,lines){
   const e=t.events,last=e.length-1;let state="running",current=-1,next=-1,segment=-1;
@@ -71,7 +71,7 @@ const RailLCD=(()=>{
   const element=(tag,cls)=>{const x=document.createElement(tag);if(cls)x.className=cls;return x;};
   function words(value,cls=""){
    const x=element("span","lcd-words "+cls);x.lang=lang==="ja"?"ja":lang==="ar"?"art":"und";
-   x.textContent=lang==="k"?karabal(value):lang==="ar"?value.toLowerCase():value;
+   x.textContent=lang==="k"?karabal(value):value;
    if(lang!=="ja"){x.classList.add("lcd-script");x.setAttribute("aria-label",value);x.title=value;}
    return x;
   }
