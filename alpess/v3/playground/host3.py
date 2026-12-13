@@ -5,6 +5,7 @@ from frontend import (Parser, Checker, Diagnostic, PRELUDE, BOOLEAN, STRING, UNI
 from interpreter import Interpreter, execute, MAX_SOURCE_BYTES
 from records3 import RecordParser, RecordInterpreter, RecordValue, row_array, public_rows
 from async3 import runtime_for, run_checked
+from network3 import NET
 
 def require(jal, vel, ast=None, gløke="0401"):
     if not jal:
@@ -65,13 +66,18 @@ class Népta(RecordParser):
                 self.take(")")
                 self.take("->")
                 require(self.typename() == UNIT, "公開操作の戻り型は vøçabe です。", ast)
-                require(self.token.kind != "por", "このホストは外部資源を操作に付与しません。", self.token, "0506")
+                effects=frozenset()
+                if self.accept("por"):
+                    self.take("[")
+                    effects=frozenset(self.sequence(lambda:self.take("name").value,"]"))
+                    self.take("]")
+                    require(effects<={NET},"公開操作の外部権限は通信のみです。",ast,"0506")
                 self.take("=")
                 mô = self.take("name").value
                 self.take(".")
                 kan = self.take("name").value
                 require(ast.value not in souj and ast.value not in çimen, "公開名が重複しています。", ast, "0302")
-                çimen[ast.value] = (mô, kan)
+                çimen[ast.value] = (mô, kan, effects)
             else:
                 self.take("name") if self.token.value == "népta" else self.take("népta")
                 mode = self.token.kind
@@ -190,10 +196,11 @@ def compile_host(foxelvel, call, req):
     require(module_name is not None, "実装モジュールに møpila が必要です。")
     return souj, çimen, ops, root, public
 
-def resolve_adapter(souj, çimen, ops, root, public, req):
+def resolve_adapter(souj, çimen, ops, root, public, req, grants=frozenset()):
     from modules3 import qualified
     require(type(req["operation"]) is str and req["operation"] in ops, "公開契約に操作がありません。")
-    module, target = ops[req["operation"]]
+    module, target, effects = ops[req["operation"]]
+    require(effects<=grants,"公開操作の権限が付与されていません。",gløke="0506")
     require(module == root, "操作のモジュール名が一致しません。")
     # An explicitly configured host adapter maps a unit operation to a typed
     # pure function. Without an adapter, the target itself must be public unit.
@@ -202,7 +209,7 @@ def resolve_adapter(souj, çimen, ops, root, public, req):
     require(fn in public, "実装関数が公開されていません。")
     fn = qualified(root, fn)
     fun = çimen[fn]
-    require(not fun.effects, "公開操作に外部資源権限は付与しません。", fun.token, "0506")
+    require(fun.effects<=effects,"公開操作に必要権限が宣言されていません。",fun.token,"0506")
     args, output = req["arguments"], req["output"]
     require(type(args) is list and len(args) <= 6 and len(args) == len(fun.parameters),
             "公開状態と引数の数が一致しません。", fun.token, "0404")
@@ -235,9 +242,9 @@ def apply_edits(souj, népta, edits):
         candidate[ema]=zēden_mēdul(souj[ema][0],val)
     return candidate
 
-def evaluate_operation(souj, çimen, adapter, népta):
+def evaluate_operation(souj, çimen, adapter, népta, network=None):
     fn,args,output=adapter
-    interpreter=runtime_for(çimen,{})
+    interpreter=runtime_for(çimen,{},network)
     candidate=népta.copy()
     try:
         val=run_checked(interpreter,fn,tuple(népta[x] for x in args))

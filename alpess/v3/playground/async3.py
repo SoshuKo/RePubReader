@@ -9,6 +9,9 @@ from frontend import (Diagnostic, Expression, UNIT, BOOLEAN, STRING, OPERATIONS,
 from interpreter import ReturnValue, LoopJump, MAX_CALL_DEPTH
 from records3 import RecordParser, RecordChecker, RecordInterpreter, RecordType, RecordValue
 
+from network3 import NET, GET, POST
+from frontend import FILE_RESULT
+
 MAX_TASKS=256
 
 def need(jal,vel,ast=None,gløke="0401"):
@@ -63,6 +66,8 @@ class AsyncParser(RecordParser):
 
 class AsyncChecker(RecordChecker):
     def concrete_width(self,expr):
+        if expr.kind=="call" and expr.value in (GET,POST):
+            return FILE_RESULT
         if expr.kind=="await":
             task=self.concrete_width(expr.operands[0])
             need(isinstance(task,TaskType),"nopen は støfena[T] を要求します。",expr.token)
@@ -77,6 +82,15 @@ class AsyncChecker(RecordChecker):
         return super().concrete_width(expr)
 
     def value(self,expr,expected=0,*,reachable=True):
+        if expr.kind=="call" and expr.value in (GET,POST):
+            need(NET in self.imports,"nēen gløstuess が必要です。",expr.token,"0301")
+            need(NET in self.function.effects,"por [gløstuess] が必要です。",expr.token,"0506")
+            self.check_arity(expr,1 if expr.value==GET else 2)
+            for arg in expr.operands:
+                self.value(arg,STRING,reachable=reachable)
+            need(not expected or expected==FILE_RESULT,"通信結果の型が不正です。",expr.token)
+            expr.width=FILE_RESULT
+            return FILE_RESULT
         if expr.kind=="await":
             need(getattr(self.function,"asynchronous",False),
                  "nopen は çefuna 関数内で使用します。",expr.token,"0203")
@@ -131,8 +145,9 @@ class Wait:
     token: object
 
 class AsyncInterpreter(RecordInterpreter):
-    def __init__(self,fixtures):
+    def __init__(self,fixtures,network=None):
         super().__init__(fixtures)
+        self.network=network
         self.tasks=[]
         self.ready=deque()
         self.current=None
@@ -310,6 +325,12 @@ class AsyncInterpreter(RecordInterpreter):
                 return len(values[0].encode() if name=="zēlipa.gép" else values[0])
             if name in (FILE_READ,FILE_WRITE):
                 return self.file_operation(name,values,node.token)
+            if name in (GET,POST):
+                need(self.network is not None,"通信権限が付与されていません。",node.token,"4008")
+                reply=self.network.request("GET" if name==GET else "POST",*values)
+                if reply.success:
+                    self.reserve(len(reply.payload.encode("utf-8"))+16,node.token)
+                return reply
             fn=self.functions[name]
             if getattr(fn,"asynchronous",False):
                 return self.spawn(name,tuple(values))
@@ -432,11 +453,11 @@ class AsyncInterpreter(RecordInterpreter):
             return jump.kind=="welten"
         return False
 
-def runtime_for(functions,fixtures):
+def runtime_for(functions,fixtures,network=None):
     # Synchronous projects keep the exact existing interpreter unless cleanup
     # or task syntax is present. Async projects share the checked AST.
-    interpreter=AsyncInterpreter(fixtures) if any(
-        getattr(fn,"asynchronous",False) or getattr(fn,"extended_control",False)
+    interpreter=AsyncInterpreter(fixtures,network) if any(
+        NET in fn.effects or getattr(fn,"asynchronous",False) or getattr(fn,"extended_control",False)
         for fn in functions.values()) else RecordInterpreter(fixtures)
     interpreter.functions=functions
     return interpreter

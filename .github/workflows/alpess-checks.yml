@@ -8,6 +8,7 @@ on:
       - '_alpess/test_records_v3.py'
       - '_alpess/test_session_v3.py'
       - '_alpess/test_async_v3.py'
+      - '_alpess/test_network_v3.py'
       - '_alpess/host_example3.py'
       - '_alpess/løveta3.py'
       - '.github/workflows/alpess-checks.yml'

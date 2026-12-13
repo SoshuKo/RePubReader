@@ -1,0 +1,11 @@
+møpila asmel
+nēen gløstuess
+
+çimen asmel() -> pølvate32 por [gløstuess]:
+    smaxen gløstuess.gleklouxen("zēden"):
+        ma dēluca.dluçeben(vel):
+            zēloma(vel)
+            brefen 0
+        ma dēluca.foxēten(toma):
+            zēloma(toma.vel)
+            brefen 1

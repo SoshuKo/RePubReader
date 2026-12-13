@@ -4,6 +4,7 @@ from uuid import uuid4
 from host3 import (compile_host, resolve_adapter, apply_edits, evaluate_operation,
                    checked_wire, require)
 from interpreter import MAX_STEPS
+from network3 import Network, NET
 
 SESSION_STEPS = 10_000_000
 MAX_NUMBER = 2**53-1
@@ -13,20 +14,23 @@ class Session:
     The untrusted input surface is edit/operate; state cannot be supplied by it.
     All published wire dictionaries are fresh copies.
     """
-    def __init__(self, source, contract, adapters=None, *, modules=None, entry=None):
+    def __init__(self, source, contract, adapters=None, *, modules=None, entry=None, network=None):
         require(adapters is None or type(adapters) is dict,"操作対応表が不正です。")
         self._schema,self._functions,ops,root,public=compile_host(
             source,contract,{"modules":modules,"entry":entry})
         adapters={} if adapters is None else adapters
         require(set(adapters)<=set(ops),"未宣言の公開操作です。")
+        require(network is None or type(network) is Network,"通信ホストの指定が不正です。")
+        self._network=network
         self._operations={}
+        grants=frozenset({NET}) if network is not None else frozenset()
         for name in ops:
             adapter=adapters.get(name,{})
             require(type(adapter) is dict and set(adapter)<={"function","arguments","output"},
                     "操作対応表が不正です。")
             req={"operation":name,"function":adapter.get("function",""),
                  "arguments":adapter.get("arguments",[]),"output":adapter.get("output","")}
-            self._operations[name]=resolve_adapter(self._schema,self._functions,ops,root,public,req)
+            self._operations[name]=resolve_adapter(self._schema,self._functions,ops,root,public,req,grants)
         self._values={name:field[2] for name,field in self._schema.items()}
         checked_wire(self._schema,self._values)
         self._identity=uuid4().hex
@@ -87,8 +91,14 @@ class Session:
             require(type(name) is str and name in self._operations,"未宣言の公開操作です。")
             require(self._remaining>=MAX_STEPS,"実行予算が不足しています。",gløke="0802")
             self._remaining-=MAX_STEPS
-            candidate,stdout=evaluate_operation(self._schema,self._functions,self._operations[name],self._values)
-            changed=self._commit(candidate)
+            writes=self._network.writes if self._network else 0
+            try:
+                candidate,stdout=evaluate_operation(self._schema,self._functions,self._operations[name],self._values,self._network)
+                changed=self._commit(candidate)
+            except Exception:
+                if self._network and self._network.writes!=writes:
+                    self._network.mark_unknown()
+                raise
             return {**self._snapshot(),"changed":changed,"stdout":stdout}
 
     def changes(self):
@@ -101,6 +111,12 @@ class Session:
             self._full=False
             self._changed.clear()
             return result
+
+    def revoke_network(self):
+        with self._lock:
+            self._live()
+            if self._network:
+                self._network.revoke()
 
     def restart(self):
         with self._lock:

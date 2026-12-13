@@ -8,6 +8,8 @@ from host3 import require
 from records3 import RecordParser, RecordChecker, RecordInterpreter
 from async3 import AsyncParser, AsyncChecker, runtime_for, run_checked, Cleanup
 
+from network3 import NET, Network
+
 MAX_MODULES = 32
 
 def path_name(path):
@@ -34,6 +36,7 @@ class Module(AsyncParser):
         self.public = set()
         self.links = {}
         self.standard = set()
+        self.modules.add(NET)
         self.extended_control=False
 
     def dotted(self):
@@ -54,7 +57,7 @@ class Module(AsyncParser):
         else:
             alias = member or first.split(".")[-1]
         self.take("newline")
-        if first in (FILE_EFFECT, "carfe"):
+        if first in (FILE_EFFECT, "carfe", NET):
             require(member is None and alias == first,
                     "標準モジュールは名前空間として導入してください。", ast)
             require(first not in self.standard and first not in self.links,
@@ -65,7 +68,7 @@ class Module(AsyncParser):
         require(alias not in self.links and alias not in self.functions
                 and alias not in PRELUDE and alias not in self.standard and alias not in self.records,
                 "インポート名が重複しています。", ast, "0302")
-        require(alias not in (FILE_EFFECT,"carfe"), "標準モジュール名と重複しています。", ast, "0302")
+        require(alias not in (FILE_EFFECT,"carfe",NET), "標準モジュール名と重複しています。", ast, "0302")
         self.links[alias] = Import(first, member, alias, ast)
 
     def statement(self):
@@ -218,13 +221,14 @@ def compile_project(sources, entry, grants=frozenset(), *, require_entry=True):
                  for fn, value in module.functions.items()}
     return modules, functions, root
 
-def execute_project(sources, entry, allow_files=False, fixture_text=""):
+def execute_project(sources, entry, allow_files=False, fixture_text="", *, network=None):
     interpreter = RecordInterpreter({"lesson/welcome.txt":fixture_text})
     phase = "compile"
     try:
-        _, functions, root = compile_project(sources, entry,
-                    frozenset({FILE_EFFECT}) if allow_files else frozenset())
-        interpreter=runtime_for(functions,{"lesson/welcome.txt":fixture_text})
+        require(network is None or type(network) is Network,"通信ホストの指定が不正です。")
+        grants=({FILE_EFFECT} if allow_files else set())|({NET} if network is not None else set())
+        _, functions, root = compile_project(sources, entry, frozenset(grants))
+        interpreter=runtime_for(functions,{"lesson/welcome.txt":fixture_text},network)
         phase = "runtime"
         value=run_checked(interpreter,qualified(root,"asmel"),())
         return {"stdout":"".join(interpreter.output), "exitCode":(value or 0)&255, "error":None}
