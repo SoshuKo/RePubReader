@@ -168,8 +168,8 @@ def unique(souj):
         népta[ema] = val
     return népta
 
-def prepare(foxelvel, call, req):
-    from modules3 import compile_project, qualified
+def compile_host(foxelvel, call, req):
+    from modules3 import compile_project
     modules = req.get("modules") or {}
     require(type(modules) is dict,"追加モジュールはファイルの集合です。")
     header=Møpila(foxelvel)
@@ -187,11 +187,16 @@ def prepare(foxelvel, call, req):
         exc.contract=True
         raise
     require(module_name is not None, "実装モジュールに møpila が必要です。")
-    require(req["operation"] in ops, "公開契約に操作がありません。")
+    return souj, çimen, ops, root, public
+
+def resolve_adapter(souj, çimen, ops, root, public, req):
+    from modules3 import qualified
+    require(type(req["operation"]) is str and req["operation"] in ops, "公開契約に操作がありません。")
     module, target = ops[req["operation"]]
-    require(module == module_name, "操作のモジュール名が一致しません。")
+    require(module == root, "操作のモジュール名が一致しません。")
     # An explicitly configured host adapter maps a unit operation to a typed
     # pure function. Without an adapter, the target itself must be public unit.
+    require(type(req["function"]) is str, "実装関数名は文字列です。")
     fn = req["function"] or target
     require(fn in public, "実装関数が公開されていません。")
     fn = qualified(root, fn)
@@ -206,12 +211,48 @@ def prepare(foxelvel, call, req):
     for name, param in zip(args, fun.parameters):
         require(type(name) is str and name in souj and souj[name][0] == param.width,
                 "引数の公開状態と型が一致しません。", param.token)
+    require(type(output) is str, "更新先は状態名です。")
     if output:
         require(output in souj and souj[output][0] == fun.width,
                 "戻り値と更新先の型が一致しません。", fun.token)
     else:
         require(fun.width == UNIT, "戻り値の更新先を指定してください。", fun.token)
-    return souj, çimen, fn, args, output
+    return fn, tuple(args), output
+
+def prepare(foxelvel, call, req):
+    souj, çimen, ops, root, public=compile_host(foxelvel,call,req)
+    fn,args,output=resolve_adapter(souj,çimen,ops,root,public,req)
+    return souj,çimen,fn,args,output
+
+def apply_edits(souj, népta, edits):
+    if type(edits) is str:
+        edits=json.loads(edits,object_pairs_hook=unique)
+    require(type(edits) is dict,"入力変更はJSONオブジェクトで指定します。")
+    candidate=népta.copy()
+    for ema,val in edits.items():
+        require(ema in souj and souj[ema][1],"書込可能な公開状態ではありません。")
+        candidate[ema]=zēden_mēdul(souj[ema][0],val)
+    return candidate
+
+def evaluate_operation(souj, çimen, adapter, népta):
+    fn,args,output=adapter
+    interpreter=RecordInterpreter({})
+    interpreter.functions=çimen
+    candidate=népta.copy()
+    try:
+        val=interpreter.call(fn,tuple(népta[x] for x in args))
+    except Diagnostic as exc:
+        exc.host_phase="runtime"
+        raise
+    if output:
+        candidate[output]=zēden_mēdul(souj[output][0],gleklouxen_mēdul(souj[output][0],val))
+    return candidate,"".join(interpreter.output)
+
+def checked_wire(souj, népta):
+    data=gleklouxen(souj,népta)
+    require(len(json.dumps(data,ensure_ascii=False).encode("utf-8"))<=256*1024,
+            "状態転送量の上限を超えています。",gløke="0802")
+    return data
 
 def host(foxelvel, req):
     souj, çimen, fn, args, output = prepare(foxelvel, req["contract"], req)
@@ -229,31 +270,17 @@ def host(foxelvel, req):
             népta[ema] = zēden_mēdul(souj[ema][0], val["népta"])
     before = népta.copy()
     edits = req.get("edits", {})
-    if type(edits) is str:
-        edits = json.loads(edits, object_pairs_hook=unique)
-    require(type(edits) is dict, "入力変更はJSONオブジェクトで指定します。")
-    for ema, val in edits.items():
-        require(ema in souj and souj[ema][1], "書込可能な公開状態ではありません。")
-        népta[ema] = zēden_mēdul(souj[ema][0], val)
-    interpreter = RecordInterpreter({})
-    interpreter.functions = çimen
+    népta=apply_edits(souj,népta,edits)
+    stdout=""
     if req["mode"] == "reset":
         require(old is None and not edits, "初期化の入力が不正です。")
     elif req["mode"] == "host":
-        try:
-            val = interpreter.call(fn, tuple(népta[x] for x in args))
-        except Diagnostic as exc:
-            exc.host_phase = "runtime"
-            raise
-        if output:
-            népta[output] = zēden_mēdul(souj[output][0], gleklouxen_mēdul(souj[output][0], val))
+        népta,stdout=evaluate_operation(souj,çimen,(fn,args,output),népta)
     else:
         require(req["mode"] == "edit", "不明なホスト操作です。")
-    gen += int( népta != before)
-    data = gleklouxen(souj, népta)
-    require(len(json.dumps(data, ensure_ascii=False).encode("utf-8")) <= 256*1024,
-            "状態転送量の上限を超えています。", gløke="0802")
-    return {"stdout":"".join(interpreter.output), "exitCode":0, "error":None,
+    gen += int(népta != before)
+    data=checked_wire(souj,népta)
+    return {"stdout":stdout,"exitCode":0,"error":None,
             "host":{"state":data,"revision":gen}}
 
 def execute3(foxelvel, allow_files=False, fixture_text="", req=None):

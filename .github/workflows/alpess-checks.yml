@@ -6,6 +6,8 @@ on:
       - '_alpess/test_browser_runtime_v3.py'
       - '_alpess/test_modules_v3.py'
       - '_alpess/test_records_v3.py'
+      - '_alpess/test_session_v3.py'
+      - '_alpess/host_example3.py'
       - '_alpess/løveta3.py'
       - '.github/workflows/alpess-checks.yml'
   pull_request:
