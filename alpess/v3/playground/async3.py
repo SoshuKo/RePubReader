@@ -214,6 +214,7 @@ class Task:
     waiters: list=None
     resume: object=None
     failure: object=None
+    posted: bool=False
     def __post_init__(self):
         self.waiters=[]
 
@@ -238,6 +239,7 @@ class AsyncInterpreter(RecordInterpreter):
         self.io_queue=deque()
         self.io_active=None
         self.io_pool=None
+        self.io_uncertain=False
         self.ending=False
         self.cancel_event=None
 
@@ -284,6 +286,8 @@ class AsyncInterpreter(RecordInterpreter):
         if task.state in ("done","failed"):
             return
         task.cancel=True
+        if task.posted:
+            self.io_uncertain=True
         if task.state in ("waiting","io"):
             self.wake(task,error=self.cancelled())
 
@@ -354,6 +358,9 @@ class AsyncInterpreter(RecordInterpreter):
                     self.network.mark_unknown()
             else:
                 self.wake(task,reply)
+        if self.io_uncertain:
+            self.network.mark_unknown()
+            self.io_uncertain=False
         while self.io_queue:
             task,req=self.io_queue.popleft()
             if task.cancel or task.state!="io" or self.ending:
@@ -361,6 +368,8 @@ class AsyncInterpreter(RecordInterpreter):
             if self.io_pool is None:
                 from concurrent.futures import ThreadPoolExecutor
                 self.io_pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix="alpess-http")
+            if req.method=="POST":
+                task.posted=True
             future=self.io_pool.submit(self.network.request,req.method,*req.arguments)
             self.io_active=(task,req,future)
             break

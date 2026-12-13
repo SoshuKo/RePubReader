@@ -124,7 +124,9 @@ nēen gløstuess
         def signal(runtime,stmt,frame,depth):
             yield from original(runtime,stmt,frame,depth)
             if "42\n" in runtime.output:
-                self.server.release.set()
+                if not self.server.release.is_set():
+                    self.assertTrue(self.server.started.wait(2))
+                    self.server.release.set()
         with patch.object(AsyncInterpreter,"statement_async",signal):
             r=execute_project({"asmel.alp":source},"asmel.alp",network=self.net)
         self.assertIsNone(r["error"],r)

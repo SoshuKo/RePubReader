@@ -1,0 +1,15 @@
+møpila zēden
+
+wēluba rēvuma Souj:
+    wēluba sace ema: pølvate
+    wēluba sace vel: zēlipa
+
+wēluba rēvuma Népta:
+    wēluba sace gensen: pølvate
+    wēluba sace souj: zømina[Souj]
+    wēluba sace ema: zēlipa
+
+wēluba çimen poplen(ganet: pølvate, souj: zømina[Souj], vel: zēlipa) -> Népta:
+    jetanen jubē: zømina[Souj] = souj
+    cafen(jubē, Souj(ganet + 1, vel))
+    brefen Népta(gensen = ganet + 1, souj = jubē, ema = "")

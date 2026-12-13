@@ -48,8 +48,8 @@ class RecordParser(Parser):
             member = self.take("name")
             self.take(":")
             width = self.typename()
-            need(width in (32,64,BOOLEAN,STRING),
-                 "レコードのフィールドは整数・真偽値・文字列に対応します。",member)
+            need(width in (32,64,BOOLEAN,STRING) or public_rows(width),
+                 "レコードのフィールドは整数・真偽値・文字列・公開レコード配列に対応します。",member)
             need(member.value not in {f[0] for f in fields},
                  "フィールド名が重複しています。",member,"0302")
             self.take("newline")

@@ -4,7 +4,7 @@ importScripts(new URL("engine.js?v=89653b91a812",base).href);
 let initialization, busy=false;
 async function initialize(){
   const [pyodide,fixture]=await Promise.all([
-    loadAlpessRuntime(base,{"host3.py":new URL("./host3.py?v=300-10",self.location.href),"modules3.py":new URL("./modules3.py?v=300-10",self.location.href),"records3.py":new URL("./records3.py?v=300-10",self.location.href),"async3.py":new URL("./async3.py?v=300-10",self.location.href),"network3.py":new URL("./network3.py?v=300-10",self.location.href)}),
+    loadAlpessRuntime(base,{"host3.py":new URL("./host3.py?v=300-11",self.location.href),"modules3.py":new URL("./modules3.py?v=300-11",self.location.href),"records3.py":new URL("./records3.py?v=300-11",self.location.href),"async3.py":new URL("./async3.py?v=300-11",self.location.href),"network3.py":new URL("./network3.py?v=300-11",self.location.href)}),
     fetchAlpessText(new URL("../../examples/welcome.txt",base))
   ]);
   pyodide.runPython("from host3 import run3_json");

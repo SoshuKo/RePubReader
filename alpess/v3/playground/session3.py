@@ -3,9 +3,10 @@ from threading import RLock, Event
 from dataclasses import dataclass
 from uuid import uuid4
 from host3 import (compile_host, resolve_adapter, apply_edits, evaluate_operation,
-                   checked_wire, require)
+                   checked_wire, require, public_type_name)
 from interpreter import MAX_STEPS
 from network3 import Network, NET
+from records3 import row_array
 
 SESSION_STEPS = 10_000_000
 MAX_NUMBER = 2**53-1
@@ -33,6 +34,7 @@ class Session:
         require(network is None or type(network) is Network,"通信ホストの指定が不正です。")
         self._network=network
         self._operations={}
+        self._operation_effects={name:tuple(sorted(value[2])) for name,value in ops.items()}
         grants=frozenset({NET}) if network is not None else frozenset()
         for name in ops:
             adapter=adapters.get(name,{})
@@ -65,6 +67,24 @@ class Session:
         return {**self._origin(),"state":checked_wire(self._schema,self._values),
                 "remaining":self._remaining,"serial":self._serial,
                 "pending":self._pending is not None}
+
+    def manifest(self):
+        """Export only the verified public contract, not implementation internals."""
+        with self._lock:
+            self._live()
+            fields={}
+            for name,(width,writable,_) in self._schema.items():
+                item={"mēdul":public_type_name(width),"jetanen":writable}
+                if row_array(width):
+                    item["columns"]={key:public_type_name(t) for key,t,_ in width.element.fields}
+                fields[name]=item
+            operations={}
+            for name,(_,_,output) in self._operations.items():
+                writes=([dest for _,dest in output] if type(output) is tuple
+                        else [output] if output else [])
+                operations[name]={"arguments":[],"result":"vøçabe",
+                                  "por":list(self._operation_effects[name]),"writes":writes}
+            return {"version":"3.0","fields":fields,"operations":operations}
 
     def snapshot(self):
         with self._lock:
@@ -224,6 +244,7 @@ class Session:
                 self._pool=None
             self._values.clear()
             self._operations.clear()
+            self._operation_effects.clear()
             self._functions.clear()
             self._schema.clear()
             self._changed.clear()

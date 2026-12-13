@@ -3,7 +3,7 @@ import json
 from frontend import (Parser, Checker, Diagnostic, PRELUDE, BOOLEAN, STRING, UNIT,
                       FILE_EFFECT, decode_string, check_range, type_name)
 from interpreter import Interpreter, execute, MAX_SOURCE_BYTES
-from records3 import RecordParser, RecordInterpreter, RecordValue, row_array, public_rows
+from records3 import RecordParser, RecordInterpreter, RecordValue, RecordType, row_array, public_rows
 from async3 import runtime_for, run_checked, suppressed_wire
 from network3 import NET
 
@@ -219,8 +219,20 @@ def resolve_adapter(souj, çimen, ops, root, public, req, grants=frozenset()):
     for name, param in zip(args, fun.parameters):
         require(type(name) is str and name in souj and souj[name][0] == param.width,
                 "引数の公開状態と型が一致しません。", param.token)
-    require(type(output) is str, "更新先は状態名です。")
-    if output:
+    require(type(output) in (str,dict), "更新先は状態名またはフィールド対応表です。")
+    if type(output) is dict:
+        width=fun.width
+        require(isinstance(width,RecordType) and width.public,
+                "複数更新には公開レコードの戻り値が必要です。",fun.token)
+        fields={name:t for name,t,visible in width.fields if visible}
+        require(bool(output) and set(output)=={name for name,_,_ in width.fields}
+                and set(output)==set(fields),"公開フィールドをすべて対応付けてください。",fun.token)
+        require(all(type(dest) is str and dest in souj and souj[dest][0]==fields[name]
+                    for name,dest in output.items()),
+                "フィールドと更新先の型が一致しません。",fun.token)
+        require(len(set(output.values()))==len(output),"更新先が重複しています。",fun.token)
+        output=tuple((name,output[name]) for name,_,_ in width.fields)
+    elif output:
         require(output in souj and souj[output][0] == fun.width,
                 "戻り値と更新先の型が一致しません。", fun.token)
     else:
@@ -251,7 +263,14 @@ def evaluate_operation(souj, çimen, adapter, népta, network=None, cancel_event
     except Diagnostic as exc:
         exc.host_phase="runtime"
         raise
-    if output:
+    if type(output) is tuple:
+        require(isinstance(val,RecordValue) and val.type==çimen[fn].width,
+                "戻り値のレコード型が一致しません。")
+        values={name:value for (name,_,_),value in zip(val.type.fields,val.values)}
+        for name,dest in output:
+            width=souj[dest][0]
+            candidate[dest]=zēden_mēdul(width,gleklouxen_mēdul(width,values[name]))
+    elif output:
         candidate[output]=zēden_mēdul(souj[output][0],gleklouxen_mēdul(souj[output][0],val))
     return candidate,"".join(interpreter.output)
 
