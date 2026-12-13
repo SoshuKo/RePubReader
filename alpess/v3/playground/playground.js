@@ -34,7 +34,7 @@ function hostRequest(action){
   const key=JSON.stringify(config);
   if(hostConfig!==key){hostState=null;hostRevision=0;}
   let edits={};
-  if(action==="edit")edits=JSON.parse(byId("host-edits").value);
+  if(action==="edit")edits=byId("host-edits").value;
   return {...config,mode:action,edits,state:action==="reset"?null:hostState,revision:hostRevision,key};
 }
 byId("host-reset").addEventListener("click",()=>{if(running)return;hostMode.checked=true;hostAction="reset";run();});
@@ -46,6 +46,8 @@ function setRunning(active) {
   running = active;
   runButton.disabled = active;
   stopButton.disabled = !active;
+  byId("host-reset").disabled=active;
+  byId("host-edit").disabled=active;
 }
 
 function clearResult() {
@@ -77,7 +79,7 @@ function showResult(result, revision) {
     diagnosticText.textContent = message;
     status.textContent = phase === "compile" ? "コードの検査でエラーが発生しました。" : "実行中にエラーが発生しました。";
     diagnostic.hidden = false;
-    if (line && column && revision === sourceRevision) {
+    if (line && column && !result.error.contract && revision === sourceRevision) {
       errorLocation = {line, column};
       diagnosticLocation.textContent = line + " 行 " + column + " 列へ移動";
       diagnosticLocation.hidden = false;
@@ -103,7 +105,7 @@ function run() {
   status.textContent = worker ? "実行を準備しています…" : "実行環境を読み込んでいます…";
   setRunning(true);
   try {
-    worker ??= new Worker("./worker.js?v=300-2");
+    worker ??= new Worker("./worker.js?v=300-3");
   } catch {
     stopRun("このブラウザでは実行環境を起動できません。");
     return;
@@ -118,10 +120,10 @@ function run() {
       timer = setTimeout(() => stopRun("実行時間の上限に達しました。"), 5000);
     } else if (data.type === "result") {
       showResult(data.result, revision);
-      if(request.mode!=="normal"&&hostEpoch===epoch){
+      if(request.mode!=="normal"&&hostEpoch===epoch&&sourceRevision===revision){
         if(data.result.host&&!data.result.error){hostState=data.result.host.state;hostRevision=data.result.host.revision;hostConfig=request.key;byId("host-state").textContent=JSON.stringify({gensen:hostRevision,népta:hostState},null,2);byId("host-status").textContent="確定状態を更新しました。";}
         else if(data.result.error){byId("host-status").textContent="操作失敗：確定状態を維持しました。";}
-      }
+      } else if(request.mode!=="normal"&&sourceRevision!==revision){byId("host-status").textContent="ソースが編集されたため、実行結果を確定状態へ反映しませんでした。";}
     } else if (data.type === "failure") {
       stopRun(data.initializing ? "実行環境を読み込めませんでした。再実行できます。" : "実行環境でエラーが発生しました。");
     }

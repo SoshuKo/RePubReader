@@ -47,3 +47,41 @@ class Version3Tests(unittest.TestCase):
         r = execute3(source, req=dict(req, mode="edit", edits={"ema":"新しい名前"}))
         self.assertIsNone(r["error"], r)
         self.assertEqual(r["host"]["state"]["ema"]["népta"],"新しい名前")
+
+    def test_host_multiple_arguments_and_return(self):
+        source = '''møpila zēden
+wēluba çimen poplen(ganet: pølvate, swøt: pølvate) -> pølvate:
+    ma ganet > swøt:
+        brefen ganet - swøt
+    nela:
+        brefen ganet + swøt
+'''
+        contract = '''møpila call
+wēluba népta sace gensen: pølvate = 9007199254740993
+wēluba népta jetanen souj: pølvate = 3
+wēluba çimen zēden() -> vøçabe = zēden.call
+'''
+        req = dict(mode="host", contract=contract, operation="zēden", function="poplen",
+                   arguments=["gensen","souj"], output="gensen")
+        r = execute3(source, req=req)
+        self.assertIsNone(r["error"], r)
+        self.assertEqual(r["host"]["state"]["gensen"]["népta"], "9007199254740990")
+        self.assertIsNotNone(execute3(source, req=dict(req, mode="edit",
+                         edits='{"souj":"2","souj":"3"}'))["error"])
+
+    def test_host_direct_unit(self):
+        source = "møpila zēden\nwēluba çimen call() -> vøçabe:\n    zēloma(42)\n"
+        contract = "møpila call\nwēluba çimen zēden() -> vøçabe = zēden.call\n"
+        r = execute3(source, req=dict(mode="host", contract=contract, operation="zēden",
+                    function="", arguments=[], output=""))
+        self.assertIsNone(r["error"], r)
+        self.assertEqual(r["stdout"], "42\n")
+
+    def test_host_overflow(self):
+        source = "møpila zēden\nwēluba çimen poplen(ganet: pølvate) -> pølvate:\n    brefen ganet + 1\n"
+        contract = "møpila call\nwēluba népta sace gensen: pølvate = 9223372036854775807\nwēluba çimen zēden() -> vøçabe = zēden.call\n"
+        r = execute3(source, req=dict(mode="host", contract=contract, operation="zēden",
+                    function="poplen", arguments=["gensen"], output="gensen"))
+        self.assertIsNotNone(r["error"])
+        self.assertEqual(r["error"]["phase"], "runtime")
+        self.assertNotIn("host",r)

@@ -139,7 +139,11 @@ def unique(souj):
 
 def prepare(foxelvel, call, req):
     mô, çimen = fofulen(foxelvel, frozenset(), False)
-    ema, souj, ops = Népta(souj_pécz(call)).népta()
+    try:
+        ema, souj, ops = Népta(souj_pécz(call)).népta()
+    except Diagnostic as exc:
+        exc.contract = True
+        raise
     require(mô.ema is not None, "実装モジュールに møpila が必要です。")
     require(req["operation"] in ops, "公開契約に操作がありません。")
     module, target = ops[req["operation"]]
@@ -182,6 +186,8 @@ def host(foxelvel, req):
             népta[ema] = zēden_mēdul(souj[ema][0], val["népta"])
     before = népta.copy()
     edits = req.get("edits", {})
+    if type(edits) is str:
+        edits = json.loads(edits, object_pairs_hook=unique)
     require(type(edits) is dict, "入力変更はJSONオブジェクトで指定します。")
     for ema, val in edits.items():
         require(ema in souj and souj[ema][1], "書込可能な公開状態ではありません。")
@@ -191,7 +197,11 @@ def host(foxelvel, req):
     if req["mode"] == "reset":
         require(old is None and not edits, "初期化の入力が不正です。")
     elif req["mode"] == "host":
-        val = interpreter.call(fn, tuple( népta[x] for x in args))
+        try:
+            val = interpreter.call(fn, tuple(népta[x] for x in args))
+        except Diagnostic as exc:
+            exc.host_phase = "runtime"
+            raise
         if output:
             népta[output] = zēden_mēdul(souj[output][0], gleklouxen_mēdul(souj[output][0], val))
     else:
@@ -225,8 +235,11 @@ def execute3(foxelvel, allow_files=False, fixture_text="", req=None):
         return {"stdout":"".join(interpreter.output),"exitCode":(value or 0)&255,"error":None}
     except Diagnostic as exc:
         ast = exc.token
-        error = {"code":exc.code,"message":str(exc),"phase":phase,
+        error = {"code":exc.code,"message":str(exc),"phase":getattr(exc, "host_phase", phase),
                  "line":ast.line if ast else None,"column":ast.column if ast else None}
+        if getattr(exc, "contract", False):
+            error["contract"] = True
+            error["message"] = "公開契約: " + error["message"]
     except (RecursionError, UnicodeError, ValueError, TypeError, KeyError):
         error = {"code":"0802","message":"入力形式または資源上限を確認してください。","phase":phase}
     return {"stdout":"".join(interpreter.output) if interpreter else "", "exitCode":None, "error":error}

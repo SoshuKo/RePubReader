@@ -1,5 +1,10 @@
 name: Alpess regression checks
 on:
+  push:
+    paths:
+      - 'alpess/v3/**'
+      - '_alpess/test_browser_runtime_v3.py'
+      - '.github/workflows/alpess-checks.yml'
   pull_request:
     paths:
       - 'alpess/**'
