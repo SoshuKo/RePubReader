@@ -1,0 +1,263 @@
+Frontaliss — Swibunmēsle 言語リファレンス
+技術文書 FR-LS-010　版 0.1
+
+Swibunmēsle（拡張子 .frss）は、Gafláenで記述した文書・画面の外観、配置及び表示目的の宣言型計算を定める言語である。専門用語は『Swibunmēsle 総合技術辞典』を参照する。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+0　適用範囲と規範
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+意味、操作、読み上げ順序はGafláenが保持し、状態と業務処理はAlpessが担う。Swibunmēsleは公開状態の読取りと表示目的の純粋計算に限る。通信、認証、永続化、業務状態への書込みを行わない。CSSは互換出力であり、言語の意味を定義するものではない。中核外観と拡張描画・観測の概念を区別する。第10章に提供範囲を定める。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1　字句と値
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+入力はUTF-8。先頭BOM一個を許し、CRLFをLFに変換する。単独CR、途中BOM、タブ、生のC0制御文字は拒否する。識別子の開始はASCII英字・áéēøçðÁÉĒØÇÐ・下線、以後は数字も許す。NFC等価の識別子を同一とし、大文字小文字を区別する。文字列とコメントは正規化しない。#から行末はコメント。字下げは4空白、通常文は1物理行。空行・コメントだけの行は構造に影響しない。
+十進数は負号を許す。指数表記は基本構文外。文字列は二重引用符で、エスケープは \\, \", \n, \r, \t。jal・nol・amlaは固定形。CSSの波括弧・セミコロン・#色リテラルは用いない。色はwarph関数で指定する。通常の算術演算子の代わりに登録済みの型付き関数を用いる。
+予約語：swibun swibun_smaxen nēen sem jal nol amla。属性・列挙値・選択条件・関数は文脈に応じて解決する。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2　構文と選択子
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+file = { import }, { rule }, EOF ;
+import = "nēen", STRING, [ "sem", ID ], NEWLINE ;
+rule = ( "swibun", ID | "swibun_smaxen", "(", selector, { ",", selector }, ")" ), ":", NEWLINE, INDENT, property, { property }, DEDENT ;
+selector = selector_kind, "(", ID, ")" ;
+selector_kind = "souj" | "ema" | "népta" | "souj_foxel_huiemizen" ;
+property = ID, ":", ( value | reference ), NEWLINE ;
+value = STRING | NUMBER, [ unit ] | ID | function | array ;
+function = ID, "(", [ value, { ",", value } ], ")" ;
+array = "[", [ value, { ",", value } ], "]" ;
+reference = "@", ID, ".", ID, [ unit ] ;
+unit = "tēlum_souj" | "zévrrat_tēlum_souj" | "plonie_wlucz" | "plonie_røela" | "%" | "gøe_gan" | "gøe_till" ;
+
+空ファイルは拒否する。インポートだけのファイルは許す。同一規則の属性重複、名前付き規則の重複、別名衝突を拒否する。複数の選択条件は論理積であり、同じ条件種別を二重に記述しない。
+soujは要素種別、emaは局所名、néptaはホストが公開する表示状態、souj_foxel_huiemizenは直前の論理兄弟との公開属性比較を表す。後二者は観測・状態選択拡張に属する。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3　基本の記述
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Gafláenの側でスタイルファイルを読み込む。
+
+    nēen "./swibun.frss"
+    plonie:
+        ema: "plonie"
+        gafláen_ema "Frontaliss":
+            ema: "ema_1"
+        vajēg:
+            ema: "zēden_1"
+            swibun: "zēden_swibun"
+            gafláen_souj "文章と外観を分けて記述します。":
+                ema: "vel_1"
+
+Swibunmēsleは次のように記述する。
+
+    swibun_smaxen(ema(plonie)):
+        warph_vajēg: warph(237, 242, 248)
+        vajēg_we: 16 tēlum_souj
+        souj_firint: 12 tēlum_souj
+    swibun_smaxen(souj(gafláen_ema)):
+        zévrrat_siekt: 700
+    swibun zēden_swibun:
+        warph_vajēg: warph(255, 255, 255)
+        vajēg_we: 16 tēlum_souj
+        søpuelt_shakou: 16 tēlum_souj
+
+名前付き規則はFRTXのswibun属性から単一名で参照する。emaとは別の名前区画を持つ。基本静的プロファイルでは各ノードに一意のemaを明示する。未使用の名前付き規則も宣言を検査する。未知の名前、未一致の静的選択子は診断する。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4　型・単位・視覚属性
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+色warph(r,g,b[,a])はsRGB各成分0～255の整数、アルファ0～1。warph_lonは要素群の不透明度で、色のアルファとは区別する。長さは単位を明示し、裸の0は属性が許可する場合に限る。割合は属性の基準に従う。
+単位：tēlum_souj（論理寸法）、zévrrat_tēlum_souj（字体相対）、plonie_wlucz（画面幅相対）、plonie_røela（画面高相対）、%（基準の百分率）、gøe_gan（秒）、gøe_till（ミリ秒）。Web出力の寸法単位はそれぞれpx、em、vw、vh、%へ変換する。
+
+属性｜型・範囲｜意味
+warph_vajēg｜warph｜背景色
+warph_foxel｜warph｜前景色
+warph_lon｜0～1｜不透明度
+romi_siekt｜非負長さ｜境界の厚さ
+romi_warph｜warph｜境界色
+romi_swibun｜amla / gan / cuviken｜なし・実線・破線
+søpuelt_shakou｜非負長さ｜均一の角丸半径
+tēpfer｜[横偏移,縦偏移,非負ぼかし,色] 又は amla｜影
+zévrrat_swibun｜非空の書体名文字列列｜書体候補を順に選択
+zévrrat_tēlum｜正の長さ｜字体サイズ
+zévrrat_siekt｜整数1～1000｜太さ
+zévrrat_firint｜符号付き長さ｜字間
+gafláen_firint｜正の長さ｜行ボックス高
+vel_tēlum｜asmel / çopfuph / cegt｜論理開始・中央・終了
+vel_sipē｜jal / nol｜下線
+vel_cheden｜jal / nol｜打消線
+zévrrat_swibun_twarplen｜jal / nol｜斜体
+vel_cuviken｜jal / nol｜文字折返し
+
+前景色・書体は継承可能、背景・余白・幅・重なり許可は非継承。未指定の基本値は黒の前景、不透明度1、重なりnol、縦配置。書体がない場合は指定順で代替する。文字の選択・検索・コピー・意味順序を保持し、利用者の拡大・高コントラスト設定を尊重する。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5　配置と描画
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+wlucz・røelaは外側境界ボックスの幅と高さ、_flen・_rossは下限と上限。vajēg_awは外余白、vajēg_weは内余白、souj_firintは兄弟間隔。dēcim_tēlumは配置方式、tēlumは整列。gafláenは横軸、zuscraは縦軸。poplen・poplen_tataは伸張・縮小の重み、cuvikenは子の折返し。dēcim_zéltamは格子、dēcim_zéltam_gafláen・dēcim_zéltam_zuscraは行・列トラックを表す拡張概念である。
+兄弟占有領域の内部交差は既定で禁止する。親子の包含や影などの装飾面の交差は別に扱う。dēcim_begen_sudenによる明示許可は指定容器に限る。装飾代理、接続線、網点は既定で操作対象にしない。配置不能の場合は有限の代替配置又は診断を用いる。非対応の重なりを暗黙に有効化しない。
+寸法に依存する値は依存グラフを検査してから解決する。下限と上限が同じ単位で逆転する指定は拒否する。互換CSS出力は実際の非重複配置の証明とは異なる。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+6　優先順位と継承
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+競合の解決順は、局所明示指定、名前付き参照、ema選択、状態・属性選択、souj選択、継承、既定の順である。同じ階層では後の宣言を優先する。条件を複数持つ選択子はすべての条件を満たさなければならない。選択されない規則も型検査する。
+相対字体寸法は親の計算済み値を基準にする。互換出力で相対値を再適用すると基準が変わる場合は拒否する。テーマ・状態選択は拡張プロファイルで扱う。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+7　公開状態の参照
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+外観の値全体を @別名.公開名 で参照できる。Gafláenの入口からAlpess公開契約を明示的に参照する。@@や操作の呼出しは許さない。参照先と属性の期待型を一致させる。基本連携では次の属性に限定する。
+整数：warph_lon、zévrrat_siekt、vel_cuviken_gensen。warph_lonの整数参照は0又は1。
+真偽：vel_cuviken、vel_draza、dēcim_begen_suden。
+長さ：wlucz、røela、vajēg_we、souj_firint、søpuelt_shakou。整数に tēlum_souj 又は % を明示する。属性ごとの単位・値域を検査する。
+
+    swibun_smaxen(souj(vel)):
+        zévrrat_siekt: @call.gensen
+        vel_cuviken: @call.smaxen_jal
+        warph_vajēg: warph(255, 255, 255)
+
+状態を確定した同じスナップショットからGafláenとSwibunmēsleを評価する。計算中に状態を書き換えない。型が適合していても、太さ1001など値域外の値を拒否する。任意式・入れ子の参照・色成分への参照は基本連携の対象外。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+8　観測・計算・描画拡張の意味
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+拡張プロファイルの共通規則は、状態・テーマ、スタイルと寸法依存、レイアウト、観測、描画の順である。先行又は同一段階の確定値に依存し、循環や将来段階への依存を拒否する。観測は描画属性に限定し、レイアウト・ヒットテストを観測値によって再変更しない。観測後に変更する属性は前景色、背景色、不透明度、境界色に限定する。
+外観用の乱数は安定キー、宣言識別子、種に従い再現可能とし、認証などの用途には使わない。テーマ、集計、引当、累積値は有限の公開データに対する純粋計算とする。時間変化は動き低減設定を尊重し、必要なら最終状態へ直ちに移行する。意味必須の図には元の数値・関係・代替説明を保持する。
+
+8.1　拡張機能の意味一覧
+以下は拡張能力を提供する実装の意味規則であり、基本静的プロファイルの構文・描画機能には含めない。
+01　dēcim_ast_sace, dēcim_ast_begen
+　吸着状態を表示に反映する。通常位置を代替とする。
+02　vel_cuviken_gensen, vel_cuviken_ross
+　視覚行を制限し、元の全文を保持する。
+03　stieslønt_wlucz(), stieslønt_røela(), vajēg_wlucz(), vajēg_røela()
+　確定済みの親・自身の寸法を取得する。循環依存は禁止する。
+04　souj_foxel_huiemizen(ema)
+　直前の論理兄弟と公開属性の型付き値を比較する。
+05　swibun_twarplen_zēkléss、swibun_twarplen_gøe
+　開閉を補間し、動き低減では即時切替する。
+06　vēmka(下限,上限,種)
+　安定キーと種から再現可能な疑似乱数を得る。
+07　zēkléss_quor_souj()
+　表示領域との矩形交差面積率。
+08　pfufiken_mēp(), pfufiken_tlueliegárt()
+　局所ポインターの短時間の速度・方位。外部送信しない。
+09　vel_draza
+　合法な改行候補から行の均衡を求め、文字の削除や並替えを行わない。
+10　dēcim_begen
+　明示されたアンカー間の接続線。関係の意味を保持する。
+11　lon_jubē
+　共有光源から装飾の影方向を計算する。
+12　zēkléss_çopfuph_quor_souj()
+　画面中央帯との交差面積率。視線追跡ではない。
+13　søpuelt_shakou_stieslønt()
+　均一円弧で親半径から境界・内余白・追加偏移を引き、0以上に制限する。
+14　vel_warph_gafláen, warph_gafláen(色,色)
+　各視覚行の開始から終了まで独立に色を補間する。
+15　dēcim_tēlum_draza, dēcim_tēlum_ema
+　整列、間隔分布、寸法・位置の整合。
+16　swibun_jubē_warph, swibun_jubē_twarplen
+　役割色をテーマの変種に対応させる。
+17　dēcim_begen_ast, dēcim_begen_swibun
+　アンカー点と接続線の外観。
+18　zég_warph, zég_romi
+　公開数値を色や長さに対応させ、数値自体も保持する。
+19　zég_jubē_dékla
+　有限数値列から小さな折れ線を描く。欠値で線を分断する。
+20　romi_jubē, gafláen_warph_twarplen
+　論理行の交互色と意味に応じた罫線。
+21　swibun_call_fag
+　曲線上の位置と接線を求める。進行率は距離割合と区別する。
+22　zég_cafen, souj_gensen
+　有限公開列から条件に合う合計・件数を計算する。
+23　fēloma_ema_tinen
+　公開キーに対応する値を引き当てる。未知キーには明示既定値を用いる。
+24　ma_jubē
+　順序付き条件列を評価し、該当枝又は既定枝を選ぶ。
+25　call_gøe_jubē
+　同意のあるローカルデモの位置・時刻の不活性な記録。入力本文・認証情報を記録せず、実操作を再生しない。
+26　népta_twarplen_çumém
+　同一世代の公開真偽値の偽から真への遷移で演出を開始する。
+27　suç_gensen, népta_cafen
+　有限列を安定キーで扱い、読取専用の累積値を計算する。
+28　dēcim_tēlum_tata
+　有限候補から安全な代替配置を選択する。
+29　swibun_call_souj, swibun_call_fag
+　区間ごとの補間・時間変化を指定する。
+30　zévrrat_jubē_call, souj_gøe_firint
+　ホストが分割した書記素又は要素群へ時間差を割り当てる。
+31　ten_ast, ten_dradluiebe
+　視点・注視点・焦点等を指定する描画能力。
+32　lon_romi, warph_caxaen_twarplen, mēp_tēpfer
+　局所描画面の光・色分離・速度による残像。
+33　rēvuma_souj_twarplen
+　安定キーと種別が一致する要素の形状を補間する。代理は非操作とする。
+34　swibun_call_begen
+　有限の時間依存グラフから開始時点を解決する。
+35　dēcim_jubē, dēcim_jubē_begen
+　意味ツリーと独立した描画グループ・シーン。
+36　dēcim_zéltam_romi, romi_ross_suden
+　コマの枠と明示許可された枠外描画。
+37　warph_souj_jubē, warph_souj_gensen
+　均一の円形網点等の装飾。
+38　lon_zuscra_jubē
+　決定的な集中線等の装飾。
+39　dēcim_jubē_cheden, dēcim_jubē_begen
+　描画グループのマスク、クリップ及び合成。秘匿用クリップを解除しない。
+40　romi_fag_twarplen
+　形状の輪郭を符号付き距離だけ移動する。
+41　dékla_cafen, dékla_cheden
+　図形の集合演算。
+42　swibun_begen_gensen
+　始点と終点の間を段階的に補間する。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+9　互換出力
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Web出力では意味木からHTMLを生成し、検証済み外観値をCSSに変換する。プロパティ名、単位、列挙値は固定対応表を使う。任意のCSSやスクリプトを挿入しない。文字列・名前は出力文法に従ってエスケープする。装飾の能力が不足する場合は通常描画、装飾省略、テキスト代替又は診断を選ぶ。意味必須の図を装飾扱いして消さない。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+10　実装プロファイル
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+基本静的プロファイルは直接ページ、単一FRSS、静的な名前付き規則とema・souj選択を提供する。互換出力属性は次の集合に限定し、値と単位の制限を適用する。
+dēcim_begen_suden
+dēcim_tēlum
+gafláen_firint
+romi_siekt
+romi_swibun
+romi_warph
+røela
+røela_flen
+røela_ross
+souj_firint
+søpuelt_shakou
+tēlum
+tēpfer
+vajēg_aw
+vajēg_we
+vel_tēlum
+warph_foxel
+warph_lon
+warph_vajēg
+wlucz
+wlucz_flen
+wlucz_ross
+zévrrat_firint
+zévrrat_siekt
+zévrrat_swibun
+zévrrat_tēlum
+%は幅・高さ系に限定する。自身の字体サイズへのem指定、格子、重なり許可、動的選択子、未解決観測、外部描画はこの互換出力の対象外。公開状態連携は第7章の限定型検査及び固定構成の静的見本出力を提供する。第8章の拡張能力は基本プロファイルに含まない。実ブラウザにおける全描画・アクセシビリティ・セキュリティ適合は保証しない。
+未知属性、型・値域・単位不適合、依存不適合、資源上限、能力不足は診断する。対応しない機能を仮の値に置換して正常終了させてはならない。

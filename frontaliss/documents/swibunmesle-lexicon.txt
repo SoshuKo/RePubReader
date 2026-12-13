@@ -1,0 +1,436 @@
+Frontaliss — Swibunmēsle 総合技術辞典
+技術文書 FR-TD-010　版 0.1
+
+本辞典はFrontalissにおける標準記法及び専門概念を収録する。技術識別子の下線は語境界であり自然語のø縮約を適用しない。領域による異なる意味を区別する。辞典掲載は実装された機能であることを意味しない。構文・型・利用条件は対応する言語リファレンスに従う。
+
+形式：概念ID｜技術名｜日本語義｜役割｜定義
+拡張概念は基本静的プロファイルの機能を意味しない。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1　基礎・外観・配置
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+S0001｜swibun｜スタイル｜宣言概念｜名前付き外観指定。FRTXでは参照属性として使用する。
+S0002｜swibun_smaxen｜選択子｜専門概念｜規則の対象を選ぶ条件。
+S0003｜swibun_smaxen_souj｜要素選択｜宣言概念｜FRTXの意味要素種別による選択。
+S0004｜swibun_smaxen_ema｜名前選択｜宣言概念｜所有スコープ内の静的名を照合。
+S0005｜swibun_smaxen_népta｜状態選択｜宣言概念｜ホストが提供する有限のUI状態を照合。
+S0006｜swibun_begen｜スタイル束縛｜専門概念｜名前付き外観とノードの対応。
+S0007｜swibun_foxel｜優先順位｜専門概念｜競合する規則の解決順。
+S0008｜swibun_stieslønt｜継承｜専門概念｜継承可能属性の親から子への伝播。
+S0009｜swibun_tata｜既定値｜専門概念｜未指定時に仕様で補う値。
+S0010｜swibun_twarplen｜上書き｜宣言概念｜明示的に既存指定を置換。
+S0011｜swibun_souj｜局所スタイル｜宣言概念｜部品・要素所有範囲の外観規則。
+S0012｜swibun_jubē｜テーマ｜宣言概念｜一貫した外観値集合。
+S0013｜swibun_jetanen｜変数｜宣言概念｜型付き外観用定数。一般の可変状態ではない。
+S0014｜warph｜色｜型・関数｜色成分を持つ型。
+S0015｜warph_lon｜透明度｜属性｜不透明度0..1（0透明、1不透明）。名称「透明度」と数値の向きに注意。
+S0016｜warph_vajēg｜背景｜属性｜ボックス背景色。画像背景は別属性を追加。
+S0017｜warph_foxel｜前景｜属性｜文字・アイコン等の既定前景色。
+S0018｜romi｜境界線｜専門概念｜ボックスの装飾境界。占有領域に含む。
+S0019｜romi_siekt｜線幅｜属性｜境界線の厚さ。
+S0020｜romi_swibun｜線種｜属性｜実線などの有限列挙。
+S0021｜søpuelt_shakou｜角丸｜属性｜角の丸み半径。
+S0022｜tēpfer｜影｜属性｜オフセット・ぼかし・色を持つ装飾。
+S0023｜wlucz｜幅｜属性｜外側境界ボックスの横寸法。
+S0024｜røela｜高さ｜属性｜外側境界ボックスの縦寸法。
+S0025｜wlucz_flen｜最小幅｜属性｜幅の下限。
+S0026｜wlucz_ross｜最大幅｜属性｜幅の上限。
+S0027｜røela_flen｜最小高｜属性｜高さの下限。
+S0028｜røela_ross｜最大高｜属性｜高さの上限。
+S0029｜vajēg_aw｜余白｜属性｜境界ボックスの外側間隔。
+S0030｜vajēg_we｜内余白｜属性｜境界線内側から内容までの間隔。
+S0031｜souj_firint｜要素間隔｜属性｜兄弟間の間隔。
+S0032｜tēlum_souj｜寸法単位｜単位｜論理寸法単位。物理画素と区別。
+S0033｜quor_souj｜割合｜型・関数｜基準量の百分率。表記は%。
+S0034｜dékla_ast｜座標｜型・関数｜基準空間内の位置。
+S0035｜gafláen｜横方向｜列挙値・専門概念｜横軸・横並び。
+S0036｜zuscra｜縦方向｜列挙値・専門概念｜縦軸・縦並び。
+S0037｜tlueliegárt｜方向｜属性｜レイアウトの主軸。文字方向とは別属性。
+S0038｜dēcim_tēlum｜配置｜属性｜容器内の子配置方式。
+S0039｜tēlum｜整列｜属性｜指定軸の整列方式。
+S0040｜çopfuph｜中央｜列挙値・専門概念｜軸中央へ整列。
+S0041｜asmel｜開始｜列挙値・専門概念｜論理軸の始点。
+S0042｜cegt｜終了｜列挙値・専門概念｜論理軸の終点。
+S0043｜poplen｜伸張｜属性｜余剰空間の非負配分重み。
+S0044｜poplen_tata｜縮小｜属性｜不足空間の縮小重み（対概念として新技術義）。
+S0045｜cuviken｜折返し｜属性｜複数子の行折返し。文字折返しと区別。
+S0046｜dēcim_zéltam｜グリッド｜列挙値・専門概念｜二次元の軸トラック配置。意味表と別。
+S0047｜dēcim_zéltam_gafláen｜行トラック｜属性｜行のサイズ定義列。
+S0048｜dēcim_zéltam_zuscra｜列トラック｜属性｜列のサイズ定義列。
+S0049｜dēcim_ast｜領域｜属性｜コンテナ内の名前付きまたは番号付き長方形領域。
+S0050｜dēcim_ast_ema｜領域名｜専門概念｜領域の局所識別名。
+S0051｜dēcim_caxaen｜排他的配置｜列挙値・専門概念｜兄弟占有領域の内部が交差しない既定配置。
+S0052｜dēcim_begen_suden｜重なり許可｜属性｜明示した容器内の重なり許可。既定nol。
+S0053｜dēcim_foxel｜重ね順｜属性｜重なり許可空間の描画順。整数。
+S0054｜vajēg_ross｜オーバーフロー｜属性｜内容が利用領域を越えた時の方式。
+S0055｜cheden｜切抜き｜列挙値・専門概念｜領域外の描画を切り取る。
+S0056｜plonie_twarplen_suden｜スクロール｜列挙値・専門概念｜表示領域を移動して内容に到達する方式。
+S0057｜wlucz_røela｜アスペクト比｜属性｜正の幅:高さの比。
+S0058｜dēcim_zēkléss｜ビューポート｜専門概念｜アプリの表示可能な論理領域。
+S0059｜swibun_dradluiebe｜ブレークポイント｜宣言概念｜表示条件を切替える閾値。
+S0060｜swibun_dēcim_twarplen｜レスポンシブ｜専門概念｜利用領域・利用者設定による外観適応。
+S0061｜zévrrat_swibun｜書体｜属性｜書体の優先列（実在名は文字列で保持）。
+S0062｜zévrrat_tēlum｜字体サイズ｜属性｜書体の論理サイズ。相対単位名zévrrat_tēlum_soujとは区別。
+S0063｜zévrrat_siekt｜太さ｜属性｜書体のウェイト。
+S0064｜zévrrat_firint｜字間｜属性｜書記素間の追加空間。組版に配慮。
+S0065｜gafláen_firint｜行間｜属性｜行ボックスの高さ（追加間隔と混同しない）。
+S0066｜vel_tēlum｜文字揃え｜属性｜行内の文字整列。
+S0067｜vel_sipē｜下線｜属性｜文字下側の装飾線。
+S0068｜vel_cheden｜打消線｜属性｜文字を横断する装飾線。
+S0069｜zévrrat_swibun_twarplen｜斜体｜属性｜斜体スタイルの指定。
+S0070｜vel_tlueliegárt｜文字方向｜属性｜文字の視覚方向。FRTXの言語・意味方向を無断変更しない。
+S0071｜vel_cuviken｜文字折返し｜属性｜行分割の方式。
+S0072｜swibun_twarplen_gøe｜遷移｜属性｜外観値変化の補間指定。
+S0073｜gøe｜時間｜型・関数｜非負の期間。時点ではない。
+S0074｜swibun_call｜アニメーション｜宣言概念｜時間に沿った外観の変化。
+S0075｜swibun_call_flen｜動き低減｜宣言概念｜利用者の動き低減設定を尊重する条件。
+S0076｜dēcim_tinen_swibun｜フォーカス表示｜属性｜キーボード等の操作対象が分かる外観。
+S0077｜warph_tar｜高コントラスト｜宣言概念｜高コントラスト設定への外観適応。
+S0078｜swibun_stuequoquēsz｜印刷設定｜宣言概念｜印刷媒体用の外観条件・値。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2　観測・計算・描画拡張
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+S0079｜dēcim_ast_sace, dēcim_ast_begen｜吸着状態｜拡張概念｜吸着状態を表示に反映する。通常位置を代替とする。
+S0080｜vel_cuviken_gensen, vel_cuviken_ross｜複数行省略と｜拡張概念｜視覚行を制限し、元の全文を保持する。
+S0081｜stieslønt_wlucz(), stieslønt_røela(), vajēg_wlucz(), vajēg_røela()｜親・自身の現在寸法｜拡張概念｜確定済みの親・自身の寸法を取得する。循環依存は禁止する。
+S0082｜souj_foxel_huiemizen(ema)｜直前要素の同属性比較｜拡張概念｜直前の論理兄弟と公開属性の型付き値を比較する。
+S0083｜swibun_twarplen_zēkléss、swibun_twarplen_gøe｜非表示・自動高さの滑らかな遷移｜拡張概念｜開閉を補間し、動き低減では即時切替する。
+S0084｜vēmka(下限,上限,種)｜ランダム関数｜拡張概念｜安定キーと種から再現可能な疑似乱数を得る。
+S0085｜zēkléss_quor_souj()｜画面内可視率｜拡張概念｜表示領域との矩形交差面積率。
+S0086｜pfufiken_mēp(), pfufiken_tlueliegárt()｜ポインター速度・方向｜拡張概念｜局所ポインターの短時間の速度・方位。外部送信しない。
+S0087｜vel_draza｜孤立文字・行バランス調整｜拡張概念｜合法な改行候補から行の均衡を求め、文字の削除や並替えを行わない。
+S0088｜dēcim_begen｜2要素の自動接続線｜拡張概念｜明示されたアンカー間の接続線。関係の意味を保持する。
+S0089｜lon_jubē｜グローバルライト｜拡張概念｜共有光源から装飾の影方向を計算する。
+S0090｜zēkléss_çopfuph_quor_souj()｜段階的フォーカス｜拡張概念｜画面中央帯との交差面積率。視線追跡ではない。
+S0091｜søpuelt_shakou_stieslønt()｜同心円角丸｜拡張概念｜均一円弧で親半径から境界・内余白・追加偏移を引き、0以上に制限する。
+S0092｜vel_warph_gafláen, warph_gafláen(色,色)｜行ごとに独立した文字グラデーション｜拡張概念｜各視覚行の開始から終了まで独立に色を補間する。
+S0093｜dēcim_tēlum_draza, dēcim_tēlum_ema｜スマートガイド、整列・等間隔分布｜拡張概念｜整列、間隔分布、寸法・位置の整合。
+S0094｜swibun_jubē_warph, swibun_jubē_twarplen｜テーマカラーとバリエーション｜拡張概念｜役割色をテーマの変種に対応させる。
+S0095｜dēcim_begen_ast, dēcim_begen_swibun｜図形のアンカー点・折れ線コネクタ｜拡張概念｜アンカー点と接続線の外観。
+S0096｜zég_warph, zég_romi｜条件付き書式、データバー・カラースケール｜拡張概念｜公開数値を色や長さに対応させ、数値自体も保持する。
+S0097｜zég_jubē_dékla｜セル内ミニグラフ｜拡張概念｜有限数値列から小さな折れ線を描く。欠値で線を分断する。
+S0098｜romi_jubē, gafláen_warph_twarplen｜意味のある罫線・交互行｜拡張概念｜論理行の交互色と意味に応じた罫線。
+S0099｜swibun_call_fag｜モーションパス｜拡張概念｜曲線上の位置と接線を求める。進行率は距離割合と区別する。
+S0100｜zég_cafen, souj_gensen｜条件付き集計｜拡張概念｜有限公開列から条件に合う合計・件数を計算する。
+S0101｜fēloma_ema_tinen｜別要素・表の値引き当て｜拡張概念｜公開キーに対応する値を引き当てる。未知キーには明示既定値を用いる。
+S0102｜ma_jubē｜多段条件分岐｜拡張概念｜順序付き条件列を評価し、該当枝又は既定枝を選ぶ。
+S0103｜call_gøe_jubē｜操作記録と再生｜拡張概念｜同意のあるローカルデモの位置・時刻の不活性な記録。入力本文・認証情報を記録せず、実操作を再生しない。
+S0104｜népta_twarplen_çumém｜状態変化フック｜拡張概念｜同一世代の公開真偽値の偽から真への遷移で演出を開始する。
+S0105｜suç_gensen, népta_cafen｜反復ルールと累積値｜拡張概念｜有限列を安定キーで扱い、読取専用の累積値を計算する。
+S0106｜dēcim_tēlum_tata｜レイアウト崩れとフォールバック｜拡張概念｜有限候補から安全な代替配置を選択する。
+S0107｜swibun_call_souj, swibun_call_fag｜キーフレーム間の個別イージングと軌道｜拡張概念｜区間ごとの補間・時間変化を指定する。
+S0108｜zévrrat_jubē_call, souj_gøe_firint｜書記素・要素群への時間差と相対変形｜拡張概念｜ホストが分割した書記素又は要素群へ時間差を割り当てる。
+S0109｜ten_ast, ten_dradluiebe｜カメラ制御・被写界深度｜拡張概念｜視点・注視点・焦点等を指定する描画能力。
+S0110｜lon_romi, warph_caxaen_twarplen, mēp_tēpfer｜グロー・色収差・モーションブラー｜拡張概念｜局所描画面の光・色分離・速度による残像。
+S0111｜rēvuma_souj_twarplen｜画面間のモーフトランジション｜拡張概念｜安定キーと種別が一致する要素の形状を補間する。代理は非操作とする。
+S0112｜swibun_call_begen｜開始タイミング連動とアニメーションチェーン｜拡張概念｜有限の時間依存グラフから開始時点を解決する。
+S0113｜dēcim_jubē, dēcim_jubē_begen｜仮想シーン・クリップ・ブレンド層｜拡張概念｜意味ツリーと独立した描画グループ・シーン。
+S0114｜dēcim_zéltam_romi, romi_ross_suden｜コマ割り・枠からのはみ出し｜拡張概念｜コマの枠と明示許可された枠外描画。
+S0115｜warph_souj_jubē, warph_souj_gensen｜スクリーントーン・ハーフトーン｜拡張概念｜均一の円形網点等の装飾。
+S0116｜lon_zuscra_jubē｜集中線・フラッシュ｜拡張概念｜決定的な集中線等の装飾。
+S0117｜dēcim_jubē_cheden, dēcim_jubē_begen｜グループマスク、クリッピング・合成モード｜拡張概念｜描画グループのマスク、クリップ及び合成。秘匿用クリップを解除しない。
+S0118｜romi_fag_twarplen｜オフセットパス｜拡張概念｜形状の輪郭を符号付き距離だけ移動する。
+S0119｜dékla_cafen, dékla_cheden｜パスファインダー｜拡張概念｜図形の集合演算。
+S0120｜swibun_begen_gensen｜ブレンド・段階補間｜拡張概念｜始点と終点の間を段階的に補間する。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3　記法・専門語形索引
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+%｜単位
+amla｜予約語
+asmel｜専門概念
+asmelen｜専門概念
+call_gøe_jubē｜専門概念
+cegt｜専門概念
+cheden｜専門概念
+cuviken｜属性名
+dékla_ast｜専門概念
+dékla_cafen｜専門概念
+dékla_cheden｜専門概念
+dēcim_ast｜属性名
+dēcim_ast_begen｜状態名
+dēcim_ast_ema｜専門概念
+dēcim_ast_jubē｜専門概念
+dēcim_ast_sace｜属性名
+dēcim_begen｜属性名
+dēcim_begen_ast｜専門概念
+dēcim_begen_suden｜属性名
+dēcim_begen_swibun｜専門概念
+dēcim_caxaen｜専門概念
+dēcim_foxel｜属性名
+dēcim_jubē｜専門概念
+dēcim_jubē_begen｜専門概念
+dēcim_jubē_cheden｜専門概念
+dēcim_tinen｜状態名
+dēcim_tinen_swibun｜属性名
+dēcim_tēlum｜属性名
+dēcim_tēlum_draza｜専門概念
+dēcim_tēlum_ema｜専門概念
+dēcim_tēlum_tata｜専門概念
+dēcim_zéltam｜専門概念
+dēcim_zéltam_gafláen｜属性名
+dēcim_zéltam_romi｜専門概念
+dēcim_zéltam_souj｜専門概念
+dēcim_zéltam_zuscra｜属性名
+dēcim_zēkléss｜専門概念
+ema｜専門概念
+fēloma_ema_tinen｜専門概念
+gafláen｜専門概念
+gafláen_firint｜属性名
+gafláen_warph_twarplen｜専門概念
+gan｜専門概念
+gøe｜専門概念
+gøe_gan｜単位
+gøe_till｜単位
+jal｜予約語
+lon_jubē｜属性名
+lon_romi｜専門概念
+lon_zuscra_jubē｜専門概念
+ma_jubē｜専門概念
+mēp_tēpfer｜専門概念
+nol｜予約語
+népta｜専門概念
+népta_cafen｜専門概念
+népta_twarplen_çumém｜専門概念
+nēen｜予約語
+pfufiken_mēp｜関数名
+pfufiken_tlueliegárt｜関数名
+plonie_røela｜単位
+plonie_twarplen_suden｜専門概念
+plonie_wlucz｜単位
+poplen｜属性名
+poplen_tata｜属性名
+quor_souj｜専門概念
+romi｜専門概念
+romi_fag_twarplen｜専門概念
+romi_jubē｜専門概念
+romi_ross_suden｜専門概念
+romi_siekt｜属性名
+romi_swibun｜属性名
+romi_warph｜属性名
+røela｜属性名
+røela_flen｜属性名
+røela_ross｜属性名
+rēvuma_souj_twarplen｜専門概念
+sem｜予約語
+smaxen_jal｜状態名
+souj｜専門概念
+souj_firint｜属性名
+souj_foxel_huiemizen｜関数名
+souj_gensen｜専門概念
+souj_gøe_firint｜専門概念
+stieslønt_røela｜関数名
+stieslønt_wlucz｜関数名
+suç_gensen｜専門概念
+swibun｜予約語
+swibun_begen｜専門概念
+swibun_begen_ema｜属性名
+swibun_begen_gensen｜専門概念
+swibun_call｜専門概念
+swibun_call_begen｜専門概念
+swibun_call_fag｜専門概念
+swibun_call_flen｜専門概念
+swibun_call_souj｜専門概念
+swibun_dradluiebe｜専門概念
+swibun_dēcim_twarplen｜専門概念
+swibun_foxel｜専門概念
+swibun_jetanen｜専門概念
+swibun_jubē｜専門概念
+swibun_jubē_twarplen｜専門概念
+swibun_jubē_warph｜専門概念
+swibun_smaxen｜予約語
+swibun_smaxen_ema｜専門概念
+swibun_smaxen_népta｜専門概念
+swibun_smaxen_souj｜専門概念
+swibun_souj｜専門概念
+swibun_stieslønt｜専門概念
+swibun_stuequoquēsz｜専門概念
+swibun_tata｜専門概念
+swibun_twarplen｜専門概念
+swibun_twarplen_gøe｜属性名
+swibun_twarplen_zēkléss｜属性名
+søpuelt_shakou｜属性名
+søpuelt_shakou_stieslønt｜関数名
+tata｜専門概念
+ten_ast｜専門概念
+ten_dradluiebe｜専門概念
+tlueliegárt｜属性名
+tēlum｜属性名
+tēlum_cafen｜関数名
+tēlum_caxaen｜関数名
+tēlum_gan｜関数名
+tēlum_souj｜単位
+tēpfer｜属性名
+vajēg_aw｜属性名
+vajēg_ross｜属性名
+vajēg_røela｜関数名
+vajēg_we｜属性名
+vajēg_wlucz｜関数名
+vel_cheden｜属性名
+vel_cuviken｜属性名
+vel_cuviken_gensen｜属性名
+vel_cuviken_ross｜状態名
+vel_draza｜属性名
+vel_sipē｜属性名
+vel_tlueliegárt｜属性名
+vel_tēlum｜属性名
+vel_warph_gafláen｜属性名
+vēmka｜関数名
+warph｜関数名
+warph_caxaen_twarplen｜専門概念
+warph_foxel｜属性名
+warph_gafláen｜関数名
+warph_lon｜属性名
+warph_souj_gensen｜専門概念
+warph_souj_jubē｜専門概念
+warph_tar｜専門概念
+warph_vajēg｜属性名
+wlucz｜属性名
+wlucz_flen｜属性名
+wlucz_ross｜属性名
+wlucz_røela｜属性名
+zuscra｜専門概念
+zég_cafen｜専門概念
+zég_jubē_dékla｜専門概念
+zég_romi｜専門概念
+zég_warph｜専門概念
+zévrrat_firint｜属性名
+zévrrat_jubē_call｜専門概念
+zévrrat_siekt｜属性名
+zévrrat_swibun｜属性名
+zévrrat_swibun_twarplen｜属性名
+zévrrat_tēlum｜属性名
+zévrrat_tēlum_souj｜単位
+zēkléss_quor_souj｜関数名
+zēkléss_zēsen｜状態名
+zēkléss_çopfuph_quor_souj｜関数名
+çopfuph｜専門概念
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4　日本語逆引き
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+2要素の自動接続線｜dēcim_begen｜S0088
+吸着状態｜dēcim_ast_sace, dēcim_ast_begen｜S0079
+アスペクト比｜wlucz_røela｜S0057
+アニメーション｜swibun_call｜S0074
+オフセットパス｜romi_fag_twarplen｜S0118
+オーバーフロー｜vajēg_ross｜S0054
+カメラ制御・被写界深度｜ten_ast, ten_dradluiebe｜S0109
+キーフレーム間の個別イージングと軌道｜swibun_call_souj, swibun_call_fag｜S0107
+グリッド｜dēcim_zéltam｜S0046
+グループマスク、クリッピング・合成モード｜dēcim_jubē_cheden, dēcim_jubē_begen｜S0117
+グローバルライト｜lon_jubē｜S0089
+グロー・色収差・モーションブラー｜lon_romi, warph_caxaen_twarplen, mēp_tēpfer｜S0110
+コマ割り・枠からのはみ出し｜dēcim_zéltam_romi, romi_ross_suden｜S0114
+スクリーントーン・ハーフトーン｜warph_souj_jubē, warph_souj_gensen｜S0115
+スクロール｜plonie_twarplen_suden｜S0056
+スタイル｜swibun｜S0001
+スタイル束縛｜swibun_begen｜S0006
+スマートガイド、整列・等間隔分布｜dēcim_tēlum_draza, dēcim_tēlum_ema｜S0093
+セル内ミニグラフ｜zég_jubē_dékla｜S0097
+テーマ｜swibun_jubē｜S0012
+テーマカラーとバリエーション｜swibun_jubē_warph, swibun_jubē_twarplen｜S0094
+パスファインダー｜dékla_cafen, dékla_cheden｜S0119
+ビューポート｜dēcim_zēkléss｜S0058
+フォーカス表示｜dēcim_tinen_swibun｜S0076
+ブレンド・段階補間｜swibun_begen_gensen｜S0120
+ブレークポイント｜swibun_dradluiebe｜S0059
+ポインター速度・方向｜pfufiken_mēp(), pfufiken_tlueliegárt()｜S0086
+モーションパス｜swibun_call_fag｜S0099
+ランダム関数｜vēmka(下限,上限,種)｜S0084
+レイアウト崩れとフォールバック｜dēcim_tēlum_tata｜S0106
+レスポンシブ｜swibun_dēcim_twarplen｜S0060
+上書き｜swibun_twarplen｜S0010
+下線｜vel_sipē｜S0067
+中央｜çopfuph｜S0040
+仮想シーン・クリップ・ブレンド層｜dēcim_jubē, dēcim_jubē_begen｜S0113
+伸張｜poplen｜S0043
+余白｜vajēg_aw｜S0029
+優先順位｜swibun_foxel｜S0007
+内余白｜vajēg_we｜S0030
+切抜き｜cheden｜S0055
+列トラック｜dēcim_zéltam_zuscra｜S0048
+別要素・表の値引き当て｜fēloma_ema_tinen｜S0101
+前景｜warph_foxel｜S0017
+割合｜quor_souj｜S0033
+動き低減｜swibun_call_flen｜S0075
+印刷設定｜swibun_stuequoquēsz｜S0078
+反復ルールと累積値｜suç_gensen, népta_cafen｜S0105
+同心円角丸｜søpuelt_shakou_stieslønt()｜S0091
+名前選択｜swibun_smaxen_ema｜S0004
+図形のアンカー点・折れ線コネクタ｜dēcim_begen_ast, dēcim_begen_swibun｜S0095
+境界線｜romi｜S0018
+変数｜swibun_jetanen｜S0013
+多段条件分岐｜ma_jubē｜S0102
+太さ｜zévrrat_siekt｜S0063
+字体サイズ｜zévrrat_tēlum｜S0062
+字間｜zévrrat_firint｜S0064
+孤立文字・行バランス調整｜vel_draza｜S0087
+寸法単位｜tēlum_souj｜S0032
+局所スタイル｜swibun_souj｜S0011
+幅｜wlucz｜S0023
+座標｜dékla_ast｜S0034
+影｜tēpfer｜S0022
+意味のある罫線・交互行｜romi_jubē, gafláen_warph_twarplen｜S0098
+打消線｜vel_cheden｜S0068
+折返し｜cuviken｜S0045
+排他的配置｜dēcim_caxaen｜S0051
+操作記録と再生｜call_gøe_jubē｜S0103
+整列｜tēlum｜S0039
+文字折返し｜vel_cuviken｜S0071
+文字揃え｜vel_tēlum｜S0066
+文字方向｜vel_tlueliegárt｜S0070
+斜体｜zévrrat_swibun_twarplen｜S0069
+方向｜tlueliegárt｜S0037
+既定値｜swibun_tata｜S0009
+時間｜gøe｜S0073
+書体｜zévrrat_swibun｜S0061
+書記素・要素群への時間差と相対変形｜zévrrat_jubē_call, souj_gøe_firint｜S0108
+最大幅｜wlucz_ross｜S0026
+最大高｜røela_ross｜S0028
+最小幅｜wlucz_flen｜S0025
+最小高｜røela_flen｜S0027
+条件付き書式、データバー・カラースケール｜zég_warph, zég_romi｜S0096
+条件付き集計｜zég_cafen, souj_gensen｜S0100
+横方向｜gafláen｜S0035
+段階的フォーカス｜zēkléss_çopfuph_quor_souj()｜S0090
+状態変化フック｜népta_twarplen_çumém｜S0104
+状態選択｜swibun_smaxen_népta｜S0005
+画面内可視率｜zēkléss_quor_souj()｜S0085
+画面間のモーフトランジション｜rēvuma_souj_twarplen｜S0111
+直前要素の同属性比較｜souj_foxel_huiemizen(ema)｜S0082
+終了｜cegt｜S0042
+継承｜swibun_stieslønt｜S0008
+線幅｜romi_siekt｜S0019
+線種｜romi_swibun｜S0020
+縦方向｜zuscra｜S0036
+縮小｜poplen_tata｜S0044
+背景｜warph_vajēg｜S0016
+色｜warph｜S0014
+行ごとに独立した文字グラデーション｜vel_warph_gafláen, warph_gafláen(色,色)｜S0092
+行トラック｜dēcim_zéltam_gafláen｜S0047
+行間｜gafláen_firint｜S0065
+複数行省略と｜vel_cuviken_gensen, vel_cuviken_ross｜S0080
+要素選択｜swibun_smaxen_souj｜S0003
+要素間隔｜souj_firint｜S0031
+親・自身の現在寸法｜stieslønt_wlucz(), stieslønt_røela(), vajēg_wlucz(), vajēg_røela()｜S0081
+角丸｜søpuelt_shakou｜S0021
+透明度｜warph_lon｜S0015
+遷移｜swibun_twarplen_gøe｜S0072
+選択子｜swibun_smaxen｜S0002
+配置｜dēcim_tēlum｜S0038
+重なり許可｜dēcim_begen_suden｜S0052
+重ね順｜dēcim_foxel｜S0053
+開始｜asmel｜S0041
+開始タイミング連動とアニメーションチェーン｜swibun_call_begen｜S0112
+集中線・フラッシュ｜lon_zuscra_jubē｜S0116
+非表示・自動高さの滑らかな遷移｜swibun_twarplen_zēkléss、swibun_twarplen_gøe｜S0083
+領域｜dēcim_ast｜S0049
+領域名｜dēcim_ast_ema｜S0050
+高さ｜røela｜S0024
+高コントラスト｜warph_tar｜S0077

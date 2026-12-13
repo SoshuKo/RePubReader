@@ -1,0 +1,24 @@
+nēen "./swibun.frss"
+plonie:
+    plonie_ema: "VUISAL / 公演案内"
+    enfeg: "ja"
+    ema: "plonie"
+    vajēg:
+        ema: "ticket"
+        swibun: "ticket"
+        gafláen_ema "VUISAL":
+            ema: "title"
+        gafláen_souj | 公演案内
+        vel_zéltam:
+            zéltam_gafláen:
+                zéltam_ema "案内"
+                zéltam_ema "内容"
+            zéltam_gafláen:
+                zéltam_souj "開場"
+                zéltam_souj "18:00"
+            zéltam_gafláen:
+                zéltam_souj "開演"
+                zéltam_souj "19:00"
+        gafláen_souj:
+            fritwar_vel "Frontaliss"
+            vel " で組む、架空の公演チケット。"

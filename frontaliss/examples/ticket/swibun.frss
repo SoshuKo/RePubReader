@@ -1,0 +1,15 @@
+swibun_smaxen(ema(plonie)):
+    warph_vajēg: warph(232, 240, 223)
+    warph_foxel: warph(22, 49, 40)
+    vajēg_we: 24 tēlum_souj
+swibun ticket:
+    warph_vajēg: warph(255, 254, 245)
+    vajēg_we: 24 tēlum_souj
+    søpuelt_shakou: 12 tēlum_souj
+    romi_siekt: 2 tēlum_souj
+    romi_swibun: gan
+    romi_warph: warph(22, 49, 40)
+swibun_smaxen(ema(title)):
+    warph_foxel: warph(0, 105, 66)
+    zévrrat_tēlum: 42 tēlum_souj
+    zévrrat_siekt: 800

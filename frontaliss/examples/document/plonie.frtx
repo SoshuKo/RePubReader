@@ -1,0 +1,15 @@
+nēen "./swibun.frss"
+plonie:
+    plonie_ema: "ことばの標本"
+    ema: "plonie"
+    gafláen_ema "ことばの標本":
+        ema: "title"
+    gafláen_souj | 文書の意味を記述するGafláen。
+    jubē:
+        jubē_gensen: jal
+        souj:
+            vel "文章"
+        souj:
+            vel "外観"
+        souj:
+            vel "操作"
