@@ -211,6 +211,8 @@ def resolve_adapter(souj, çimen, ops, root, public, req, grants=frozenset()):
     fun = çimen[fn]
     require(fun.effects<=effects,"公開操作に必要権限が宣言されていません。",fun.token,"0506")
     args, output = req["arguments"], req["output"]
+    if type(output) is str and output.startswith("{"):
+        output=json.loads(output,object_pairs_hook=unique)
     require(type(args) is list and len(args) <= 6 and len(args) == len(fun.parameters),
             "公開状態と引数の数が一致しません。", fun.token, "0404")
     if not req["function"]:

@@ -134,7 +134,7 @@ function run() {
   status.textContent = worker ? "実行を準備しています…" : "実行環境を読み込んでいます…";
   setRunning(true);
   try {
-    worker ??= new Worker("./worker.js?v=300-11");
+    worker ??= new Worker("./worker.js?v=300-12");
   } catch {
     stopRun("このブラウザでは実行環境を起動できません。");
     return;
@@ -190,88 +190,69 @@ diagnosticLocation.addEventListener("click", () => {
 });
 
 async function replaceSource(name, load) {
-  const request = ++fileRequest;
-  const revision = sourceRevision;
-  fileStatus.textContent = "ソースを読み込んでいます…";
+  const request=++fileRequest, revision=sourceRevision, epoch=moduleEpoch, host=hostEpoch;
+  fileStatus.textContent="ソースを読み込んでいます…";
   try {
-    const text = await load();
-    if (request !== fileRequest) return;
-    if (revision !== sourceRevision) {
-      fileStatus.textContent = "編集中の内容を保持しました。";
-      return;
+    const loaded=await load();
+    if(request!==fileRequest)return;
+    if(revision!==sourceRevision||epoch!==moduleEpoch||host!==hostEpoch){
+      fileStatus.textContent="編集中の内容を保持しました。";return;
     }
-    source.value = text;
-    sourceRevision += 1;
-    diagnosticLocation.hidden = true;
-    errorLocation = null;
-    filename.textContent = name;
-    moduleEntry.value=name;
-    hostMode.checked=name==="zēden.alp";if(hostMode.checked)hostPanel.open=true;
-    fileStatus.textContent = name + " を読み込みました。";
-    source.focus();
-  } catch {
-    if (request === fileRequest) fileStatus.textContent = "読み込めませんでした。128 KiB 以内の UTF-8 ファイルを選んでください。";
-  }
-}
-
-byId("load-sample").addEventListener("click", () => {
-  const name = sample.value;
-  clearModules();
-  if(name==="exceptions"){
-    replaceSource("asmel.alp",async()=>{const r=await fetch("../examples/exceptions/asmel.alp");if(!r.ok)throw Error();return r.text();});
-    return;
-  }
-  if(name==="async"){
-    replaceSource("asmel.alp",async()=>{const r=await fetch("../examples/async/asmel.alp");if(!r.ok)throw Error();return r.text();});
-    return;
-  }
-  if(name==="rows"){
-    replaceSource("zēden.alp",async()=>{
-      const results=await Promise.all(["zēden.alp","call.alp"].map(async file=>{
-        const r=await fetch("../examples/rows/"+encodeURIComponent(file));
-        if(!r.ok)throw Error();
-        return r.text();
-      }));
-      byId("host-contract").value=results[1];
+    const data=typeof loaded==="string"?{text:loaded}:loaded;
+    if(new TextEncoder().encode(data.text).length>maxSourceBytes)throw Error();
+    // Install source, dependencies and contract together only after validation.
+    clearModules();
+    if(data.modules){modules=Object.assign(Object.create(null),data.modules);modulePanel.open=true;showModules();}
+    if(data.contract!==undefined){
+      byId("host-contract").value=data.contract;
       byId("host-operation").value="zēden";
       byId("host-function").value="poplen";
-      byId("host-arguments").value="zēden_jubē";
-      byId("host-output").value="zēden_jubē";
+      byId("host-arguments").value=data.args;
+      byId("host-output").value=data.output;
       byId("host-edits").value="{}";
-      clearHost();
-      return results[0];
-    });
-    return;
+    }
+    source.value=data.text;
+    sourceRevision++;
+    diagnosticLocation.hidden=true;
+    errorLocation=null;
+    filename.textContent=name;
+    moduleEntry.value=name;
+    hostMode.checked=data.contract!==undefined;
+    if(hostMode.checked)hostPanel.open=true;
+    fileStatus.textContent=name+" を読み込みました。";
+    source.focus();
+  }catch{
+    if(request===fileRequest)fileStatus.textContent="読み込めませんでした。128 KiB 以内の UTF-8 ファイルを選んでください。";
   }
-  if(name==="zēden.alp"){
-    byId("host-contract").value="møpila call\n\nwēluba népta sace gensen: pølvate = 400\nwēluba népta jetanen ema: zēlipa = \"アルディア\"\nwēluba çimen zēden() -> vøçabe = zēden.call\n";
-    byId("host-operation").value="zēden";
-    byId("host-function").value="poplen";
-    byId("host-arguments").value="gensen";
-    byId("host-output").value="gensen";
-    byId("host-edits").value="{}";
-    clearHost();
-  }
+}
+async function sampleText(url){
+  const r=await fetch(url);
+  if(!r.ok)throw Error("Sample unavailable");
+  return r.text();
+}
+byId("load-sample").addEventListener("click",()=>{
+  const name=sample.value;
   if(name==="project"){
-    const epoch=moduleEpoch;
     replaceSource("asmel.alp",async()=>{
-      const results=await Promise.all(["asmel.alp","sēlipa.alp"].map(async file=>{
-        const r=await fetch("../examples/project/"+encodeURIComponent(file));
-        if(!r.ok)throw Error();
-        return r.text();
-      }));
-      if(epoch!==moduleEpoch)throw Error();
-      modules=Object.assign(Object.create(null),{"sēlipa.alp":results[1]});
-      modulePanel.open=true;showModules();clearHost();
-      return results[0];
+      const [text,dep]=await Promise.all(["asmel.alp","sēlipa.alp"].map(file=>sampleText("../examples/project/"+encodeURIComponent(file))));
+      return {text,modules:{"sēlipa.alp":dep}};
     });
-    return;
+  }else if(name==="rows"||name==="application"||name==="zēden.alp"){
+    replaceSource("zēden.alp",async()=>{
+      const folder=name==="zēden.alp"?"poplen":name;
+      const [text,contract]=await Promise.all([
+        sampleText("../examples/"+folder+"/z%C4%93den.alp"),
+        sampleText(name==="zēden.alp"?"../examples/call.alp":"../examples/"+folder+"/call.alp")
+      ]);
+      const args=name==="application"?"gensen,zēden_jubē,ema":name==="rows"?"zēden_jubē":"gensen";
+      const output=name==="application"?JSON.stringify({gensen:"gensen",souj:"zēden_jubē",ema:"ema"}):args;
+      return {text,contract,args,output};
+    });
+  }else if(name==="async"||name==="exceptions"){
+    replaceSource("asmel.alp",()=>sampleText("../examples/"+name+"/asmel.alp"));
+  }else{
+    replaceSource(name,()=>sampleText("../../examples/"+encodeURIComponent(name)));
   }
-  replaceSource(name, async () => {
-    const response = await fetch(name==="zēden.alp"?"../examples/poplen/z%C4%93den.alp":"../../examples/" + encodeURIComponent(name));
-    if (!response.ok) throw new Error("Sample unavailable");
-    return response.text();
-  });
 });
 byId("open-file").addEventListener("click", () => fileInput.click());
 fileInput.addEventListener("change", () => {

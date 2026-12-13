@@ -14,6 +14,7 @@ on:
       - '_alpess/test_async_host_v3.py'
       - '_alpess/test_application_v3.py'
       - '_alpess/application_example3.py'
+      - '_alpess/browser_v3_check.cjs'
       - '_alpess/native3.py'
       - '_alpess/host_example3.py'
       - '_alpess/løveta3.py'
@@ -38,3 +39,14 @@ jobs:
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests
       - name: Site Node tests
         run: node --test tests/*.test.cjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install browser test dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/alpess-browser" --no-save playwright@1.51.1
+          "$RUNNER_TEMP/alpess-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Real Chromium playground checks
+        run: NODE_PATH="$RUNNER_TEMP/alpess-browser/node_modules" node _alpess/browser_v3_check.cjs

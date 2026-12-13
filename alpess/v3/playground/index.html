@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="../../assets/site.css?v=ardian030-dual">
   <link rel="stylesheet" href="../../playground/playground.css?v=22b2eea4fdc9">
   <script src="../../assets/script-display.js?v=b102ec559764" defer></script>
-  <script src="./playground.js?v=300-11" defer></script>
+  <script src="./playground.js?v=300-12" defer></script>
   <script defer src="../../../assets/reader/analytics.js?v=f57db07b2392"></script>
   <script defer src="../../assets/analytics-events.js?v=29086aa8f079"></script>
 </head>
@@ -60,7 +60,7 @@
           <option value="strings.alp">文字列と Unicode</option>
           <option value="arrays.alp">配列の更新と反復</option>
           <option value="dictionaries.alp">辞書と挿入順</option>
-          <option value="files.alp">仮想ファイルの読み書き</option><option value="zēden.alp">3.0 公開操作と反復</option><option value="project">3.0 複数モジュール</option><option value="rows">3.0 公開レコード配列</option><option value="async">3.0 非同期タスク</option><option value="exceptions">3.0 例外処理</option>
+          <option value="files.alp">仮想ファイルの読み書き</option><option value="zēden.alp">3.0 公開操作と反復</option><option value="project">3.0 複数モジュール</option><option value="rows">3.0 公開レコード配列</option><option value="async">3.0 非同期タスク</option><option value="exceptions">3.0 例外処理</option><option value="application">3.0 複数状態の一括更新</option>
         </select>
         <button class="button secondary" id="load-sample" type="button">読み込む</button>
       </div>
@@ -138,7 +138,7 @@ wēluba çimen zēden() -&gt; vøçabe = zēden.call
 <label for="host-operation">契約上の操作名</label><input id="host-operation" value="zēden" type="text">
 <label for="host-function">ホストアダプターの実装関数（空欄なら契約の直接操作）</label><input id="host-function" value="poplen" type="text">
 <label for="host-arguments">引数に渡す公開状態名（カンマ区切り）</label><input id="host-arguments" value="gensen" type="text">
-<label for="host-output">戻り値の更新先（vøçabeなら空欄）</label><input id="host-output" value="gensen" type="text">
+<label for="host-output">戻り値の更新先（状態名・JSON対応表・vøçabeなら空欄）</label><input id="host-output" value="gensen" type="text">
 <label for="host-edits">書込可能状態の更新（JSON、整数は十進文字列）</label><textarea id="host-edits" rows="2" style="display:block;width:100%;font-family:var(--mono)">{}</textarea>
 <div class="intro-actions"><button class="button secondary" id="host-reset" type="button">公開状態を初期化</button><button class="button secondary" id="host-edit" type="button">入力値を確定</button></div>
 <p>確定状態・更新番号</p><pre id="host-state" class="alpess-script" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
