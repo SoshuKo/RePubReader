@@ -1,0 +1,24 @@
+"use strict";
+const base = new URL("../../playground/runtime/", self.location.href);
+importScripts(new URL("engine.js?v=89653b91a812",base).href);
+let initialization, busy=false;
+async function initialize(){
+  const [pyodide,fixture]=await Promise.all([
+    loadAlpessRuntime(base,{"host3.py":new URL("./host3.py?v=300-2",self.location.href)}),
+    fetchAlpessText(new URL("../../examples/welcome.txt",base))
+  ]);
+  pyodide.runPython("from host3 import run3_json");
+  return {run:pyodide.globals.get("run3_json"),fixture};
+}
+self.addEventListener("message",async ({data})=>{
+  if(!data||data.type!=="run"||busy)return;
+  busy=true;
+  let instance;
+  try{
+    initialization??=initialize(); instance=await initialization;
+    self.postMessage({type:"running"});
+    const result=JSON.parse(instance.run(data.source,data.allowFiles,instance.fixture,JSON.stringify(data.request)));
+    self.postMessage({type:"result",result});
+  }catch{self.postMessage({type:"failure",initializing:!instance});}
+  finally{busy=false;}
+});

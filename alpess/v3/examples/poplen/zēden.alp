@@ -1,4 +1,7 @@
 møpila zēden
 
 wēluba çimen poplen(ganet: pølvate) -> pølvate:
-    brefen ganet + 100
+    jetanen souj: pølvate = ganet
+    suç kan we pēmuca(0, 5):
+        souj += 20
+    brefen souj

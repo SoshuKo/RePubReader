@@ -1,0 +1,49 @@
+"""Compatibility tests for Alpess 3.0's shared 2.1 runtime."""
+from pathlib import Path
+import sys
+import unittest
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT/"alpess/playground/runtime"), str(ROOT/"alpess/v3/playground")]
+from interpreter import execute
+from host3 import execute3
+
+class Version3Tests(unittest.TestCase):
+    def test_all_existing_examples(self):
+        fixture = (ROOT/"alpess/examples/welcome.txt").read_text()
+        for p in (ROOT/"alpess/examples").glob("*.alp"):
+            with self.subTest(p=p.name):
+                source = p.read_text()
+                grants = p.name == "files.alp"
+                result = execute3(source, grants, fixture)
+                self.assertEqual(result, execute(source, grants, fixture))
+                self.assertIsNone(result["error"])
+
+    def test_existing_diagnostics(self):
+        for source in ['çimen asmel() -> pølvate32:\n    brefen "ē"\n',
+                       'çimen asmel() -> vøçabe:\n    firint jal:\n        naken\n']:
+            self.assertEqual(execute3(source), execute(source))
+
+    def test_module_entry(self):
+        source = "møpila zēden\n\nwēluba çimen asmel() -> pølvate32:\n    zēloma(42)\n    brefen 0\n"
+        self.assertEqual(execute3(source)["stdout"], "42\n")
+
+    def test_host_loop(self):
+        source = (ROOT/"alpess/v3/examples/poplen/zēden.alp").read_text()
+        contract = (ROOT/"alpess/v3/examples/call.alp").read_text()
+        req = dict(mode="host", contract=contract, operation="zēden", function="poplen",
+                   arguments=["gensen"], output="gensen")
+        r = execute3(source, req=req)
+        self.assertIsNone(r["error"], r)
+        self.assertEqual(r["host"]["state"]["gensen"]["népta"], "500")
+        req.update(r["host"])
+        r = execute3(source, req=req)
+        self.assertIsNone(r["error"], r)
+        self.assertEqual(r["host"]["state"]["gensen"]["népta"], "600")
+        self.assertEqual(r["host"]["revision"], 2)
+        req.update(r["host"])
+        self.assertIsNotNone(execute3(source.replace("wēluba çimen","çimen"), req=req)["error"])
+        self.assertIsNotNone(execute3(source, req=dict(req, arguments=["ema"]))["error"])
+        self.assertIsNotNone(execute3(source, req=dict(req, mode="edit", edits={"gensen":"1"}))["error"])
+        r = execute3(source, req=dict(req, mode="edit", edits={"ema":"新しい名前"}))
+        self.assertIsNone(r["error"], r)
+        self.assertEqual(r["host"]["state"]["ema"]["népta"],"新しい名前")

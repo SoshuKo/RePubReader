@@ -36,7 +36,7 @@ function normalize(value) {
 
 function loadDictionary() {
   if (!dictionary) {
-    dictionary = fetch("../documents/technical-lexicon-3.0.txt")
+    dictionary = Promise.all(["../documents/technical-lexicon.txt","../documents/technical-lexicon-3.0.txt"].map(url=>fetch(url).then(response=>{if(!response.ok)throw new Error("Technical lexicon unavailable");return response.text();}))).then(texts=>texts.join("\n")).then(source=>new Response(source))
       .then((response) => {
         if (!response.ok) throw new Error("Technical lexicon unavailable");
         return response.text();
