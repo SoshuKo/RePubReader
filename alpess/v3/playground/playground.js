@@ -133,7 +133,7 @@ function run() {
   status.textContent = worker ? "実行を準備しています…" : "実行環境を読み込んでいます…";
   setRunning(true);
   try {
-    worker ??= new Worker("./worker.js?v=300-4");
+    worker ??= new Worker("./worker.js?v=300-5");
   } catch {
     stopRun("このブラウザでは実行環境を起動できません。");
     return;
@@ -216,6 +216,33 @@ async function replaceSource(name, load) {
 byId("load-sample").addEventListener("click", () => {
   const name = sample.value;
   clearModules();
+  if(name==="rows"){
+    replaceSource("zēden.alp",async()=>{
+      const results=await Promise.all(["zēden.alp","call.alp"].map(async file=>{
+        const r=await fetch("../examples/rows/"+encodeURIComponent(file));
+        if(!r.ok)throw Error();
+        return r.text();
+      }));
+      byId("host-contract").value=results[1];
+      byId("host-operation").value="zēden";
+      byId("host-function").value="poplen";
+      byId("host-arguments").value="zēden_jubē";
+      byId("host-output").value="zēden_jubē";
+      byId("host-edits").value="{}";
+      clearHost();
+      return results[0];
+    });
+    return;
+  }
+  if(name==="zēden.alp"){
+    byId("host-contract").value="møpila call\n\nwēluba népta sace gensen: pølvate = 400\nwēluba népta jetanen ema: zēlipa = \"アルディア\"\nwēluba çimen zēden() -> vøçabe = zēden.call\n";
+    byId("host-operation").value="zēden";
+    byId("host-function").value="poplen";
+    byId("host-arguments").value="gensen";
+    byId("host-output").value="gensen";
+    byId("host-edits").value="{}";
+    clearHost();
+  }
   if(name==="project"){
     const epoch=moduleEpoch;
     replaceSource("asmel.alp",async()=>{

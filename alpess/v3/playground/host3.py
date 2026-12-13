@@ -3,6 +3,7 @@ import json
 from frontend import (Parser, Checker, Diagnostic, PRELUDE, BOOLEAN, STRING, UNIT,
                       FILE_EFFECT, decode_string, check_range, type_name)
 from interpreter import Interpreter, execute, MAX_SOURCE_BYTES
+from records3 import RecordParser, RecordInterpreter, RecordValue, row_array, public_rows
 
 def require(jal, vel, ast=None, gløke="0401"):
     if not jal:
@@ -49,7 +50,7 @@ def fofulen(foxelvel, por, asmel):
                 "すべての実行経路に戻り値が必要です。", souj.token, "0405")
     return mô, çimen
 
-class Népta(Parser):
+class Népta(RecordParser):
     def népta(self):
         self.take("møpila")
         ema = self.take("name").value
@@ -78,9 +79,14 @@ class Népta(Parser):
                 ast = self.take("name")
                 self.take(":")
                 mēdul = self.typename()
-                require(mēdul in (64, BOOLEAN, STRING), "公開状態は pølvate64・gøsima・zēlipa に対応します。", ast)
+                require(mēdul in (64, BOOLEAN, STRING) or public_rows(mēdul), "公開状態の型または公開性が不適合です。", ast)
                 self.take("=")
-                if mēdul == 64:
+                if row_array(mēdul):
+                    require(mode=="sace","公開レコード配列は読取専用です。",ast)
+                    self.take("[")
+                    self.take("]")
+                    népta=()
+                elif mēdul == 64:
                     nol = bool(self.accept("-"))
                     num = self.take("number")
                     require(num.value.isascii() and num.value.isdecimal() and len(num.value) <= 19
@@ -99,7 +105,22 @@ class Népta(Parser):
             require(len(souj) + len(çimen) <= 256, "公開宣言は256件までです。", gløke="0802")
         return ema, souj, çimen
 
+def public_type_name(mēdul):
+    if row_array(mēdul):
+        return "zømina["+mēdul.element.name+"]"
+    return type_name(mēdul)
+
 def zēden_mēdul(mēdul, népta):
+    if row_array(mēdul):
+        require(public_rows(mēdul) and type(népta) is list and len(népta)<=512,
+                "公開レコード配列は512行までです。",gløke="0802")
+        fields=mēdul.element.fields
+        rows=[]
+        for row in népta:
+            require(type(row) is dict and set(row)=={name for name,_,_ in fields},
+                    "レコードのフィールドが一致しません。")
+            rows.append(RecordValue(mēdul.element,tuple(zēden_mēdul(w,row[name]) for name,w,_ in fields)))
+        return tuple(rows)
     if mēdul == 64:
         require(type(népta) is str and 0 < len(népta) <= 20, "整数は十進文字列で指定します。")
         try:
@@ -116,6 +137,16 @@ def zēden_mēdul(mēdul, népta):
     return népta
 
 def gleklouxen_mēdul(mēdul, népta):
+    if row_array(mēdul):
+        require(public_rows(mēdul) and type(népta) is tuple and len(népta)<=512,
+                "公開レコード配列は512行までです。",gløke="0802")
+        result=[]
+        for row in népta:
+            require(isinstance(row,RecordValue) and row.type==mēdul.element,
+                    "レコードの型が一致しません。")
+            result.append({name:gleklouxen_mēdul(w,value)
+                           for (name,w,_),value in zip(row.type.fields,row.values)})
+        return result
     if mēdul == 64:
         require(type(népta) is int, "整数の戻り値が必要です。")
         return str(check_range(None, népta, 64))
@@ -127,7 +158,7 @@ def gleklouxen_mēdul(mēdul, népta):
     return népta
 
 def gleklouxen(souj, népta):
-    return {ema: {"mēdul":type_name(souj[ema][0]), "népta":gleklouxen_mēdul(souj[ema][0], val),
+    return {ema: {"mēdul":public_type_name(souj[ema][0]), "népta":gleklouxen_mēdul(souj[ema][0], val),
                   "jetanen":souj[ema][1]} for ema, val in népta.items()}
 
 def unique(souj):
@@ -138,25 +169,22 @@ def unique(souj):
     return népta
 
 def prepare(foxelvel, call, req):
-    modules = req.get("modules")
-    if modules:
-        from modules3 import compile_project, qualified
-        entry = req["entry"]
-        require(type(modules) is dict and entry not in modules,
-                "入口ファイルと追加モジュールが重複しています。", gløke="0302")
-        project, çimen, root = compile_project({**modules, entry:foxelvel}, entry,
-                                               require_entry=False)
-        mô = project[root]
-        public = mô.public
-        module_name = root
-    else:
-        mô, çimen = fofulen(foxelvel, frozenset(), False)
-        public = mô.wēluba
-        module_name = mô.ema
+    from modules3 import compile_project, qualified
+    modules = req.get("modules") or {}
+    require(type(modules) is dict,"追加モジュールはファイルの集合です。")
+    header=Møpila(foxelvel)
+    require(bool(header.accept("møpila")),"実装モジュールに møpila が必要です。")
+    declared=header.take("name").value
+    entry=req.get("entry") if modules else declared+".alp"
+    require(entry not in modules,"入口ファイルと追加モジュールが重複しています。",gløke="0302")
+    project, çimen, root = compile_project({**modules,entry:foxelvel},entry,require_entry=False)
+    mô=project[root]
+    public=mô.public
+    module_name=root
     try:
-        ema, souj, ops = Népta(souj_pécz(call)).népta()
+        ema,souj,ops=Népta(souj_pécz(call),mô.records).népta()
     except Diagnostic as exc:
-        exc.contract = True
+        exc.contract=True
         raise
     require(module_name is not None, "実装モジュールに møpila が必要です。")
     require(req["operation"] in ops, "公開契約に操作がありません。")
@@ -166,8 +194,7 @@ def prepare(foxelvel, call, req):
     # pure function. Without an adapter, the target itself must be public unit.
     fn = req["function"] or target
     require(fn in public, "実装関数が公開されていません。")
-    if modules:
-        fn = qualified(root, fn)
+    fn = qualified(root, fn)
     fun = çimen[fn]
     require(not fun.effects, "公開操作に外部資源権限は付与しません。", fun.token, "0506")
     args, output = req["arguments"], req["output"]
@@ -197,7 +224,7 @@ def host(foxelvel, req):
         require(type(gen) is int and 0 <= gen < 2**53-1, "更新番号が不正です。")
         for ema, val in old.items():
             require(type(val) is dict and set(val) == {"mēdul","népta","jetanen"} and
-                    val["mēdul"] == type_name(souj[ema][0]) and val["jetanen"] is souj[ema][1],
+                    val["mēdul"] == public_type_name(souj[ema][0]) and val["jetanen"] is souj[ema][1],
                     "確定状態の型が一致しません。")
             népta[ema] = zēden_mēdul(souj[ema][0], val["népta"])
     before = népta.copy()
@@ -208,7 +235,7 @@ def host(foxelvel, req):
     for ema, val in edits.items():
         require(ema in souj and souj[ema][1], "書込可能な公開状態ではありません。")
         népta[ema] = zēden_mēdul(souj[ema][0], val)
-    interpreter = Interpreter({})
+    interpreter = RecordInterpreter({})
     interpreter.functions = çimen
     if req["mode"] == "reset":
         require(old is None and not edits, "初期化の入力が不正です。")
@@ -250,12 +277,10 @@ def execute3(foxelvel, allow_files=False, fixture_text="", req=None):
         mô = Møpila(foxelvel)
         if mô.token.kind != "møpila":
             return execute(foxelvel, allow_files, fixture_text)
-        _, functions = fofulen(foxelvel, frozenset({FILE_EFFECT}) if allow_files else frozenset(), True)
-        interpreter = Interpreter({"lesson/welcome.txt":fixture_text})
-        interpreter.functions = functions
-        phase = "runtime"
-        value = interpreter.call("asmel", ())
-        return {"stdout":"".join(interpreter.output),"exitCode":(value or 0)&255,"error":None}
+        from modules3 import execute_project
+        mô.take("møpila")
+        entry=mô.take("name").value+".alp"
+        return execute_project({entry:foxelvel},entry,allow_files,fixture_text)
     except Diagnostic as exc:
         ast = exc.token
         error = {"code":exc.code,"message":str(exc),"phase":getattr(exc, "host_phase", phase),

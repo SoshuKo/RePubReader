@@ -1,0 +1,11 @@
+møpila zēden
+
+wēluba rēvuma Souj:
+    wēluba sace ema: pølvate
+    wēluba sace vel: zēlipa
+    wēluba sace smaxen_jal: gøsima
+
+wēluba çimen poplen(souj: zømina[Souj]) -> zømina[Souj]:
+    jetanen ganet: zømina[Souj] = souj
+    cafen(ganet, Souj(ema = gensen(souj) + 1, vel = "投稿", smaxen_jal = jal))
+    brefen ganet

@@ -5,6 +5,7 @@ from frontend import (Parser, Checker, Diagnostic, IDENTIFIER, RESERVED, PRELUDE
                       OPERATIONS, LENGTH_FUNCTIONS, FILE_EFFECT, UNIT)
 from interpreter import Interpreter, MAX_SOURCE_BYTES
 from host3 import require
+from records3 import RecordParser, RecordChecker, RecordInterpreter
 
 MAX_MODULES = 32
 
@@ -24,7 +25,7 @@ class Import:
     alias: str
     token: object
 
-class Module(Parser):
+class Module(RecordParser):
     def __init__(self, source, name):
         super().__init__(source)
         self.name = name
@@ -60,7 +61,7 @@ class Module(Parser):
             return
         require(first != "moko", "この実行環境は MOKO を提供しません。", ast)
         require(alias not in self.links and alias not in self.functions
-                and alias not in PRELUDE and alias not in self.standard,
+                and alias not in PRELUDE and alias not in self.standard and alias not in self.records,
                 "インポート名が重複しています。", ast, "0302")
         require(alias != FILE_EFFECT, "標準モジュール名と重複しています。", ast, "0302")
         self.links[alias] = Import(first, member, alias, ast)
@@ -76,10 +77,13 @@ class Module(Parser):
                 self.import_module()
                 continue
             public = bool(self.accept("wēluba"))
+            if self.accept("rēvuma"):
+                self.record(self.name,public)
+                continue
             fn = self.function()
             name = fn.token.value
             require(name not in PRELUDE and name not in self.functions
-                    and name not in self.links and name not in self.standard,
+                    and name not in self.links and name not in self.standard and name not in self.records,
                     "関数名が重複しています。", fn.token, "0302")
             self.functions[name] = fn
             if public:
@@ -90,7 +94,7 @@ class Module(Parser):
 def qualified(module, name):
     return module + ":" + name
 
-class ModuleChecker(Checker):
+class ModuleChecker(RecordChecker):
     def __init__(self, modules, module, function, grants, rewrites):
         self.module = module
         self.modules = modules
@@ -99,7 +103,8 @@ class ModuleChecker(Checker):
 
     def declare(self, binding):
         require(binding.token.value not in self.module.links
-                and binding.token.value not in self.module.standard,
+                and binding.token.value not in self.module.standard
+                and binding.token.value not in self.module.records,
                 "インポート名を隠蔽できません。", binding.token, "0302")
         super().declare(binding)
 
@@ -202,7 +207,7 @@ def compile_project(sources, entry, grants=frozenset(), *, require_entry=True):
     return modules, functions, root
 
 def execute_project(sources, entry, allow_files=False, fixture_text=""):
-    interpreter = Interpreter({"lesson/welcome.txt":fixture_text})
+    interpreter = RecordInterpreter({"lesson/welcome.txt":fixture_text})
     phase = "compile"
     try:
         _, interpreter.functions, root = compile_project(sources, entry,
