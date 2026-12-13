@@ -64,3 +64,15 @@
 .script-choice select{font-family:var(--body);font-size:.83rem;font-weight:400;max-width:100%;min-width:0}
 .script-choice select[hidden]{display:none}
 @media(max-width:660px){.workbar .script-choice{width:100%}.editor-grid textarea{font-size:16px}}
+
+.campaign-copy .interview-link{display:block;width:fit-content;margin-top:10px}
+.interview-feature{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);max-width:1160px;margin:0 auto 36px;border-block:1px solid var(--ink);text-decoration:none;align-items:center;background:#e7eddb;transition:background .2s}
+.interview-feature:hover{background:#d7ecd8}
+.interview-feature-photo{aspect-ratio:1536/644;overflow:hidden}
+.interview-feature-photo img{width:100%;height:100%;object-fit:cover;object-position:center}
+.interview-feature-copy{padding:18px clamp(18px,3vw,36px)}
+.interview-feature-copy p{font:700 11px/1.6 var(--mono);letter-spacing:.08em;color:#006a45;margin:0 0 5px}
+.interview-feature-copy h2{font:800 clamp(22px,2.5vw,36px)/1.4 "Yu Mincho","Hiragino Mincho ProN",serif;margin:0 0 8px}
+.interview-feature-copy span,.interview-feature-copy strong{display:block;font-size:.85rem}
+.interview-feature-copy strong{margin-top:8px}
+@media(max-width:760px){.interview-feature{grid-template-columns:1fr;margin:0 20px 26px}.interview-feature-copy{padding:13px 16px}}

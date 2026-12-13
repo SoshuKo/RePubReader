@@ -1,5 +1,5 @@
 const {chromium}=require("playwright"),{createServer}=require("node:http"),fs=require("node:fs/promises"),path=require("node:path"),assert=require("node:assert/strict");
-const root=path.resolve(__dirname,".."),types={".html":"text/html; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".png":"image/png",".ttf":"font/ttf"};
+const root=path.resolve(__dirname,".."),types={".html":"text/html; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".jpeg":"image/jpeg",".png":"image/png",".ttf":"font/ttf"};
 const server=createServer(async(req,res)=>{try{let p=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!p.startsWith(root+path.sep))throw Error();if((await fs.stat(p)).isDirectory())p=path.join(p,"index.html");res.writeHead(200,{"Content-Type":types[path.extname(p)]||"text/plain; charset=utf-8"});res.end(await fs.readFile(p))}catch{res.writeHead(404);res.end()}});
 (async()=>{await new Promise(r=>server.listen(0,"127.0.0.1",r));const base="http://127.0.0.1:"+server.address().port;let browser;try{
 browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true});const errors=[];page.on("pageerror",e=>errors.push(e.message));await page.goto(base+"/frontaliss/");await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("変換完了"));const frame=page.frameLocator("#preview");assert.equal(await frame.locator("h2").textContent(),"VUISAL");assert.equal(await frame.locator("table tr").count(),3);assert.ok(await page.locator(".stage-art img").evaluate(i=>i.complete&&i.naturalWidth>0));console.log("PASS initial sample and original artwork");
@@ -41,5 +41,16 @@ for(const view of [{width:1280,height:900},{width:390,height:844},{width:320,hei
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 }
 console.log("PASS all six background illustrations, campaign and desktop/mobile widths");
+await page.locator(".interview-feature").scrollIntoViewIfNeeded();
+assert.equal(await page.locator(".interview-feature").getAttribute("href"),"vuisal/");
+await page.locator(".interview-feature").click();
+assert.match(page.url(),/\/frontaliss\/vuisal\/$/);
+assert.equal(await page.locator(".member").count(),6);
+assert.equal(await page.locator(".track").count(),6);
+assert.equal(await page.locator(".turn").count(),89);
+assert.ok(await page.locator(".cover-photo img").evaluate(async e=>{await e.decode();return e.naturalWidth===1536&&e.naturalHeight===864}));
+for(const width of [320,390,1280]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))}
+assert.equal(await page.locator('.closing-links a[href="../live/"]').count(),1);
+console.log("PASS VUISAL interview, original cover, all six profiles and tracks, mobile and desktop");
 assert.deepEqual(errors,[]);console.log("PASS no JavaScript page errors");
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
