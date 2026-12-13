@@ -1,0 +1,17 @@
+{
+  "zēden": {
+    "function": "zēden",
+    "arguments": [
+      "zēden_jubē",
+      "vel"
+    ],
+    "output": "zēden_jubē"
+  },
+  "poplen": {
+    "function": "poplen",
+    "arguments": [
+      "gensen"
+    ],
+    "output": "gensen"
+  }
+}

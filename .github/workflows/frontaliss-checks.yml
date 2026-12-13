@@ -15,14 +15,17 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m py_compile scripts/build-reader.py
       - run: node _frontaliss/check.mjs
+      - run: node _frontaliss/live_check.mjs
       - name: Install Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/frontaliss-browser" --no-save playwright@1.51.1
           "$RUNNER_TEMP/frontaliss-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Browser checks
         run: NODE_PATH="$RUNNER_TEMP/frontaliss-browser/node_modules" node _frontaliss/browser.cjs
+      - name: Integrated browser checks
+        run: NODE_PATH="$RUNNER_TEMP/frontaliss-browser/node_modules" node _frontaliss/live_browser.cjs

@@ -89,3 +89,6 @@ export function compile(frtx,frss=""){
  const body=render(root);for(const r of rules)if(!r.name&&!r.matched)fail("FRSS",r.line,"静的選択子に一致する要素がありません。");
  const html='<!doctype html>\n<html lang="'+esc(root.a.enfeg||"ja")+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; form-action &apos;none&apos;; base-uri &apos;none&apos;"><title>'+esc(root.a.plonie_ema||"Frontaliss")+'</title><style>*{box-sizing:border-box}body{margin:0;font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}main{min-height:100vh}h1,h2,h3,p{margin:0 0 .6em}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{text-align:start;border-bottom:1px solid currentColor;padding:8px}button,input{font:inherit}span{white-space:pre-wrap}[hidden]{display:none!important}</style><body>'+body+'</body></html>';return {html,count,rules:rules.length}
 }
+
+// Shared lexical and style validation for the live renderer.
+export {lines, property, tags, str, scalar};

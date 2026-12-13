@@ -35,7 +35,7 @@
         <a href="#start">入門</a>
         <a href="#reference">言語仕様</a>
         <a href="#glossary">技術辞典</a>
-        <a href="#examples">サンプル</a>
+        <a href="#examples">サンプル</a><a href="#frontaliss">画面連携</a>
         <a href="#cli">CLI</a><a href="#font">フォント</a>
         <a href="./playground/" data-alpess-event="alpess_playground_open">プレイグラウンド</a>
       </nav>
@@ -93,7 +93,7 @@
           <a href="#start">最初のプログラム</a>
           <a href="#reference">言語仕様と動作範囲</a>
           <a href="#glossary">技術辞典</a>
-          <a href="#examples">学習用サンプル</a>
+          <a href="#examples">学習用サンプル</a><a href="#frontaliss">Frontaliss画面連携</a>
           <a href="#cli">løveta の使い方</a><a href="#font">アルディア文字フォント</a>
         </nav>
       </aside>
@@ -148,7 +148,7 @@
           <h3>3.0 複数モジュール</h3><ul class="sample-list"><li><a href="./examples/project/asmel.alp" download><strong>入口</strong><code>asmel.alp</code></a></li><li><a href="./examples/project/s%C4%93lipa.alp" download><strong>依存モジュール</strong><code>sēlipa.alp</code></a></li></ul><h3>3.0 例外処理</h3><p>viezoba、fafaen、vatten、cektによる例外処理と後始末を利用できます。</p><ul class="sample-list"><li><a href="./examples/exceptions/asmel.alp" download><strong>例外の捕捉</strong><code>asmel.alp</code></a></li></ul><h3>3.0 HTTP通信</h3><p>CLIおよび信頼済みホストAPIでは、明示許可された通信経路を利用できます。公開プレイグラウンドには外部通信権限を付与しません。</p><ul class="sample-list"><li><a href="./examples/network/asmel.alp" download><strong>HTTP応答の取得</strong><code>asmel.alp</code></a></li></ul><h3>3.0 非同期タスク</h3><p>çefunaとnopenによる協調型タスクを実行できます。</p><ul class="sample-list"><li><a href="./examples/async/asmel.alp" download><strong>タスクと完了待機</strong><code>asmel.alp</code></a></li></ul><h3>3.0 ホスト実行セッション</h3><p>公開操作をアプリケーションへ接続するPython実行APIを提供します。公開台帳、非同期操作、複数状態の一括確定に対応します。<a href="https://github.com/SoshuKo/RePubReader/blob/main/_alpess/application_example3.py">複数状態更新の実行例</a>を利用できます。<a href="https://github.com/SoshuKo/RePubReader/blob/main/_alpess/host_example3.py">実行例</a>は複数の操作と状態の変更通知を使用します。</p><h3>3.0 公開レコード配列</h3><ul class="sample-list"><li><a href="./examples/rows/z%C4%93den.alp" download="zēden.alp"><strong>投稿の追加</strong><code>zēden.alp</code></a></li><li><a href="./examples/rows/call.alp" download><strong>公開配列の契約</strong><code>call.alp</code></a></li></ul><h3>3.0 公開操作</h3><p>下の実装は繰り返しと可変局所変数を使用し、公開状態を100増やします。プレイグラウンドの公開操作モードで実行できます。</p><ul class="sample-list"><li><a href="./examples/poplen/z%C4%93den.alp" download="zēden.alp"><strong>公開関数</strong><code>zēden.alp</code></a></li><li><a href="./examples/call.alp" download><strong>公開契約</strong><code>call.alp</code></a></li></ul><p class="small">仮想ファイルのサンプルを試すときは、教材データの <a href="../examples/welcome.txt" download><code>welcome.txt</code></a> も保存してください。</p>
         </section>
 
-        <section id="cli" aria-labelledby="cli-title"><p>3.0のCLIインタープリタ：<code class="host-command">python3 _alpess/løveta3.py alpess/v3/examples/project/asmel.alp --root alpess/v3/examples/project</code>。複数モジュールを実行し、42を出力します。</p><p>ネイティブ実行ファイルを生成するには同じコマンドに <code class="host-command">--native ./program</code> を追加します。<code class="host-command">./program</code> で実行できます。</p>
+        <section id="frontaliss" aria-labelledby="frontaliss-title"><h2 id="frontaliss-title">Frontalissとの画面連携</h2><p>Alpess 3.0の公開契約をGafláenとSwibunmēsleに接続します。入力や操作によって確定状態が更新され、文書と外観が再描画されます。以下の実行室はFrontalissのページと共通の処理系を使用します。</p><a class="document-link" href="../../frontaliss/live/"><strong>三言語の統合実行室</strong><span>FRTX・FRSS・Alpessの編集と実行 →</span></a><iframe src="../../frontaliss/live/?embed=1" title="FrontalissとAlpess 3.0の統合実行室" loading="lazy" width="100%" height="950" style="border:1px solid currentColor;display:block;margin:18px 0"></iframe></section><section id="cli" aria-labelledby="cli-title"><p>3.0のCLIインタープリタ：<code class="host-command">python3 _alpess/løveta3.py alpess/v3/examples/project/asmel.alp --root alpess/v3/examples/project</code>。複数モジュールを実行し、42を出力します。</p><p>ネイティブ実行ファイルを生成するには同じコマンドに <code class="host-command">--native ./program</code> を追加します。<code class="host-command">./program</code> で実行できます。</p>
           <h2 id="cli-title">løveta の使い方</h2>
           <p>3.0のCLIは複数モジュールと読取専用レコードをネイティブ実行形式へ変換できます。タスク・例外処理・HTTP・公開操作セッションはインタープリタを使用してください。RePubReader の開発用ソースを取得済みの環境で、リポジトリのルートから実行します。Linux x86-64、Python 3.10 以降、GNU 互換アセンブラを使う C コンパイラが必要です。</p>
           <h3>ビルドして実行する</h3>

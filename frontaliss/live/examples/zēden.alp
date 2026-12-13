@@ -1,0 +1,17 @@
+møpila zēden
+
+wēluba rēvuma Souj:
+    wēluba sace ema: pølvate
+    wēluba sace vel: zēlipa
+
+wēluba çimen zēden(souj: zømina[Souj], vel: zēlipa) -> zømina[Souj]:
+    ma gensen(vel) > 500:
+        fafaen viezoba("500文字までです。")
+    jetanen ganet: zømina[Souj] = souj
+    cafen(ganet, Souj(ema = gensen(souj) + 1, vel = vel))
+    brefen ganet
+
+wēluba çimen poplen(ganet: pølvate) -> pølvate:
+    ma ganet < 1000:
+        brefen ganet + 100
+    brefen ganet

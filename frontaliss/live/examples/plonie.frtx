@@ -1,0 +1,27 @@
+nēen "./call.alp" sem call
+nēen "./swibun.frss"
+plonie:
+    ema: "page"
+    gafláen_ema "VUISAL メッセージボード":
+        ema: "title"
+    gafláen_souj | 公演へのメッセージを残せます。
+    snostuien_vajēg:
+        zēden: @call.zēden
+        snostuien:
+            ema_vel: "メッセージ"
+            népta: @@call.vel
+            mausen: jal
+        meflustil "投稿"
+    smaxen_souj:
+        ema_vel: "投稿一覧を表示"
+        népta: @@call.smaxen_jal
+    meflustil "文字を太くする":
+        pieven: @call.poplen
+    ma @call.smaxen_jal:
+        jubē:
+            suç souj we @call.zēden_jubē:
+                ema_sace: @souj.ema
+                souj:
+                    vel: @souj.vel
+    nela:
+        gafláen_souj | 投稿一覧を非表示にしています。

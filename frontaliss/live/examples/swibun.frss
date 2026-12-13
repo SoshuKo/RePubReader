@@ -1,0 +1,14 @@
+swibun_smaxen(ema(page)):
+    warph_vajēg: warph(244, 248, 232)
+    warph_foxel: warph(24, 52, 43)
+    vajēg_we: 20 tēlum_souj
+swibun_smaxen(ema(title)):
+    warph_foxel: warph(0, 105, 66)
+    zévrrat_tēlum: 26 tēlum_souj
+swibun_smaxen(souj(vel)):
+    zévrrat_siekt: @call.gensen
+swibun_smaxen(souj(souj)):
+    vajēg_we: 8 tēlum_souj
+    romi_siekt: 1 tēlum_souj
+    romi_swibun: gan
+    romi_warph: warph(174, 194, 163)
