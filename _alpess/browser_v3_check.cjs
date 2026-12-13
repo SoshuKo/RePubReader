@@ -43,6 +43,7 @@ async function state(page){return JSON.parse(await page.locator("#host-state").t
     const page=await context.newPage();
     const errors=[];
     page.on("pageerror",e=>errors.push(e.message));
+    page.on("console",msg=>{if(msg.type()==="error"&&msg.text().includes("Alpess runtime:"))console.error(msg.text());});
     await page.goto(origin+"/alpess/playground/");
     await run(page);
     assert.equal(await page.locator("#stdout").textContent(),"spetámp\n42\n");

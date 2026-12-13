@@ -3,8 +3,6 @@ from dataclasses import dataclass
 from threading import RLock
 from types import MappingProxyType
 from urllib.parse import urlsplit
-import http.client
-import ssl
 import time
 from frontend import IDENTIFIER, RESERVED
 from interpreter import Result, FileError
@@ -76,6 +74,10 @@ class Network:
             self._active=False
 
     def request(self,method,name,body=None):
+        # The public Web runtime never grants Network. Import native-only I/O
+        # modules only when the trusted host actually makes a request.
+        import http.client
+        import ssl
         with self._lock:
             if not self._active or type(name) is not str or name not in self._routes:
                 return deny(4008,"通信権限または経路が許可されていません。")

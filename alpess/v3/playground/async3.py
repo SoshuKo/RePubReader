@@ -375,7 +375,6 @@ class AsyncInterpreter(RecordInterpreter):
             break
 
     def run(self,name,args):
-        from concurrent.futures import wait
         root=self.spawn(name,args)
         root.observed=True
         writes=self.network.writes if self.network is not None else 0
@@ -398,6 +397,7 @@ class AsyncInterpreter(RecordInterpreter):
                                 self.cancel_task(other)
                 self.pump_io()
                 if not self.ready and self.io_active is not None:
+                    from concurrent.futures import wait
                     wait((self.io_active[2],),timeout=0.05)
             if self.cancel_event is not None and self.cancel_event.is_set():
                 raise self.cancelled()
