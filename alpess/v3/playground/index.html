@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="../../assets/site.css?v=ardian030-dual">
   <link rel="stylesheet" href="../../playground/playground.css?v=22b2eea4fdc9">
   <script src="../../assets/script-display.js?v=b102ec559764" defer></script>
-  <script src="./playground.js?v=300-3" defer></script>
+  <script src="./playground.js?v=300-4" defer></script>
   <script defer src="../../../assets/reader/analytics.js?v=f57db07b2392"></script>
   <script defer src="../../assets/analytics-events.js?v=29086aa8f079"></script>
 </head>
@@ -60,7 +60,7 @@
           <option value="strings.alp">文字列と Unicode</option>
           <option value="arrays.alp">配列の更新と反復</option>
           <option value="dictionaries.alp">辞書と挿入順</option>
-          <option value="files.alp">仮想ファイルの読み書き</option><option value="zēden.alp">3.0 公開操作と反復</option>
+          <option value="files.alp">仮想ファイルの読み書き</option><option value="zēden.alp">3.0 公開操作と反復</option><option value="project">3.0 複数モジュール</option>
         </select>
         <button class="button secondary" id="load-sample" type="button">読み込む</button>
       </div>
@@ -119,6 +119,13 @@
       </section>
     </div>
 
+<details id="v3-modules" class="options" style="margin-top:16px" hidden><summary>3.0 モジュール</summary>
+<p>入口ソースに加え、依存する .alp ファイルを追加できます。nēen で公開関数を読み込みます。ファイル名が重複する場合は追加しません。</p>
+<label for="module-entry">入口ファイル名</label><input id="module-entry" value="asmel.alp" type="text">
+<label for="module-files">追加モジュール</label><input type="file" id="module-files" multiple accept=".alp">
+<button type="button" class="button secondary" id="module-clear">追加モジュールを解除</button>
+<p id="module-list" role="status">追加モジュールなし</p>
+</details>
 <details id="v3-host" class="options" style="margin-top:16px" hidden><summary>3.0 公開状態・操作</summary>
 <p>通常実行では2.1と同じ機能を利用できます。公開操作を選ぶと、実装ソースを実際に解析・型検査し、契約の状態を引数に渡します。</p>
 <label><input type="checkbox" id="host-mode"> 公開操作を実行</label>

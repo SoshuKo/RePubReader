@@ -115,7 +115,7 @@
           <h2 id="reference-title">言語仕様と動作範囲</h2>
           <p>Alpess 3.0 の追加仕様は ALP-LS-300、中核言語は ALP-LS-210 を参照してください。</p><a class="document-link" href="../documents/language-reference-3.0.txt"><strong>Alpess 3.0 言語リファレンス</strong><span>ALP-LS-300 · 全文（UTF-8） →</span></a><a class="document-link" href="../documents/language-reference.txt"><strong>Alpess 2.1 言語リファレンス</strong><span>ALP-LS-210 · 中核仕様</span></a><a class="document-link" href="../documents/moko-api-reference.txt"><strong>MOKO API リファレンス</strong><span>MOKO-API-100</span></a><a class="document-link" href="../documents/moko-api-compatibility-3.0.txt"><strong>MOKO API・Alpess 3.0互換性</strong><span>MOKO-API-300</span></a><h3>教材で使える範囲</h3>
           <p>2.1の教材機能をすべて引き継ぎ、同じ構文解析・型検査・インタープリタで実行します。3.0では公開モジュールと、整数・真偽値・文字列の公開状態を操作に接続する機能も利用できます。</p>
-          <p><a href="./playground/" data-alpess-event="alpess_playground_open">プレイグラウンド</a>は Web Worker 内で動くインタープリタです。通常のプログラムには2.1と同じ処理系を使用します。公開操作は外部権限を持たない関数に接続します。任意の外部通信・非同期ホスト操作・公開レコード配列・完全な3.0ネイティブコンパイルは提供していません。</p>
+          <p><a href="./playground/" data-alpess-event="alpess_playground_open">プレイグラウンド</a>は Web Worker 内で動くインタープリタです。通常のプログラムには2.1と同じ処理系を使用します。複数ファイルの公開関数インポートにも対応します。公開操作は外部権限を持たない関数に接続します。任意の外部通信・非同期ホスト操作・公開レコード配列・完全な3.0ネイティブコンパイルは提供していません。</p>
         </section>
 
         <section id="glossary" aria-labelledby="glossary-title">
@@ -145,10 +145,10 @@
             <li><a href="../examples/dictionaries.alp" download><strong>辞書と挿入順</strong><code>dictionaries.alp</code></a></li>
             <li><a href="../examples/files.alp" download><strong>仮想ファイルの読み書き</strong><code>files.alp</code></a></li>
           </ul>
-          <h3>3.0 公開操作</h3><p>下の実装は繰り返しと可変局所変数を使用し、公開状態を100増やします。プレイグラウンドの公開操作モードで実行できます。</p><ul class="sample-list"><li><a href="./examples/poplen/z%C4%93den.alp" download="zēden.alp"><strong>公開関数</strong><code>zēden.alp</code></a></li><li><a href="./examples/call.alp" download><strong>公開契約</strong><code>call.alp</code></a></li></ul><p class="small">仮想ファイルのサンプルを試すときは、教材データの <a href="../examples/welcome.txt" download><code>welcome.txt</code></a> も保存してください。</p>
+          <h3>3.0 複数モジュール</h3><ul class="sample-list"><li><a href="./examples/project/asmel.alp" download><strong>入口</strong><code>asmel.alp</code></a></li><li><a href="./examples/project/s%C4%93lipa.alp" download><strong>依存モジュール</strong><code>sēlipa.alp</code></a></li></ul><h3>3.0 公開操作</h3><p>下の実装は繰り返しと可変局所変数を使用し、公開状態を100増やします。プレイグラウンドの公開操作モードで実行できます。</p><ul class="sample-list"><li><a href="./examples/poplen/z%C4%93den.alp" download="zēden.alp"><strong>公開関数</strong><code>zēden.alp</code></a></li><li><a href="./examples/call.alp" download><strong>公開契約</strong><code>call.alp</code></a></li></ul><p class="small">仮想ファイルのサンプルを試すときは、教材データの <a href="../examples/welcome.txt" download><code>welcome.txt</code></a> も保存してください。</p>
         </section>
 
-        <section id="cli" aria-labelledby="cli-title">
+        <section id="cli" aria-labelledby="cli-title"><p>3.0のCLIインタープリタ：<code class="host-command">python3 _alpess/løveta3.py alpess/v3/examples/project/asmel.alp --root alpess/v3/examples/project</code>。複数モジュールを実行し、42を出力します。</p>
           <h2 id="cli-title">løveta の使い方</h2>
           <p>現在のネイティブコンパイラは2.1中核に対応します。3.0のホスト公開契約はブラウザ実行環境を使用してください。RePubReader の開発用ソースを取得済みの環境で、リポジトリのルートから実行します。Linux x86-64、Python 3.10 以降、GNU 互換アセンブラを使う C コンパイラが必要です。</p>
           <h3>ビルドして実行する</h3>

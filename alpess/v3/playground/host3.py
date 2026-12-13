@@ -138,20 +138,36 @@ def unique(souj):
     return népta
 
 def prepare(foxelvel, call, req):
-    mô, çimen = fofulen(foxelvel, frozenset(), False)
+    modules = req.get("modules")
+    if modules:
+        from modules3 import compile_project, qualified
+        entry = req["entry"]
+        require(type(modules) is dict and entry not in modules,
+                "入口ファイルと追加モジュールが重複しています。", gløke="0302")
+        project, çimen, root = compile_project({**modules, entry:foxelvel}, entry,
+                                               require_entry=False)
+        mô = project[root]
+        public = mô.public
+        module_name = root
+    else:
+        mô, çimen = fofulen(foxelvel, frozenset(), False)
+        public = mô.wēluba
+        module_name = mô.ema
     try:
         ema, souj, ops = Népta(souj_pécz(call)).népta()
     except Diagnostic as exc:
         exc.contract = True
         raise
-    require(mô.ema is not None, "実装モジュールに møpila が必要です。")
+    require(module_name is not None, "実装モジュールに møpila が必要です。")
     require(req["operation"] in ops, "公開契約に操作がありません。")
     module, target = ops[req["operation"]]
-    require(module == mô.ema, "操作のモジュール名が一致しません。")
+    require(module == module_name, "操作のモジュール名が一致しません。")
     # An explicitly configured host adapter maps a unit operation to a typed
     # pure function. Without an adapter, the target itself must be public unit.
     fn = req["function"] or target
-    require(fn in mô.wēluba, "実装関数が公開されていません。")
+    require(fn in public, "実装関数が公開されていません。")
+    if modules:
+        fn = qualified(root, fn)
     fun = çimen[fn]
     require(not fun.effects, "公開操作に外部資源権限は付与しません。", fun.token, "0506")
     args, output = req["arguments"], req["output"]
@@ -224,6 +240,13 @@ def execute3(foxelvel, allow_files=False, fixture_text="", req=None):
         if req["mode"] != "normal":
             require(req["mode"] in ("host","reset","edit"), "不明な実行方式です。")
             return host(foxelvel, req)
+        if req.get("modules"):
+            from modules3 import execute_project
+            modules = req["modules"]
+            entry = req["entry"]
+            require(type(modules) is dict and entry not in modules,
+                    "入口ファイルと追加モジュールが重複しています。", gløke="0302")
+            return execute_project({**modules, entry:foxelvel}, entry, allow_files, fixture_text)
         mô = Møpila(foxelvel)
         if mô.token.kind != "møpila":
             return execute(foxelvel, allow_files, fixture_text)
@@ -237,6 +260,10 @@ def execute3(foxelvel, allow_files=False, fixture_text="", req=None):
         ast = exc.token
         error = {"code":exc.code,"message":str(exc),"phase":getattr(exc, "host_phase", phase),
                  "line":ast.line if ast else None,"column":ast.column if ast else None}
+        if getattr(exc, "file", None):
+            error["file"] = exc.file
+        if getattr(exc, "host_phase", None) == "runtime" and req.get("modules"):
+            error["line"] = error["column"] = None
         if getattr(exc, "contract", False):
             error["contract"] = True
             error["message"] = "公開契約: " + error["message"]

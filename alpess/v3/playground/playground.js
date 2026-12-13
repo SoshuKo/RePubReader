@@ -25,12 +25,40 @@ let fileRequest = 0;
 let errorLocation;
 let hostState=null,hostRevision=0,hostConfig=null,hostEpoch=0,hostAction="host";
 const hostMode=byId("host-mode"),hostPanel=byId("v3-host");
+const modulePanel=byId("v3-modules"),moduleEntry=byId("module-entry");
+let modules=Object.create(null),moduleEpoch=0;
+modulePanel.hidden=false;
+function showModules(){
+  byId("module-list").textContent=Object.keys(modules).join("、")||"追加モジュールなし";
+}
+function clearModules(){
+  moduleEpoch++;modules=Object.create(null);showModules();clearHost();
+}
+byId("module-clear").addEventListener("click",clearModules);
+moduleEntry.addEventListener("input",()=>{moduleEpoch++;clearHost();});
+byId("module-files").addEventListener("change",async()=>{
+  const files=Array.from(byId("module-files").files);
+  const epoch=++moduleEpoch;
+  byId("module-files").value="";
+  try{
+    const next=Object.assign(Object.create(null),modules);
+    if(files.length+Object.keys(next).length>31)throw Error();
+    for(const file of files){
+      if(!file.name.endsWith(".alp")||Object.hasOwn(next,file.name)||file.size>maxSourceBytes)throw Error();
+      next[file.name]=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+    }
+    if(Object.values(next).reduce((n,s)=>n+new TextEncoder().encode(s).length,0)>maxSourceBytes)throw Error();
+    if(moduleEpoch!==epoch)return;
+    modules=next;showModules();clearHost();
+  }catch{if(moduleEpoch===epoch)byId("module-list").textContent="追加できません。重複名、UTF-8、サイズ上限を確認してください。";}
+});
 hostPanel.hidden=false;
 function clearHost(){hostState=null;hostRevision=0;hostConfig=null;hostEpoch++;byId("host-state").textContent="未初期化";byId("host-status").textContent="契約または接続を変更したため状態を初期化します。";}
 for(const id of ["host-contract","host-operation","host-function","host-arguments","host-output"])byId(id).addEventListener("input",clearHost);
 function hostRequest(action){
-  if(!hostMode.checked)return {mode:"normal"};
-  const config={contract:byId("host-contract").value,operation:byId("host-operation").value.trim(),function:byId("host-function").value.trim(),arguments:byId("host-arguments").value.split(",").map(x=>x.trim()).filter(Boolean),output:byId("host-output").value.trim()};
+  const project={modules,entry:moduleEntry.value.trim()};
+  if(!hostMode.checked)return {mode:"normal",...project};
+  const config={...project,contract:byId("host-contract").value,operation:byId("host-operation").value.trim(),function:byId("host-function").value.trim(),arguments:byId("host-arguments").value.split(",").map(x=>x.trim()).filter(Boolean),output:byId("host-output").value.trim()};
   const key=JSON.stringify(config);
   if(hostConfig!==key){hostState=null;hostRevision=0;}
   let edits={};
@@ -76,10 +104,10 @@ function showResult(result, revision) {
     const {code, message, phase, line, column} = result.error;
     diagnosticCode.hidden = !code;
     diagnosticCode.textContent = code ? "gēvila " + code : "";
-    diagnosticText.textContent = message;
+    diagnosticText.textContent = (result.error.file?result.error.file+": ":"")+message;
     status.textContent = phase === "compile" ? "コードの検査でエラーが発生しました。" : "実行中にエラーが発生しました。";
     diagnostic.hidden = false;
-    if (line && column && !result.error.contract && revision === sourceRevision) {
+    if (line && column && !result.error.contract && (!result.error.file||result.error.file===moduleEntry.value.trim()) && revision === sourceRevision) {
       errorLocation = {line, column};
       diagnosticLocation.textContent = line + " 行 " + column + " 列へ移動";
       diagnosticLocation.hidden = false;
@@ -105,7 +133,7 @@ function run() {
   status.textContent = worker ? "実行を準備しています…" : "実行環境を読み込んでいます…";
   setRunning(true);
   try {
-    worker ??= new Worker("./worker.js?v=300-3");
+    worker ??= new Worker("./worker.js?v=300-4");
   } catch {
     stopRun("このブラウザでは実行環境を起動できません。");
     return;
@@ -176,6 +204,7 @@ async function replaceSource(name, load) {
     diagnosticLocation.hidden = true;
     errorLocation = null;
     filename.textContent = name;
+    moduleEntry.value=name;
     hostMode.checked=name==="zēden.alp";if(hostMode.checked)hostPanel.open=true;
     fileStatus.textContent = name + " を読み込みました。";
     source.focus();
@@ -186,6 +215,22 @@ async function replaceSource(name, load) {
 
 byId("load-sample").addEventListener("click", () => {
   const name = sample.value;
+  clearModules();
+  if(name==="project"){
+    const epoch=moduleEpoch;
+    replaceSource("asmel.alp",async()=>{
+      const results=await Promise.all(["asmel.alp","sēlipa.alp"].map(async file=>{
+        const r=await fetch("../examples/project/"+encodeURIComponent(file));
+        if(!r.ok)throw Error();
+        return r.text();
+      }));
+      if(epoch!==moduleEpoch)throw Error();
+      modules=Object.assign(Object.create(null),{"sēlipa.alp":results[1]});
+      modulePanel.open=true;showModules();clearHost();
+      return results[0];
+    });
+    return;
+  }
   replaceSource(name, async () => {
     const response = await fetch(name==="zēden.alp"?"../examples/poplen/z%C4%93den.alp":"../../examples/" + encodeURIComponent(name));
     if (!response.ok) throw new Error("Sample unavailable");

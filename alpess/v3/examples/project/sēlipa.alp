@@ -1,0 +1,7 @@
+møpila sēlipa
+
+çimen ganet(souj: pølvate) -> pølvate:
+    brefen souj * 2
+
+wēluba çimen poplen(souj: pølvate) -> pølvate:
+    brefen ganet(souj)
