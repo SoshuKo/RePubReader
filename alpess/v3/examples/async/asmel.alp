@@ -1,0 +1,10 @@
+møpila asmel
+
+çefuna çimen poplen(ganet: pølvate) -> pølvate:
+    brefen ganet * 2
+
+çefuna çimen asmel() -> pølvate32:
+    sace souj: støfena[pølvate] = poplen(21)
+    sace ganet = nopen souj
+    zēloma(ganet)
+    brefen 0

@@ -133,7 +133,7 @@ function run() {
   status.textContent = worker ? "実行を準備しています…" : "実行環境を読み込んでいます…";
   setRunning(true);
   try {
-    worker ??= new Worker("./worker.js?v=300-5");
+    worker ??= new Worker("./worker.js?v=300-6");
   } catch {
     stopRun("このブラウザでは実行環境を起動できません。");
     return;
@@ -216,6 +216,10 @@ async function replaceSource(name, load) {
 byId("load-sample").addEventListener("click", () => {
   const name = sample.value;
   clearModules();
+  if(name==="async"){
+    replaceSource("asmel.alp",async()=>{const r=await fetch("../examples/async/asmel.alp");if(!r.ok)throw Error();return r.text();});
+    return;
+  }
   if(name==="rows"){
     replaceSource("zēden.alp",async()=>{
       const results=await Promise.all(["zēden.alp","call.alp"].map(async file=>{

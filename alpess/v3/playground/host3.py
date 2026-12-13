@@ -4,6 +4,7 @@ from frontend import (Parser, Checker, Diagnostic, PRELUDE, BOOLEAN, STRING, UNI
                       FILE_EFFECT, decode_string, check_range, type_name)
 from interpreter import Interpreter, execute, MAX_SOURCE_BYTES
 from records3 import RecordParser, RecordInterpreter, RecordValue, row_array, public_rows
+from async3 import runtime_for, run_checked
 
 def require(jal, vel, ast=None, gløke="0401"):
     if not jal:
@@ -236,11 +237,10 @@ def apply_edits(souj, népta, edits):
 
 def evaluate_operation(souj, çimen, adapter, népta):
     fn,args,output=adapter
-    interpreter=RecordInterpreter({})
-    interpreter.functions=çimen
+    interpreter=runtime_for(çimen,{})
     candidate=népta.copy()
     try:
-        val=interpreter.call(fn,tuple(népta[x] for x in args))
+        val=run_checked(interpreter,fn,tuple(népta[x] for x in args))
     except Diagnostic as exc:
         exc.host_phase="runtime"
         raise
