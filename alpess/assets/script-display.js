@@ -27,4 +27,11 @@ for (const control of controls) {
     applyScript();
   });
 }
+window.addEventListener("storage", event => {
+  if (event.key !== scriptKey && event.key !== null) return;
+  if (event.key === null || event.newValue === null) script = "ardia-segment";
+  else if (scripts.has(event.newValue)) script = event.newValue;
+  else return;
+  applyScript();
+});
 applyScript();

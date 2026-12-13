@@ -52,3 +52,15 @@
 @media(prefers-reduced-motion:reduce){.stage-lines,.mascot{rotate:none!important}.stage-art .campaign-band{transition:none!important;transform:none!important}}
 
 .live-frame{display:block;width:100%;height:850px;border:1px solid var(--ink);background:#fcfbef}.live-section{scroll-margin-top:110px}@media(max-width:660px){.live-frame{height:1060px}}
+
+/* Shared Ardian typefaces: source display only, not the compiled document. */
+@font-face{font-family:"Ardian_030";src:url("../alpess/assets/Ardian_030.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Ardian_030_segment";src:url("../alpess/assets/Ardian_030_segment.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+:root{--frontaliss-code:"Ardian_030_segment",var(--mono)}
+:root[data-code-script="latin"]{--frontaliss-code:var(--mono)}
+:root[data-code-script="ardia-standard"]{--frontaliss-code:"Ardian_030",var(--mono)}
+.language pre,.language pre code,.editor-grid textarea{font-family:var(--frontaliss-code);font-variant-ligatures:none;font-weight:400}
+.script-choice{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:.83rem;font-weight:700;max-width:100%}
+.script-choice select{font-family:var(--body);font-size:.83rem;font-weight:400;max-width:100%;min-width:0}
+.script-choice select[hidden]{display:none}
+@media(max-width:660px){.workbar .script-choice{width:100%}.editor-grid textarea{font-size:16px}}

@@ -1,9 +1,15 @@
 const {chromium}=require("playwright"),{createServer}=require("node:http"),fs=require("node:fs/promises"),path=require("node:path"),assert=require("node:assert/strict");
-const root=path.resolve(__dirname,".."),mime={".html":"text/html; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".wasm":"application/wasm",".json":"application/json",".zip":"application/zip",".whl":"application/zip",".png":"image/png"};
+const root=path.resolve(__dirname,".."),mime={".html":"text/html; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".wasm":"application/wasm",".json":"application/json",".zip":"application/zip",".whl":"application/zip",".png":"image/png",".ttf":"font/ttf"};
 const server=createServer(async(req,res)=>{try{let p=path.resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(!p.startsWith(root+path.sep))throw Error();if((await fs.stat(p)).isDirectory())p=path.join(p,"index.html");res.writeHead(200,{"Content-Type":mime[path.extname(p)]||"text/plain; charset=utf-8"});res.end(await fs.readFile(p))}catch{res.writeHead(404);res.end()}});
 (async()=>{await new Promise(r=>server.listen(0,"127.0.0.1",r));let browser;const base="http://127.0.0.1:"+server.address().port;try{
  browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:1280,height:900}});page.on("console",m=>{if(m.type()==="error")console.log("browser:",m.text())});page.on("pageerror",e=>console.log("pageerror:",e.message));
  await page.goto(base+"/frontaliss/live/");await page.waitForFunction(()=>document.querySelector("#live-status").textContent.includes("見本を読み込みました"));
+ const initialSource=await page.locator("#source-0").inputValue();
+ await page.locator("#live-script").selectOption("ardia-standard");
+ for(let i=0;i<4;i++){await page.click("#tab-"+i);assert.match(await page.locator("#source-"+i).evaluate(e=>getComputedStyle(e).fontFamily),/^"?Ardian_030"?,/)}
+ await page.click("#tab-4");assert.doesNotMatch(await page.locator("#source-4").evaluate(e=>getComputedStyle(e).fontFamily),/Ardian_030/);
+ await page.locator("#live-script").selectOption("ardia-segment");
+ await page.click("#tab-0");assert.match(await page.locator("#source-0").evaluate(e=>getComputedStyle(e).fontFamily),/Ardian_030_segment/);assert.equal(await page.locator("#source-0").inputValue(),initialSource);
  await page.click("#live-run");await page.waitForFunction(()=>document.querySelector("#live-status").textContent.includes("実行中"),{},{timeout:65000});
  const view=page.locator("#live-output");
  await view.getByLabel("メッセージ",{exact:true}).fill("実ブラウザの投稿");
@@ -19,10 +25,22 @@ const server=createServer(async(req,res)=>{try{let p=path.resolve(root,"."+decod
  await view.getByLabel("メッセージ",{exact:true}).fill("二件目");
  await view.getByRole("button",{name:"投稿",exact:true}).click();await view.getByText("二件目",{exact:true}).waitFor();
  assert.equal(await view.locator("li").count(),2);
+ const revision=await page.locator("#live-revision").textContent();
+ await page.locator("#live-script").selectOption("latin");
+ assert.equal(await view.locator("li").count(),2);assert.equal(await page.locator("#live-revision").textContent(),revision);
+ assert.doesNotMatch(await view.locator("li").first().evaluate(e=>getComputedStyle(e).fontFamily),/Ardian_030/);
  await page.click("#tab-0");await page.locator("#source-0").fill("plonie:\n    unknown");await page.click("#live-run");
  await page.waitForFunction(()=>document.querySelector("#live-status").classList.contains("error"),{},{timeout:65000});
  assert.equal(await view.locator("li").count(),2);
  await page.goto(base+"/frontaliss/#live");assert.equal(await page.locator('iframe[src="live/?embed=1"]').count(),1);
+ await page.locator("#frontaliss-script").selectOption("ardia-standard");
+ const embedded=page.frameLocator('iframe[src="live/?embed=1"]');
+ await embedded.locator("#live-script").scrollIntoViewIfNeeded();
+ await embedded.locator("#live-script").waitFor({state:"visible"});
+ await embedded.locator('#live-script option:checked[value="ardia-standard"]').waitFor({state:"attached"});
+ await embedded.locator("#live-script").selectOption("ardia-segment");
+ await page.locator('#frontaliss-script option:checked[value="ardia-segment"]').waitFor({state:"attached"});
+ console.log("PASS integrated editors, unchanged running state and synchronized embedded selector");
  await page.goto(base+"/alpess/v3/#frontaliss");assert.equal(await page.locator('iframe[src="../../frontaliss/live/?embed=1"]').count(),1);
  console.log("PASS real browser Alpess worker, submit, dynamic style, toggle, retained frame and both page embeds");
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
