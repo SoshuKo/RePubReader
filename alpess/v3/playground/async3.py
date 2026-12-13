@@ -117,8 +117,10 @@ class AsyncParser(RecordParser):
 class AsyncChecker(RecordChecker):
     def concrete_width(self,expr):
         if expr.kind=="call" and expr.value=="viezoba":
+            self.function.extended_control=True
             return ERROR
         if expr.kind=="field" and expr.value=="souj" and self.concrete_width(expr.operands[0])==ERROR:
+            self.function.extended_control=True
             return ArrayType(ERROR)
         if expr.kind=="call" and expr.value in (GET,POST):
             return FILE_RESULT
@@ -137,6 +139,7 @@ class AsyncChecker(RecordChecker):
 
     def value(self,expr,expected=0,*,reachable=True):
         if expr.kind=="call" and expr.value=="viezoba":
+            self.function.extended_control=True
             need(len(expr.operands) in (1,2),"viezoba の引数は1個または2個です。",expr.token,"0404")
             if len(expr.operands)==2:
                 self.value(expr.operands[0],32,reachable=reachable)
@@ -164,6 +167,7 @@ class AsyncChecker(RecordChecker):
             expr.width=task.result
             return expr.width
         if expr.kind=="cancel":
+            self.function.extended_control=True
             need("carfe" in self.imports,"nēen carfe が必要です。",expr.token,"0301")
             self.check_arity(expr,1)
             need(isinstance(self.value(expr.operands[0],reachable=reachable),TaskType),

@@ -1,0 +1,11 @@
+møpila asmel
+
+rēvuma Souj:
+    sace ema: pølvate
+    sace vel: zēlipa
+
+çimen asmel() -> pølvate32:
+    sace souj = Souj(vel = "投稿", ema = 42)
+    zēloma(souj.ema)
+    zēloma(souj.vel)
+    brefen 0

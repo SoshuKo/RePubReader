@@ -54,3 +54,7 @@ class ExceptionTests(unittest.TestCase):
         r=run('    vusnen:\n        firint jal:\n            sace ganet = 1\n    vatten viezoba -> toma:\n        zēloma("caught")\n    brefen 0\n')
         self.assertEqual(r["error"]["code"],"0802",r)
         self.assertEqual(r["stdout"],"")
+
+    def test_error_value_without_throw(self):
+        r=run('    sace toma = viezoba("例")\n    zēloma(toma.gløke)\n    zēloma(toma.vel)\n    brefen 0\n')
+        self.assertEqual(r["stdout"],"4000\n例\n",r)

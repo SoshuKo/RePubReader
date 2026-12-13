@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Alpess 3.0 command-line interpreter (not a native compiler)."""
+"""Alpess 3.0 interpreter and Linux x86-64 compiler."""
 import argparse
 from pathlib import Path
 import json
@@ -20,6 +20,9 @@ def main():
     p.add_argument("--routes", help="信頼済みHTTP経路設定JSON")
     p.add_argument("--fixture", help="教材用 welcome.txt")
     p.add_argument("--json", action="store_true")
+    build=p.add_mutually_exclusive_group()
+    build.add_argument("--native",type=Path,help="ELF実行ファイルを生成")
+    build.add_argument("--object",type=Path,help="ELFオブジェクトを生成")
     args = p.parse_args()
     try:
         root = Path(args.root).resolve(strict=True)
@@ -45,6 +48,16 @@ def main():
             if len(data)>65536:
                 raise ValueError("教材ファイルは64 KiBまでです。")
             fixture = data.decode("utf-8")
+        output=args.native or args.object
+        if output is not None:
+            from native3 import build_native
+            if output.resolve() in {(root/path).resolve() for path in sources}:
+                raise ValueError("ソースファイルを出力先には指定できません。")
+            if args.routes or "gløstuess" in args.por:
+                raise ValueError("ネイティブ実行形式にはHTTPを提供しません。")
+            build_native(sources,key,output,grants=frozenset(args.por),
+                         fixture=fixture,object_only=args.object is not None)
+            return 0
         network=None
         if ("gløstuess" in args.por)!=bool(args.routes):
             raise ValueError("通信には --por gløstuess と --routes の両方が必要です。")
