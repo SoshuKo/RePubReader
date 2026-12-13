@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Alpess","url":"https://soshuko.github.io/RePubReader/alpess/","description":"Alpessは、亜空世界の創作言語・アルディア語で書く静的型付けのプログラミング言語です。入門、言語仕様、技術辞典、サンプルを掲載し、ブラウザで試せます。","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"RePubS","url":"https://soshuko.github.io/RePubReader/index.html"}}</script>
   <link rel="icon" href="./assets/alpess.png" type="image/png">
-  <link rel="stylesheet" href="./assets/site.css?v=08a964b209d9">
+  <link rel="stylesheet" href="./assets/site.css?v=ardian030">
   <script src="./assets/script-display.js?v=b102ec559764" defer></script>
   <script src="./assets/site.js" defer></script>
   <script defer src="../assets/reader/analytics.js?v=f57db07b2392"></script>
@@ -36,7 +36,7 @@
         <a href="#reference">言語仕様</a>
         <a href="#glossary">技術辞典</a>
         <a href="#examples">サンプル</a>
-        <a href="#cli">CLI</a>
+        <a href="#cli">CLI</a><a href="#font">フォント</a>
         <a href="./playground/" data-alpess-event="alpess_playground_open">プレイグラウンド</a>
       </nav>
       <a class="reader-link" href="https://soshuko.github.io/RePubReader/">RePubReader <span aria-hidden="true">↗</span></a>
@@ -47,7 +47,7 @@
     <section class="intro" aria-labelledby="title">
       <div class="wrap intro-grid">
         <div class="intro-copy">
-          <p class="version">Aduīn <span aria-hidden="true">/</span> 言語仕様 2.1</p>
+          <p class="version">Aduīn <span aria-hidden="true">/</span> 言語仕様 2.1</p><nav class="version-nav" aria-label="言語版"><a aria-current="page" href="./">2.1</a><a href="./v3/">3.0 先行公開版</a></nav>
           <h1 id="title">Alpess</h1>
           <p class="subtitle">アルディア語で書くプログラミング言語</p>
           <p class="summary">Alpess は静的型付けの言語です。インデントで処理のまとまりを表し、変数の型は値から推論できます。</p>
@@ -94,7 +94,7 @@
           <a href="#reference">言語仕様と動作範囲</a>
           <a href="#glossary">技術辞典</a>
           <a href="#examples">学習用サンプル</a>
-          <a href="#cli">løveta の使い方</a>
+          <a href="#cli">løveta の使い方</a><a href="#font">アルディア文字フォント</a>
         </nav>
       </aside>
 
@@ -115,7 +115,7 @@
           <h2 id="reference-title">言語仕様と動作範囲</h2>
           <p>Alpess 2.1 の字句、構文、型、標準環境、ネイティブ ABI、診断は技術文書 ALP-LS-210 を参照してください。</p>
           <a class="document-link" href="./documents/language-reference.txt" data-alpess-event="alpess_reference_open"><strong>Alpess 2.1 言語リファレンス</strong><span>ALP-LS-210 · 全文（UTF-8） <span aria-hidden="true">→</span></span></a>
-          <h3>教材で使える範囲</h3>
+          <p>ホスト連携を扱う新しい版は<a href="./v3/">Alpess 3.0</a>を参照してください。2.1の実行環境は引き続き利用できます。</p><a class="document-link" href="./documents/moko-api-reference.txt"><strong>MOKO API リファレンス</strong><span>MOKO-API-100 · Alpess 2.1対応</span></a><h3>教材で使える範囲</h3>
           <p>現在の教材では整数・真偽値・文字列、条件分岐と繰り返し、配列と辞書、仮想ファイルの読み書き、位置付き診断を利用できます。</p>
           <p><a href="./playground/" data-alpess-event="alpess_playground_open">プレイグラウンド</a>は Web Worker 内で動くインタープリタです。Linux x86-64 向けの開発版コンパイラ <code>løveta</code> と、構文解析・型検査を共有しています。</p>
         </section>
@@ -167,6 +167,7 @@ _alpess/løveta gēvila _alpess/examples/asmel.alp --format json</code></pre>
           </div>
           <p class="small">診断は標準エラーに出力されます。JSON を選ぶと、診断コード・行・列・UTF-8 バイト位置を取得できます。</p>
         </section>
+        <section id="font" aria-labelledby="font-title"><h2 id="font-title">アルディア文字フォント</h2><p>Ardian_030 はアルディア文字のセグメント書体です。コードの綴りを変えずにアルディア文字で表示できます。TrueType形式。</p><a class="document-link" href="./assets/Ardian_030.ttf" download="Ardian_030.ttf"><strong>Ardian_030</strong><span>TrueType (.ttf) · ダウンロード ↓</span></a></section>
       </div>
     </div>
   </main>
