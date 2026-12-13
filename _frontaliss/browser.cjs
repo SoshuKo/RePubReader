@@ -8,6 +8,21 @@ await page.locator("#frtx").fill("plonie:\n    unknown");await page.click("#run"
 await page.selectOption("#sample","document");await page.click("#load");await page.waitForFunction(()=>document.querySelector("#frtx").value.includes("ことばの標本"));assert.equal(await frame.locator("h2").textContent(),"ことばの標本");assert.equal(await frame.locator("ol li").count(),3);console.log("PASS sample switch");
 await page.locator("#query").fill("warph");await page.locator("#search button").click();await page.waitForFunction(()=>document.querySelector("#results dt"));assert.ok(await page.locator("#results dt").count()>0);console.log("PASS dictionary");
 const download=page.waitForEvent("download");await page.click("#save-html");assert.equal((await download).suggestedFilename(),"index.html");console.log("PASS HTML download");
-await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));console.log("PASS mobile width");
+const mascots=page.locator(".mascot");assert.equal(await mascots.count(),6);
+assert.equal(await page.locator("#vuisal").count(),1);
+assert.equal(await page.locator(".publicity-art").count(),0);
+assert.ok(await page.locator("#campaign-title").isVisible());
+assert.equal(await page.locator(".campaign-mark img").count(),2);
+for(const view of [{width:1280,height:900},{width:390,height:844},{width:320,height:720}]){
+ await page.setViewportSize(view);
+ for(const mascot of await mascots.all()){
+  await mascot.scrollIntoViewIfNeeded();
+  await mascot.evaluate(async el=>{await el.decode();if(!el.naturalWidth)throw Error("image missing")});
+  const result=await mascot.evaluate(el=>{const p=el.parentElement,cs=getComputedStyle(el),ps=getComputedStyle(p),r=el.getBoundingClientRect(),b=p.getBoundingClientRect();return {blend:cs.mixBlendMode,pointer:cs.pointerEvents,contained:r.left>=b.left-8&&r.right<=b.right+8,space:parseFloat(p.classList.contains("mascot-left")?ps.paddingLeft:ps.paddingRight)>=el.offsetWidth}});
+  assert.equal(result.blend,"multiply");assert.equal(result.pointer,"none");assert.ok(result.contained&&result.space,JSON.stringify(result));
+ }
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+}
+console.log("PASS all six background illustrations, campaign and desktop/mobile widths");
 assert.deepEqual(errors,[]);console.log("PASS no JavaScript page errors");
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
