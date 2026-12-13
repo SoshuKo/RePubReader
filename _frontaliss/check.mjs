@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {compile} from "../frontaliss/compiler.mjs";
+const read=p=>readFileSync(new URL("../frontaliss/"+p,import.meta.url),"utf8");
+const gf=read("examples/ticket/plonie.frtx"),fr=read("examples/ticket/swibun.frss");
+const a=compile(gf,fr);
+assert.equal(a.html,read("examples/ticket/index.html"));
+assert.equal(compile(read("examples/document/plonie.frtx"),read("examples/document/swibun.frss")).html,read("examples/document/index.html"));
+assert.match(a.html,/<table>/);
+assert.match(a.html,/rgba\(0,105,66,1\)/);
+assert.match(compile('plonie:\n    vel "<script>alert(1)</script>"').html,/&lt;script&gt;/);
+assert.match(compile('plonie:\n    snostuien:\n        ema_vel: "名前"\n        népta_asmel: "例"').html,/disabled/);
+for(const [g,s] of [["plonie:\n    unknown",""],["plonie:\n  vel \"x\"",""],['plonie:\n    ema: "x"\n    vel "x":\n        ema: "x"',""],[gf,fr.replace("800","1001")],[gf,fr.replace("warph(0, 105, 66)","warph(999, 0, 0)")],[gf,fr+"\nswibun_smaxen(ema(missing)):\n    warph_lon: 1\n"],[gf,fr.replace("800","800; color:red")],['plonie:\n    fag "x":\n        ast: "javascript:alert(1)"',""],['plonie:\n    jubē:\n        vel "x"',""]])assert.throws(()=>compile(g,s));
+console.log("PASS 15 compiler cases");
