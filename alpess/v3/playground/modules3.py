@@ -6,7 +6,7 @@ from frontend import (Parser, Checker, Diagnostic, IDENTIFIER, RESERVED, PRELUDE
 from interpreter import Interpreter, MAX_SOURCE_BYTES
 from host3 import require
 from records3 import RecordParser, RecordChecker, RecordInterpreter
-from async3 import AsyncParser, AsyncChecker, runtime_for, run_checked, Cleanup
+from async3 import AsyncParser, AsyncChecker, runtime_for, run_checked, Cleanup, Throw, suppressed_wire
 
 from network3 import NET, Network
 
@@ -73,7 +73,7 @@ class Module(AsyncParser):
 
     def statement(self):
         stmt=super().statement()
-        if isinstance(stmt,Cleanup):
+        if isinstance(stmt,(Cleanup,Throw)):
             self.extended_control=True
         return stmt
 
@@ -236,6 +236,9 @@ def execute_project(sources, entry, allow_files=False, fixture_text="", *, netwo
         ast = exc.token
         error = {"code":exc.code,"message":str(exc),"phase":phase,
                  "line":ast.line if ast else None,"column":ast.column if ast else None}
+        suppressed=suppressed_wire(exc)
+        if suppressed:
+            error["suppressed"]=suppressed
         if getattr(exc,"file",None):
             error["file"] = exc.file
         # The shared runtime's tokens carry line/column but not file identity.

@@ -105,6 +105,7 @@ function showResult(result, revision) {
     diagnosticCode.hidden = !code;
     diagnosticCode.textContent = code ? "gēvila " + code : "";
     diagnosticText.textContent = (result.error.file?result.error.file+": ":"")+message;
+    if(Array.isArray(result.error.suppressed))for(const item of result.error.suppressed)diagnosticText.textContent+="\n抑制例外 "+item.gløke+": "+item.vel;
     status.textContent = phase === "compile" ? "コードの検査でエラーが発生しました。" : "実行中にエラーが発生しました。";
     diagnostic.hidden = false;
     if (line && column && !result.error.contract && (!result.error.file||result.error.file===moduleEntry.value.trim()) && revision === sourceRevision) {
@@ -133,7 +134,7 @@ function run() {
   status.textContent = worker ? "実行を準備しています…" : "実行環境を読み込んでいます…";
   setRunning(true);
   try {
-    worker ??= new Worker("./worker.js?v=300-7");
+    worker ??= new Worker("./worker.js?v=300-8");
   } catch {
     stopRun("このブラウザでは実行環境を起動できません。");
     return;
@@ -216,6 +217,10 @@ async function replaceSource(name, load) {
 byId("load-sample").addEventListener("click", () => {
   const name = sample.value;
   clearModules();
+  if(name==="exceptions"){
+    replaceSource("asmel.alp",async()=>{const r=await fetch("../examples/exceptions/asmel.alp");if(!r.ok)throw Error();return r.text();});
+    return;
+  }
   if(name==="async"){
     replaceSource("asmel.alp",async()=>{const r=await fetch("../examples/async/asmel.alp");if(!r.ok)throw Error();return r.text();});
     return;

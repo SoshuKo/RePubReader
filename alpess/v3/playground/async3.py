@@ -10,7 +10,7 @@ from interpreter import ReturnValue, LoopJump, MAX_CALL_DEPTH
 from records3 import RecordParser, RecordChecker, RecordInterpreter, RecordType, RecordValue
 
 from network3 import NET, GET, POST
-from frontend import FILE_RESULT
+from frontend import FILE_RESULT, ERROR, ArrayType, Binding
 
 MAX_TASKS=256
 
@@ -26,6 +26,42 @@ class TaskType:
 class Cleanup:
     body: list
     final: list
+    binding: object=None
+    handler: list=None
+
+@dataclass
+class Throw:
+    value: Expression
+
+@dataclass(frozen=True)
+class Viezoba:
+    gløke: int
+    vel: str
+    souj: tuple=()
+
+def catchable(exc):
+    return isinstance(exc,Diagnostic) and (
+        hasattr(exc,"error_value") or exc.code in {str(i) for i in range(4000,4015)})
+
+def exception_value(exc):
+    return getattr(exc,"error_value",Viezoba(int(exc.code),str(exc)))
+
+def throw_value(value,token):
+    error=Diagnostic(token,str(value.gløke),value.vel)
+    error.error_value=Viezoba(value.gløke,value.vel,getattr(value,"souj",()))
+    return error
+
+def suppressed_wire(exc):
+    if not catchable(exc):
+        return []
+    # Flat, bounded serialization: preserve order without recursive JSON trees.
+    result=[]
+    pending=[(v,1) for v in reversed(exception_value(exc).souj)]
+    while pending and len(result)<256:
+        value,depth=pending.pop()
+        result.append({"gløke":value.gløke,"vel":value.vel,"depth":depth})
+        pending.extend((v,depth+1) for v in reversed(value.souj))
+    return result
 
 class AsyncParser(RecordParser):
     def typename(self):
@@ -58,14 +94,32 @@ class AsyncParser(RecordParser):
         return super().expression(minimum)
 
     def statement(self):
+        if self.accept("fafaen"):
+            value=self.expression()
+            self.take("newline")
+            return Throw(value)
         if self.accept("vusnen"):
             body=self.block()
-            self.take("cekt")
-            return Cleanup(body,self.block())
+            binding=None
+            handler=None
+            if self.accept("vatten"):
+                ast=self.token
+                need(self.typename()==ERROR,"捕捉型には viezoba が必要です。",ast)
+                self.take("->")
+                binding=Binding(self.take("name"),ERROR,False)
+                handler=self.block()
+                need(self.token.kind!="vatten","同じ捕捉型が重複しています。",self.token,"0407")
+            final=self.block() if self.accept("cekt") else []
+            need(binding is not None or final,"vusnen には vatten または cekt が必要です。",self.token,"0203")
+            return Cleanup(body,final,binding,handler)
         return super().statement()
 
 class AsyncChecker(RecordChecker):
     def concrete_width(self,expr):
+        if expr.kind=="call" and expr.value=="viezoba":
+            return ERROR
+        if expr.kind=="field" and expr.value=="souj" and self.concrete_width(expr.operands[0])==ERROR:
+            return ArrayType(ERROR)
         if expr.kind=="call" and expr.value in (GET,POST):
             return FILE_RESULT
         if expr.kind=="await":
@@ -82,6 +136,14 @@ class AsyncChecker(RecordChecker):
         return super().concrete_width(expr)
 
     def value(self,expr,expected=0,*,reachable=True):
+        if expr.kind=="call" and expr.value=="viezoba":
+            need(len(expr.operands) in (1,2),"viezoba の引数は1個または2個です。",expr.token,"0404")
+            if len(expr.operands)==2:
+                self.value(expr.operands[0],32,reachable=reachable)
+            self.value(expr.operands[-1],STRING,reachable=reachable)
+            need(not expected or expected==ERROR,"例外の型が一致しません。",expr.token)
+            expr.width=ERROR
+            return ERROR
         if expr.kind=="call" and expr.value in (GET,POST):
             need(NET in self.imports,"nēen gløstuess が必要です。",expr.token,"0301")
             need(NET in self.function.effects,"por [gløstuess] が必要です。",expr.token,"0506")
@@ -112,15 +174,27 @@ class AsyncChecker(RecordChecker):
         return super().value(expr,expected,reachable=reachable)
 
     def statement(self,statement,reachable):
+        if isinstance(statement,Throw):
+            self.value(statement.value,ERROR,reachable=reachable)
+            return False
         if isinstance(statement,Cleanup):
             body=self.block(statement.body,reachable)
+            handler=self.block(statement.handler,reachable,statement.binding) if statement.binding is not None else False
             old=getattr(self,"in_cleanup",False)
+            boundary=getattr(self,"cleanup_loop_boundary",0)
             self.in_cleanup=True
+            self.cleanup_loop_boundary=len(self.loop_controls)
             try:
                 final=self.block(statement.final,reachable)
             finally:
                 self.in_cleanup=old
-            return body and final
+                self.cleanup_loop_boundary=boundary
+            return (body or handler) and final
+        if getattr(self,"in_cleanup",False):
+            need(not isinstance(statement,Return),"cekt 内から brefen できません。",getattr(getattr(statement,"value",None),"token",None),"0203")
+            if isinstance(statement,LoopControl):
+                need(len(self.loop_controls)>self.cleanup_loop_boundary,
+                     "cekt の外側のループを離脱できません。",statement.token,"0203")
         return super().statement(statement,reachable)
 
 @dataclass(eq=False)
@@ -318,9 +392,15 @@ class AsyncInterpreter(RecordInterpreter):
             base=values[0]
             if isinstance(base,RecordValue):
                 return next(base.values[i] for i,(name,_,_) in enumerate(base.type.fields) if name==node.value)
+            if node.value=="souj" and node.operands[0].width==ERROR:
+                return getattr(base,"souj",())
             return getattr(base,node.value)
         if kind=="call":
             name=node.value
+            if name=="viezoba":
+                text=values[-1]
+                self.reserve(32+len(text.encode("utf-8")),node.token)
+                return Viezoba(values[0] if len(values)==2 else 4000,text)
             if name in LENGTH_FUNCTIONS:
                 return len(values[0].encode() if name=="zēlipa.gép" else values[0])
             if name in (FILE_READ,FILE_WRITE):
@@ -386,11 +466,33 @@ class AsyncInterpreter(RecordInterpreter):
             raise ReturnValue((yield from self.value_async(stmt.value,frame,depth)))
         elif isinstance(stmt,LoopControl):
             raise LoopJump(stmt.token.kind)
+        elif isinstance(stmt,Throw):
+            value=yield from self.value_async(stmt.value,frame,depth)
+            raise throw_value(value,stmt.value.token)
         elif isinstance(stmt,Cleanup):
+            pending=None
             try:
-                yield from self.block_async(stmt.body,frame,depth)
+                try:
+                    yield from self.block_async(stmt.body,frame,depth)
+                except Diagnostic as exc:
+                    if stmt.binding is None or not catchable(exc):
+                        raise
+                    frame[stmt.binding.slot]=exception_value(exc)
+                    yield from self.block_async(stmt.handler,frame,depth)
+            except BaseException as exc:
+                pending=exc
+                raise
             finally:
-                yield from self.block_async(stmt.final,frame,depth)
+                try:
+                    yield from self.block_async(stmt.final,frame,depth)
+                except Diagnostic as secondary:
+                    if catchable(pending) and catchable(secondary):
+                        primary=exception_value(pending)
+                        extra=exception_value(secondary)
+                        self.reserve(16,secondary.token)
+                        pending.error_value=Viezoba(primary.gløke,primary.vel,primary.souj+(extra,))
+                        raise pending
+                    raise
         elif isinstance(stmt,Conditional):
             for condition,body in stmt.arms:
                 if (yield from self.value_async(condition,frame,depth)):

@@ -1,0 +1,10 @@
+møpila asmel
+
+çimen asmel() -> pølvate32:
+    vusnen:
+        fafaen viezoba("例外")
+    vatten viezoba -> toma:
+        zēloma(toma.vel)
+    cekt:
+        zēloma("cekt")
+    brefen 0

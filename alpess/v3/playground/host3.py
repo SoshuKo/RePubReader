@@ -4,7 +4,7 @@ from frontend import (Parser, Checker, Diagnostic, PRELUDE, BOOLEAN, STRING, UNI
                       FILE_EFFECT, decode_string, check_range, type_name)
 from interpreter import Interpreter, execute, MAX_SOURCE_BYTES
 from records3 import RecordParser, RecordInterpreter, RecordValue, row_array, public_rows
-from async3 import runtime_for, run_checked
+from async3 import runtime_for, run_checked, suppressed_wire
 from network3 import NET
 
 def require(jal, vel, ast=None, gløke="0401"):
@@ -319,6 +319,9 @@ def execute3(foxelvel, allow_files=False, fixture_text="", req=None):
         ast = exc.token
         error = {"code":exc.code,"message":str(exc),"phase":getattr(exc, "host_phase", phase),
                  "line":ast.line if ast else None,"column":ast.column if ast else None}
+        suppressed=suppressed_wire(exc)
+        if suppressed:
+            error["suppressed"]=suppressed
         if getattr(exc, "file", None):
             error["file"] = exc.file
         if getattr(exc, "host_phase", None) == "runtime" and req.get("modules"):
