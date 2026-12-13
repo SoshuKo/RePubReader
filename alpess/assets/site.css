@@ -1,14 +1,14 @@
 @font-face {
-  font-family: "Ardia Script";
-  src: url("./ArdiaScript-Extended.ttf") format("truetype");
+  font-family: "Ardian_030";
+  src: url("./Ardian_030.ttf") format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 400;
 }
 
 @font-face {
-  font-family: "Ardian_030";
-  src: url("./Ardian_030.ttf") format("truetype");
+  font-family: "Ardian_030_segment";
+  src: url("./Ardian_030_segment.ttf") format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 400;
@@ -23,14 +23,14 @@
   --line: #d6e1e6;
   --surface: #edf5f7;
   --mono: "IBM Plex Mono", "Cascadia Mono", "Noto Sans Mono", Consolas, monospace;
-  --alpess-code: "Ardian_030", var(--mono);
+  --alpess-code: "Ardian_030_segment", var(--mono);
   font-family: "Inter", "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif;
   color: var(--ink);
   background: #fff;
   line-height: 1.7;
 }
 :root[data-code-script="latin"] { --alpess-code: var(--mono); }
-:root[data-code-script="ardia-standard"] { --alpess-code: "Ardia Script", var(--mono); }
+:root[data-code-script="ardia-standard"] { --alpess-code: "Ardian_030", var(--mono); }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
