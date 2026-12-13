@@ -55,7 +55,7 @@ class Module(AsyncParser):
             alias = member or first.split(".")[-1]
         self.take("newline")
         if first in (FILE_EFFECT, "carfe"):
-            require(member is None and alias == FILE_EFFECT,
+            require(member is None and alias == first,
                     "標準モジュールは名前空間として導入してください。", ast)
             require(first not in self.standard and first not in self.links,
                     "インポートが重複しています。", ast, "0302")
