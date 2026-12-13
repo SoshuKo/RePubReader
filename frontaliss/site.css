@@ -18,10 +18,10 @@
 .campaign-copy>p:not(.campaign-kicker){font-size:.9rem;max-width:42em;margin-bottom:10px}
 .campaign-copy a{font-size:.86rem;font-weight:750;text-decoration:none;border-bottom:1px solid;padding-bottom:2px}
 .campaign-copy a:hover{color:#007a4c}
-.mascot-space{position:relative;isolation:isolate;--mascot-width:clamp(68px,7vw,108px);--mascot-gap:18px;min-height:calc(var(--mascot-width) * 1.2)}
+.mascot-space{position:relative;--mascot-width:clamp(68px,7vw,108px);--mascot-gap:18px;min-height:calc(var(--mascot-width) * 1.2)}
 .mascot-right{padding-right:calc(var(--mascot-width) + var(--mascot-gap))}
 .mascot-left{padding-left:calc(var(--mascot-width) + var(--mascot-gap))}
-.mascot{position:absolute;width:var(--mascot-width);height:auto;max-height:100%;object-fit:contain;pointer-events:none;user-select:none;mix-blend-mode:multiply;opacity:.78;z-index:-1}
+.mascot{position:absolute;width:var(--mascot-width);height:auto;max-height:100%;object-fit:contain;pointer-events:none;user-select:none;mix-blend-mode:multiply;opacity:.78;z-index:0}
 .mascot-right .mascot{right:0;bottom:0}
 .mascot-left .mascot{left:0;top:50%;translate:0 -50%}
 .mascot-vion{rotate:5deg}
