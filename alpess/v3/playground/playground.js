@@ -134,7 +134,7 @@ function run() {
   status.textContent = worker ? "実行を準備しています…" : "実行環境を読み込んでいます…";
   setRunning(true);
   try {
-    worker ??= new Worker("./worker.js?v=300-9");
+    worker ??= new Worker("./worker.js?v=300-10");
   } catch {
     stopRun("このブラウザでは実行環境を起動できません。");
     return;

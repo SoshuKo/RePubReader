@@ -222,6 +222,12 @@ class Wait:
     task: Task
     token: object
 
+@dataclass(frozen=True)
+class IOWait:
+    method: str
+    arguments: tuple
+    token: object
+
 class AsyncInterpreter(RecordInterpreter):
     def __init__(self,fixtures,network=None):
         super().__init__(fixtures)
@@ -229,6 +235,11 @@ class AsyncInterpreter(RecordInterpreter):
         self.tasks=[]
         self.ready=deque()
         self.current=None
+        self.io_queue=deque()
+        self.io_active=None
+        self.io_pool=None
+        self.ending=False
+        self.cancel_event=None
 
     def cancelled(self,token=None):
         return Diagnostic(token,"4009","タスクは取り消されました。")
@@ -273,7 +284,7 @@ class AsyncInterpreter(RecordInterpreter):
         if task.state in ("done","failed"):
             return
         task.cancel=True
-        if task.state=="waiting":
+        if task.state in ("waiting","io"):
             self.wake(task,error=self.cancelled())
 
     def step(self,task):
@@ -303,6 +314,13 @@ class AsyncInterpreter(RecordInterpreter):
             return
         finally:
             self.current=None
+        if isinstance(req,IOWait):
+            if task.cancel or self.ending:
+                self.wake(task,error=self.cancelled(req.token))
+            else:
+                task.state="io"
+                self.io_queue.append((task,req))
+            return
         need(isinstance(req,Wait),"実行器の待機状態が不正です。",gløke="0802")
         if task.cancel:
             self.wake(task,error=self.cancelled(req.token))
@@ -322,27 +340,79 @@ class AsyncInterpreter(RecordInterpreter):
         task.waiting=target
         target.waiters.append(task)
 
+    def pump_io(self):
+        # There is at most one outstanding HTTP request per interpreter.
+        # Queue entries cancelled before submission never reach the transport.
+        if self.io_active is not None:
+            task,req,future=self.io_active
+            if not future.done():
+                return
+            self.io_active=None
+            reply=future.result()
+            if task.cancel or task.state!="io" or self.ending:
+                if req.method=="POST":
+                    self.network.mark_unknown()
+            else:
+                self.wake(task,reply)
+        while self.io_queue:
+            task,req=self.io_queue.popleft()
+            if task.cancel or task.state!="io" or self.ending:
+                continue
+            if self.io_pool is None:
+                from concurrent.futures import ThreadPoolExecutor
+                self.io_pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix="alpess-http")
+            future=self.io_pool.submit(self.network.request,req.method,*req.arguments)
+            self.io_active=(task,req,future)
+            break
+
     def run(self,name,args):
+        from concurrent.futures import wait
         root=self.spawn(name,args)
         root.observed=True
-        ending=False
-        while self.ready:
-            task=self.ready.popleft()
-            if task.state!="queued":
-                continue
-            self.step(task)
-            if root.state in ("done","failed") and not ending:
-                ending=True
-                for other in self.tasks:
-                    if other is not root:
-                        self.cancel_task(other)
-        need(root.state in ("done","failed"),"タスクを完了できませんでした。",gløke="4010")
-        if root.error is not None:
-            raise root.error
-        for task in self.tasks:
-            if task.error is not None and not task.observed and task.error.code!="4009":
-                raise Diagnostic(task.error.token,task.error.code,"未待機タスク: "+str(task.error))
-        return root.result
+        writes=self.network.writes if self.network is not None else 0
+        try:
+            while self.ready or self.io_queue or self.io_active is not None:
+                if self.cancel_event is not None and self.cancel_event.is_set() and not self.ending:
+                    self.ending=True
+                    for task in self.tasks:
+                        self.cancel_task(task)
+                # Let runnable tasks progress before starting queued I/O. This
+                # also makes cancellation before dispatch deterministic.
+                if self.ready:
+                    task=self.ready.popleft()
+                    if task.state=="queued":
+                        self.step(task)
+                    if root.state in ("done","failed") and not self.ending:
+                        self.ending=True
+                        for other in self.tasks:
+                            if other is not root:
+                                self.cancel_task(other)
+                self.pump_io()
+                if not self.ready and self.io_active is not None:
+                    wait((self.io_active[2],),timeout=0.05)
+            if self.cancel_event is not None and self.cancel_event.is_set():
+                raise self.cancelled()
+            need(root.state in ("done","failed"),"タスクを完了できませんでした。",gløke="4010")
+            if root.error is not None:
+                raise root.error
+            for task in self.tasks:
+                if task.error is not None and not task.observed and task.error.code!="4009":
+                    raise Diagnostic(task.error.token,task.error.code,"未待機タスク: "+str(task.error))
+            # A discarded task may have sent a request before its cancellation.
+            if self.network is not None and any(t.cancel for t in self.tasks) and self.network.writes!=writes:
+                self.network.mark_unknown()
+            return root.result
+        except BaseException:
+            if self.io_pool is not None:
+                self.io_pool.shutdown(wait=True,cancel_futures=True)
+                self.io_pool=None
+            if self.network is not None and self.network.writes!=writes:
+                self.network.mark_unknown()
+            raise
+        finally:
+            if self.io_pool is not None:
+                self.io_pool.shutdown(wait=True,cancel_futures=True)
+                self.io_pool=None
 
     def value_async(self,node,frame,depth):
         self.tick()
@@ -411,7 +481,9 @@ class AsyncInterpreter(RecordInterpreter):
                 return self.file_operation(name,values,node.token)
             if name in (GET,POST):
                 need(self.network is not None,"通信権限が付与されていません。",node.token,"4008")
-                reply=self.network.request("GET" if name==GET else "POST",*values)
+                if self.current.cancel or self.ending:
+                    raise self.cancelled(node.token)
+                reply=yield IOWait("GET" if name==GET else "POST",tuple(values),node.token)
                 if reply.success:
                     self.reserve(len(reply.payload.encode("utf-8"))+16,node.token)
                 return reply
@@ -559,13 +631,15 @@ class AsyncInterpreter(RecordInterpreter):
             return jump.kind=="welten"
         return False
 
-def runtime_for(functions,fixtures,network=None):
+def runtime_for(functions,fixtures,network=None,cancel_event=None):
     # Synchronous projects keep the exact existing interpreter unless cleanup
     # or task syntax is present. Async projects share the checked AST.
     interpreter=AsyncInterpreter(fixtures,network) if any(
         NET in fn.effects or getattr(fn,"asynchronous",False) or getattr(fn,"extended_control",False)
         for fn in functions.values()) else RecordInterpreter(fixtures)
     interpreter.functions=functions
+    if isinstance(interpreter,AsyncInterpreter):
+        interpreter.cancel_event=cancel_event
     return interpreter
 
 def run_checked(interpreter,name,args):

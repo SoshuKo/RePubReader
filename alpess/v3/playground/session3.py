@@ -1,5 +1,6 @@
 """Persistent, typed host session for Alpess 3.0 applications."""
-from threading import RLock
+from threading import RLock, Event
+from dataclasses import dataclass
 from uuid import uuid4
 from host3 import (compile_host, resolve_adapter, apply_edits, evaluate_operation,
                    checked_wire, require)
@@ -8,6 +9,15 @@ from network3 import Network, NET
 
 SESSION_STEPS = 10_000_000
 MAX_NUMBER = 2**53-1
+
+@dataclass
+class Pending:
+    ticket: str
+    origin: dict
+    serial: int
+    stop: object
+    future: object
+    writes: int
 
 class Session:
     """Trusted host owns the project and adapter configuration.
@@ -42,6 +52,8 @@ class Session:
         self._changed=set()
         self._full=True
         self._lock=RLock()
+        self._pending=None
+        self._pool=None
 
     def _live(self):
         require(not self._closed,"実行セッションは破棄されています。",gløke="4012")
@@ -51,7 +63,8 @@ class Session:
 
     def _snapshot(self):
         return {**self._origin(),"state":checked_wire(self._schema,self._values),
-                "remaining":self._remaining,"serial":self._serial}
+                "remaining":self._remaining,"serial":self._serial,
+                "pending":self._pending is not None}
 
     def snapshot(self):
         with self._lock:
@@ -60,6 +73,7 @@ class Session:
 
     def _request(self,origin,serial):
         self._live()
+        require(self._pending is None,"公開操作は実行中です。",gløke="4014")
         require(type(origin) is dict and set(origin)=={"identity","generation","revision"}
                 and type(origin["identity"]) is str
                 and type(origin["generation"]) is int and type(origin["revision"]) is int
@@ -101,6 +115,63 @@ class Session:
                 raise
             return {**self._snapshot(),"changed":changed,"stdout":stdout}
 
+    def begin(self,origin,serial,name):
+        """Start one background operation; no value is published until poll."""
+        with self._lock:
+            self._request(origin,serial)
+            require(type(name) is str and name in self._operations,"未宣言の公開操作です。")
+            require(self._remaining>=MAX_STEPS,"実行予算が不足しています。",gløke="0802")
+            if self._pool is None:
+                from concurrent.futures import ThreadPoolExecutor
+                self._pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix="alpess-session")
+            self._remaining-=MAX_STEPS
+            stop=Event()
+            writes=self._network.writes if self._network else 0
+            future=self._pool.submit(evaluate_operation,self._schema.copy(),
+                    self._functions.copy(),self._operations[name],self._values.copy(),
+                    self._network,stop)
+            ticket=uuid4().hex
+            self._pending=Pending(ticket,self._origin(),serial,stop,future,writes)
+            return {**self._snapshot(),"ticket":ticket,"status":"pending"}
+
+    def _ticket(self,ticket):
+        self._live()
+        require(type(ticket) is str and self._pending is not None and self._pending.ticket==ticket,
+                "要求が存在しないか失効しています。")
+        return self._pending
+
+    def _discard(self,pending):
+        pending.stop.set()
+        pending.future.cancel()
+
+    def cancel(self,ticket):
+        with self._lock:
+            pending=self._ticket(ticket)
+            self._discard(pending)
+            return {**self._snapshot(),"ticket":ticket,"status":"cancelling"}
+
+    def poll(self,ticket):
+        with self._lock:
+            pending=self._ticket(ticket)
+            if not pending.future.done():
+                return {**self._snapshot(),"ticket":ticket,
+                        "status":"cancelling" if pending.stop.is_set() else "pending"}
+            self._pending=None
+            cancelled=pending.stop.is_set() or pending.origin!=self._origin()
+            try:
+                if cancelled:
+                    if self._network and self._network.writes!=pending.writes:
+                        self._network.mark_unknown()
+                    return {**self._snapshot(),"ticket":ticket,"status":"cancelled","changed":()}
+                candidate,stdout=pending.future.result()
+                changed=self._commit(candidate)
+                return {**self._snapshot(),"ticket":ticket,"status":"committed",
+                        "changed":changed,"stdout":stdout}
+            except Exception:
+                if self._network and self._network.writes!=pending.writes:
+                    self._network.mark_unknown()
+                raise
+
     def changes(self):
         """Drain coalesced dirty keys and their common immutable-value snapshot."""
         with self._lock:
@@ -115,6 +186,7 @@ class Session:
     def revoke_network(self):
         with self._lock:
             self._live()
+            require(self._pending is None,"実行中の要求を取り消してから権限を失効してください。",gløke="4014")
             if self._network:
                 self._network.revoke()
 
@@ -122,6 +194,8 @@ class Session:
         with self._lock:
             self._live()
             require(self._generation<MAX_NUMBER,"世代番号の上限です。",gløke="0802")
+            if self._pending is not None:
+                self._discard(self._pending)
             self._generation+=1
             self._serial=0
             self._full=True
@@ -130,7 +204,24 @@ class Session:
 
     def dispose(self):
         with self._lock:
+            if self._closed:
+                return
             self._closed=True
+            if self._pending is not None:
+                pending=self._pending
+                self._discard(pending)
+                # The detached worker owns its private state. Quarantine
+                # uncertain POSTs before this network is reused.
+                if self._network:
+                    network=self._network
+                    def quarantine(future):
+                        if network.writes!=pending.writes:
+                            network.mark_unknown()
+                    pending.future.add_done_callback(quarantine)
+                self._pending=None
+            if self._pool is not None:
+                self._pool.shutdown(wait=False,cancel_futures=True)
+                self._pool=None
             self._values.clear()
             self._operations.clear()
             self._functions.clear()

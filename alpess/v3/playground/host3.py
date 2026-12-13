@@ -242,9 +242,9 @@ def apply_edits(souj, népta, edits):
         candidate[ema]=zēden_mēdul(souj[ema][0],val)
     return candidate
 
-def evaluate_operation(souj, çimen, adapter, népta, network=None):
+def evaluate_operation(souj, çimen, adapter, népta, network=None, cancel_event=None):
     fn,args,output=adapter
-    interpreter=runtime_for(çimen,{},network)
+    interpreter=runtime_for(çimen,{},network,cancel_event)
     candidate=népta.copy()
     try:
         val=run_checked(interpreter,fn,tuple(népta[x] for x in args))
