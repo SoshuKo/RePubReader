@@ -346,7 +346,8 @@ def build():
     reader_index='<main id="main" class="home reader-index"><h1>亜空世界の小説</h1><p class="reader-intro"><a href="index.html#first-guide">亜空世界</a>を舞台にした相州のWeb小説です。気になる作品からお読みください。迷ったときは<a href="reading-order.html">推奨読書順</a>へ。</p>'+genre_entries(public)+'<div class="books">'+cards+'</div></main>'
     write('reader.html',shell('亜空世界のWeb小説一覧',reader_index,'reader.html'))
     write('reading-order.html',shell('推奨読書順','<main id="main" class="home order-page">'+roadmap(public)+'</main>','reading-order.html'))
-    paths=['index.html','reader.html','reading-order.html','alpess/','alpess/playground/','frontaliss/']
+    paths=['index.html','reader.html','reading-order.html','alpess/','alpess/playground/',
+           'alpess/v3/','alpess/v3/playground/','frontaliss/','frontaliss/live/','frontaliss/vuisal/']
     for b in books:
         prefix='../../'
         start=next(e for e in b['episodes'] if e['id']==b['start'])
@@ -415,7 +416,8 @@ def build():
     paths += ['text/index.html','site-status.html','characters.html',*language_paths]
     paths += [str(p.relative_to(ROOT)) for folder in ['地理','その他']
               for p in sorted((ROOT/folder).glob('*.html')) if p.name not in {'fast-visa.html','visa-status.html'}]
-    lastmod={'index.html':'2026-12-11','alpess/':'2026-12-11','alpess/playground/':'2026-12-11','frontaliss/':'2026-12-13','reader.html':'2026-12-10','text/index.html':UPDATED,
+    lastmod={'index.html':'2026-12-11','alpess/':'2026-12-11','alpess/playground/':'2026-12-11','alpess/v3/':'2026-12-13','alpess/v3/playground/':'2026-12-13',
+             'frontaliss/':'2026-12-13','frontaliss/live/':'2026-12-13','frontaliss/vuisal/':'2026-12-13','reader.html':'2026-12-10','text/index.html':UPDATED,
              '地理/realtimemap.html':UPDATED, **dict.fromkeys(language_paths, '2026-12-10')}
     write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n'
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

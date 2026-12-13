@@ -298,8 +298,18 @@ class ReaderContent(unittest.TestCase):
             self.assertEqual(canonical,url)
             self.assertNotRegex(source,r'<meta name="robots" content="[^"]*noindex')
         self.assertIn(base+'novels/karabatan/ep1.html',urls)
-        self.assertIn(base+'alpess/',urls)
-        self.assertIn(base+'alpess/playground/',urls)
+        for path in ('alpess/', 'alpess/playground/', 'alpess/v3/', 'alpess/v3/playground/',
+                     'frontaliss/', 'frontaliss/live/', 'frontaliss/vuisal/'):
+            self.assertIn(base+path,urls)
+            source=(ROOT/path/'index.html').read_text().split('</head>',1)[0]
+            self.assertIn('name="description"',source)
+            self.assertIn('property="og:url" content="'+base+path+'"',source)
+            self.assertIn('assets/reader/analytics.js',source)
+            structured=json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',source)[1])
+            self.assertEqual(structured['url'],base+path)
+        self.assertNotIn(base+'frontaliss/examples/ticket/',urls)
+        self.assertNotIn(base+'frontaliss/examples/document/',urls)
+        self.assertNotIn(base+'frontaliss/live/?embed=1',urls)
         self.assertNotIn(base+'search.html',urls)
         self.assertNotIn(base+'novels/haropinon/ep0.html',urls)
         home=(ROOT/'index.html').read_text()
