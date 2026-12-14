@@ -1,4 +1,39 @@
 // Continuous border corridor and Deltai branch geometry; existing timetable and local trajectories are authoritative.
+function createEastAlignment(stations,branch){
+ // Sampled from the green railway pixels of the canonical 1428 x 1005 map.
+ // Map coordinates use the image's native pixels; the engineering axis uses the
+ // existing kilometre distances, not an assumed uniform map scale.
+ const traces=[
+ [[948,682],[952,681.6],[956,682],[960,683.2],[964,687],[968,691],[971,695],[975,699]],
+ [[975,699],[975.4,707],[976,711],[976,715],[976,719],[975.4,723],[975.6,727],[977,729]],
+ [[977,729],[973.2,733],[970,737],[966,741],[962,745],[958,749],[955.4,753],[958,757],[962,761],[966,765],[970,769]],
+ [[970,769],[968.8,773],[969.6,777],[970.4,781],[971,785],[971,789],[971,793],[970.4,797],[969.4,801],[967.6,805],[964.8,809],[961,812.4],[957,813],[953,813],[949,812.6],[945,813.2],[941,817],[939.8,820.5],[941,822]],
+ [[941,822],[945,822.8],[949,826],[953,830],[956,833]]];
+ const east=[[975,699],[978,699],[982,696.4],[986,696.6],[990,695.8],[994,694.2],[998,691],[1002,687],[1006,683],[1010,679],[1014,676.2],[1018,676],[1022,676],[1026,676],[1030,676.4],[1034,677.2],[1038,678.4],[1042,679.4],[1046,680.8],[1050,682.4],[1054,683.6],[1058,684.6],[1062,685.8],[1066,688],[1068,690]];
+ const south=[[956,833],[956,837],[959.6,841],[961,845],[960.6,849],[958.8,853],[956,857],[952,861],[948,865],[944,869],[940,873],[936,877],[932.4,881],[930.2,885],[928.4,889],[926.8,893],[925.6,897]];
+ const base=stations[0].x,marks=stations.map(s=>s.x-base),span=marks.at(-1),dx=marks[1],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ function poly(ps){const cum=[0];for(let i=1;i<ps.length;i++)cum.push(cum.at(-1)+dist(ps[i],ps[i-1]));return {ps,cum,len:cum.at(-1)}}
+ const paths=traces.map(poly),ep=poly(east),sp=poly(south),mainPixels=paths.reduce((n,p)=>n+p.len,0),southLength=Math.round(span*sp.len/mainPixels/100)*100;
+ function point(p,f){const d=clamp(f,0,1)*p.len;let l=0,h=p.ps.length-1;while(h-l>1){const m=(l+h)>>1;if(p.cum[m]<=d)l=m;else h=m}const a=p.ps[l],b=p.ps[h],u=(d-p.cum[l])/(p.cum[h]-p.cum[l]);return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]}
+ function mainMap(x){if(x<=0){const a=traces[0][0],b=traces[0][1],f=x/(marks[1]-marks[0])*paths[0].len/dist(a,b);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}if(x>=span)return point(sp,(x-span)/southLength);let i=1;while(marks[i]<x)i++;return point(paths[i-1],(x-marks[i-1])/(marks[i]-marks[i-1]))}
+ const branchStart=dx+3000,branchEnd=branch.endX,branchMap=x=>point(ep,(x-dx)/(branchEnd-dx));
+ const angle=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),mix=(a,b,f)=>a+wrap(b-a)*f,smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+ function bearing(fn,x,w){return angle(fn(x-w),fn(x+w))}
+ const stationBearings=marks.map((x,i)=>bearing(mainMap,x,i===1?2500:1800));
+ function mainHeading(x){let a=bearing(mainMap,x,2200);for(let i=0;i<marks.length;i++){const d=Math.abs(x-marks[i]),flat=i===1?3500:1800,transition=i===1?2800:2200;if(d<flat+transition)a=mix(stationBearings[i],a,smooth((d-flat)/transition))}return a}
+ const step=10,origin=-2500,end=span+southLength+100;
+ function integrate(start,finish,initial,heading){const pts=[initial],n=Math.ceil((finish-start)/step);for(let i=0;i<n;i++){const x=start+i*step,d=Math.min(step,finish-x),a=heading(x+d/2),p=pts.at(-1);pts.push([p[0]+d*Math.cos(a),p[1]+d*Math.sin(a)])}return {start,finish,pts,heading}}
+ const main=integrate(origin,end,[0,0],mainHeading);
+ function at(table,x){x=clamp(x,table.start,table.finish);const i=Math.min(table.pts.length-2,Math.floor((x-table.start)/step)),a=table.pts[i],b=table.pts[i+1],f=(x-table.start-i*step)/Math.min(step,table.finish-table.start-i*step),theta=table.heading(x);return {p:[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],theta}}
+ function offset(q,y){return [q.p[0]-Math.sin(q.theta)*y,q.p[1]+Math.cos(q.theta)*y]}
+ const branchOrigin=offset(at(main,branchStart),-177.9),initialHeading=mainHeading(branchStart),eastHeading=x=>mix(initialHeading,bearing(branchMap,x,2000),smooth((x-branchStart)/3500)),eastTable=integrate(branchStart,branchEnd+100,branchOrigin,eastHeading);
+ function world(x,y=0){return x>=branchStart&&y< -90?offset(at(eastTable,x),y+177.9):offset(at(main,x),y)}
+ // Overview follows the source pixels exactly; the local metric scene follows
+ // the same bearings with the authoritative per-section distances.
+ function mapPoint(x,y=0){const b=x>=branchStart&&y< -90;const p=b?branchMap(x):mainMap(x),theta=b?bearing(branchMap,x,300):bearing(mainMap,x,300),off=(b?y+177.9:y-2.1)*mainPixels/span;return [p[0]-Math.sin(theta)*off,p[1]+Math.cos(theta)*off]}
+ const mapScale=span/mainPixels,all=traces.flat().concat(east,south),bounds={minX:Math.min(...all.map(p=>p[0])),maxX:Math.max(...all.map(p=>p[0])),minY:Math.min(...all.map(p=>p[1])),maxY:Math.max(...all.map(p=>p[1]))};
+ return {traces,east,south,marks,mainPixels,southLength,world,mapPoint,mainMap,branchMap,mainHeading,eastHeading,stationMap:Object.fromEntries(stations.map((s,i)=>[s.code,traces[Math.min(i,traces.length-1)][i===traces.length?traces.at(-1).length-1:0]])),mapScale,bounds};
+}
 function createBorderCorridor(network,trips,fleet,vehicle,locals,ret){
  const line=network.lines.find(l=>l.name==="ハヴァレイキ線"),i0=line.stations.findIndex(s=>s[2]==="30"),stations=line.stations.slice(i0).map(([name,,code],i)=>({name,code,x:Math.round(line.segments.slice(0,i0+i).reduce((s,a)=>s+a[0],0)*1000)})),S=new Map(stations.map(s=>[s.code,s])),base=stations[0].x,span=stations.at(-1).x-base,N=vehicle.cars_per_unit,L=vehicle.length_m,jobs=new Map(fleet.jobs.map(j=>[j.id,j])),tracks=[],platforms=[],roads=[],nodes={},models={...locals},sections=[];
  const spec={station:"border",chainageKm:base/1000,lengthM:span,gaugeMm:vehicle.gauge_mm,voltage:vehicle.voltage_v,throughTracks:2,explicitPlatforms:true,platformLength:340,clearance:30,branch:{name:"デルタイ・テンカン国方面",station:"D0",localEndM:3000,trackSpacing:4.2,voltage:vehicle.voltage_v,traffic:false,mapPoints:[[963,706],[978,699],[994,697],[1008,678],[1025,678],[1046,684],[1068,690]]}};
@@ -29,7 +64,7 @@ function createBorderCorridor(network,trips,fleet,vehicle,locals,ret){
  const bspec=spec.branch,distances=ps=>ps.slice(1).reduce((d,p,i)=>d+dist(ps[i],p),0);
  const midCodes=["30",null,"31","32","33"],mapMain=stations.flatMap((st,i)=>i===stations.length-1?[network.ST[st.code]]:[network.ST[st.code],...(midCodes[i]?[network.BT[midCodes[i]]]:[])]);
  const mapMainLength=distances(mapMain),mapBranchLength=distances(bspec.mapPoints);
- const lengthM=Math.round(span*mapBranchLength/mapMainLength/100)*100;
+ const lengthM=97300; // previously confirmed design length; revised pixel trace does not change chainage
  const branchTracks=tracks.filter(t=>t.kind==="branch"),excess=branchTracks.map(t=>distances(t.points)-(t.points.at(-1)[0]-t.points[0][0])).reduce((s,v)=>s+v,0)/2;
  const endX=dx+lengthM-excess;for(const t of branchTracks)t.points.push([endX,t.points.at(-1)[1]]);
  Object.assign(bspec,{lengthM,sourceMap:{mainPixels:mapMainLength,branchPixels:mapBranchLength,kmPerPixel:span/1000/mapMainLength},endX,branchExcessM:excess,domesticBoundary:[endX,-177.9],chainageReference:"D0 station; mean of directional track distances",localEndM:3000,foreignConnection:false,boundarySignal:{x:endX-150,y:-172.7}});
@@ -44,6 +79,12 @@ function createBorderCorridor(network,trips,fleet,vehicle,locals,ret){
  function elevation(x,y=0){const a=gradeAt(mainKnots,x).h;if(x<dx+3000||y>=-45)return a;const f=Math.max(0,Math.min(1,(-y-45)/100)),g=Math.max(0,Math.min(1,(x-dx-3000)/2000)),w=f*f*(3-2*f)*g*g*(3-2*g);return a+(gradeAt(branchKnots,branchKm(x)).h-a)*w}
  function landscape(x,y=0){const branch=x>=dx+3000&&y< -90,km=branch?branchKm(x):x;const band=branch?(km<26000?"valley":km<71000?"woodland":"upland"):km<26800?"valley":km<90000?"farmland":km<158300?"woodland":"upland";const station=stations.some(s=>Math.abs(x-rel(s.code))<450&&y> -45);return station?"station":band}
  spec.vertical={mainKnots,branchKnots,maxGradePermille:20,datumM:720,source:"地形図.PNG・ハヴァレイキ駅の盆地標高帯・ビライタン農業地帯、新規確定の鉄道縦断設計"};
+ const alignment=createEastAlignment(stations,bspec);bspec.mapPoints=alignment.east;bspec.sourceMap={mainPixels:alignment.mainPixels,branchPixels:distances(alignment.east),kmPerPixel:span/1000/alignment.mainPixels,designLengthM:lengthM};const southLength=alignment.southLength,southEnd=span+southLength;spec.south={name:"ヤシャーン以南・国内国境",lengthM:southLength,endX:southEnd,mapPoints:alignment.south,routeLock:"closed-no-service",traffic:false,foreignConnection:false};
+ // The map depicts a domestic continuation beyond Yashaan. Keep the station
+ // terminal tracks and depot routes, branch the two locked continuations from
+ // their eastern platform ends without creating an international service.
+ for(const [i,y] of [12,18].entries()){const target=i*4.2,start=span+170,end=span+1200,ps=Array.from({length:516},(_,j)=>{const u=j/515;return [start+(end-start)*u,y+(target-y)*u*u*(3-2*u)]});ps.push([southEnd,target]);tracks.push({id:"YS-JH-"+(i+1),kind:"frontier",points:ps})}
+ spec.south.signals=[{x:span+170,y:8.9},{x:span+170,y:21.1},{x:southEnd-150,y:7.3}];spec.south.observation=[{id:"JH-East",label:"ヤシャーン以南・連絡線",p:[span+1100,2.1]},{id:"JH-Border",label:"ヤシャーン以南・国内国境",p:[southEnd,2.1]}];for(const o of spec.south.observation)nodes[o.id]=o.p;
  const events=trips.filter(t=>jobs.has(t.id)).flatMap(t=>t.events.slice(1).flatMap((b,i)=>S.has(b.code)&&S.has(t.events[i].code)?[{trip:t.id,from:t.events[i].code,to:b.code}]:[]));
  for(let i=1;i<ret.events.length;i++)events.push({trip:"HV-R01",from:ret.events[i-1].code,to:ret.events[i].code});
  function boundary(st,trip,kind){const m=models[st],r=m.runs.find(q=>q.trip===trip&&q.kind===kind);if(!r)throw Error("Missing approach "+st+" "+trip+" "+kind);const time=kind==="out"?r.end:r.start,q=m.sample(r.p,r.p.cum.at(-1)-50),t=kind==="out"?time-1e-7:time+1e-7,v=m.motionApproach(r,t).speed/3.6;return {time,x:rel(st)+q.p[0],y:q.p[1],v,path:r.p,pathD:r.p.cum.at(-1)-50,origin:rel(st)}}
@@ -57,7 +98,8 @@ function createBorderCorridor(network,trips,fleet,vehicle,locals,ret){
  }
  function sectionCar(r,x,i){const cx=x+(i-(N-1)/2)*L,from=r.dir*(cx-r.a.x),to=r.dir*(r.b.x-cx);let edge,d;if(from<49.9){edge=r.a;d=edge.pathD+from}else if(to<49.9){edge=r.b;d=edge.pathD+to}if(edge){const q=sample(edge.path,d),u=q.u[0]<0?q.u.map(v=>-v):q.u;return {p:[q.p[0]+edge.origin,q.p[1]],u}}return {p:[cx,r.a.y],u:[1,0]}}
  function frame(t,day=0){const out=[];for(const st of stations){const x=rel(st.code);for(const s of models[st.code].frame(t,day))out.push({...s,p:[s.p[0]+x,s.p[1]],cars:s.cars.map(c=>({...c,p:[c.p[0]+x,c.p[1]]})),track:st.name+" "+s.track})}for(const r of sections)if(t>=r.start&&t<r.end){const q=r.curve.at(t-r.start),x=r.a.x+r.dir*q.d,y=r.a.y,unit=fleet.unitFor(day,r.trip);out.push({unit,p:[x,y],speed:q.v*3.6,tripId:r.trip,status:r.retLeg?"国境回送":"営業走行",track:S.get(r.from).name+" → "+S.get(r.to).name,cars:Array.from({length:N},(_,i)=>({id:unit+"-"+(i+1),...sectionCar(r,x,i)}))})}return out}
- let cacheKey="",cache=[];function mapPosition(day,t,trip){const e=trip.events,m=t/60;if(m<e[0].dep||m>=e.at(-1).arr)return null;const i=e.findIndex((a,i)=>i<e.length-1&&m>=a.dep&&m<e[i+1].arr);if(i<0||!S.has(e[i].code)||!S.has(e[i+1].code))return null;const a=e[i],b=e[i+1],key=day+":"+t;if(key!==cacheKey){cacheKey=key;cache=frame(t,day)}const unit=fleet.unitFor(day,trip.id),s=cache.find(q=>q.unit===unit);if(!s)return null;const x0=rel(a.code),x1=rel(b.code);let f=Math.max(0,Math.min(1,(s.p[0]-x0)/(x1-x0))),u=a.xy,v=b.xy,mid=trip.segments[i].mid;if(mid){if(f<.5){v=mid;f*=2}else{u=mid;f=(f-.5)*2}}return {x:u[0]+(v[0]-u[0])*f,y:u[1]+(v[1]-u[1])*f,from:a.name,to:b.name,next:e.slice(i+1).find(x=>x.stop)?.name,unit,speed:s.speed}}
- return {spec,stations,tracks,platforms,roads,nodes,models,sections,frame,mapPosition,elevation,landscape,gradeAt,branchKm,branchX}
+ let cacheKey="",cache=[];function mapPosition(day,t,trip){const e=trip.events,m=t/60;if(m<e[0].dep||m>=e.at(-1).arr)return null;const i=e.findIndex((a,i)=>i<e.length-1&&m>=a.dep&&m<e[i+1].arr);if(i<0||!S.has(e[i].code)||!S.has(e[i+1].code))return null;const a=e[i],b=e[i+1],key=day+":"+t;if(key!==cacheKey){cacheKey=key;cache=frame(t,day)}const unit=fleet.unitFor(day,trip.id),s=cache.find(q=>q.unit===unit);if(!s)return null;const x0=rel(a.code),x1=rel(b.code);const p=alignment.mainMap(Math.max(Math.min(x0,x1),Math.min(Math.max(x0,x1),s.p[0])));return {x:p[0],y:p[1],from:a.name,to:b.name,next:e.slice(i+1).find(x=>x.stop)?.name,unit,speed:s.speed}}
+ function mapReturn(t,day=0){const q=ret.mapFrame(t,day);if(!q)return null;const p=alignment.mainMap(span-q.position);return {...q,x:p[0],y:p[1]}}
+ return {spec,stations,tracks,platforms,roads,nodes,models,sections,frame,mapPosition,mapReturn,alignment,elevation,landscape,gradeAt,branchKm,branchX}
 }
 const BorderCorridor={create:createBorderCorridor};if(typeof module!=="undefined")module.exports=BorderCorridor;
