@@ -18,7 +18,7 @@ function testView(engine,source,html,assert,mainline){
  const a=mainline.frame(21672).find(s=>s.unit==="magase-down-360");assert(!!a,"Bridge train");const row=els.rows.children.find(r=>r.children[0].textContent==="KLV-9形 マガセ");assert(!!row,"Mainline row");row.handlers.click();
  assert(els.follow.value===a.unit,"Mainline follow");assert(Math.abs(+els.root.attrs["data-chainage"]-a.p[0])<1e-6,"Mainline follow centre");
  const cars=find(els.root,"g").filter(g=>g.attrs["data-car"]?.startsWith(a.unit+"-"));assert(cars.length===4,"Mainline four cars");
- assert(find(els.root,"image").some(i=>i.attrs.href==="assets/railway/klv-9-mc-body.svg"),"KLV9 image");
+ assert(find(els.root,"image").some(i=>i.attrs.href==="assets/railway/klv-9-mc-detail-body.svg"),"KLV9 image");
  assert(els.mainline.textContent.includes("マガセ"),"Actual time display");assert(find(els.blocks,"circle").length===60,"Signal count");els.zoom.value="2.5";els.zoom.handlers.change();assert(els.root.attrs.viewBox.split(" ").slice(2).join(" ")==="384.000 140.000","Zoom");
  els.position.value="4000";els.position.handlers.input();assert(els.follow.value===""&&+els.root.attrs["data-chainage"]===4000,"Manual");
  els.day.value="3";els.day.handlers.change();els.open.handlers.click();assert(chosenDay===3&&opened,"Callbacks");
@@ -27,4 +27,4 @@ function testView(engine,source,html,assert,mainline){
 }
 
 
-console.log(testView(e,fs.readFileSync(path.join(__dirname,"../js/metro1-view.js"),"utf8"),fs.readFileSync(path.join(__dirname,"../../realtimemap.html"),"utf8"),assert.ok,m));
+console.log(testView(e,fs.readFileSync(path.join(__dirname,"../js/local-rail-scene.js"),"utf8")+"\n"+fs.readFileSync(path.join(__dirname,"../js/metro1-view.js"),"utf8"),fs.readFileSync(path.join(__dirname,"../../realtimemap.html"),"utf8"),assert.ok,m));

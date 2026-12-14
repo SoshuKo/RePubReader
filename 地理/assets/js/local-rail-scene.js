@@ -2,7 +2,7 @@ function stableAttributes(el,attrs){const previous=el._railAttributes||(el._rail
 function stableOrder(layer,nodes){const old=layer._railOrder||[];if(old.length===nodes.length&&old.every((n,i)=>n===nodes[i]))return;if(typeof layer.insertBefore==="function"&&typeof layer.removeChild==="function"){const wanted=new Set(nodes);for(const n of old)if(!wanted.has(n)&&n.parentNode===layer)layer.removeChild(n);for(let i=0;i<nodes.length;i++){const n=nodes[i],at=layer.children[i]||null;if(at!==n)layer.insertBefore(n,at)}}else layer.replaceChildren(...nodes);layer._railOrder=nodes.slice()}
 // Dimensioned solid KLV-9 shell; immutable geometry and cached projected faces.
 const klvMeshes=new WeakMap();
-function buildKLV9Mesh(design,mc){
+function buildKLV9Mesh(design,mc,panUp=true){
  const L=design.length_m,W=design.width_m,H=design.roof_m,B=W/2,lo=-L/2+.2,hi=L/2-.2,body=design.livery.body,glass=design.livery.window,gold=design.livery.gold,mask=design.livery.front;
  const faces=[],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>a.map((v,i)=>v-b[i]);
  function face(id,pts,fill,stroke="none",sw=.015,details=[],layer=1){const n=cross(sub(pts[1],pts[0]),sub(pts[2],pts[0]));const f={id,pts,n,fill,stroke,sw,details,layer};faces.push(f);return f}
@@ -38,26 +38,26 @@ function buildKLV9Mesh(design,mc){
   face(id+"-back",[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],end,"none",0,[],layer);
  }
  // Wheel tread is on the rail datum, with the existing axle positions.
- for(const s of [-1,1]){const y=s*1.0;face("bogie-"+s,s>0?[[hi,y,0],[lo,y,0],[lo,y,1.10],[hi,y,1.10]]:[[lo,y,0],[hi,y,0],[hi,y,1.10],[lo,y,1.10]],"none","none",0,[texture("klv-9-underframe-detail.svg",[0,y,0],-L/2,-1.1,L,1.1)],0)}
+ for(const s of [-1,1]){const y=s*(design.gauge_mm/2000+.065);face("bogie-"+s,s>0?[[hi,y,0],[lo,y,0],[lo,y,1.10],[hi,y,1.10]]:[[lo,y,0],[hi,y,0],[hi,y,1.10],[lo,y,1.10]],"none","none",0,[texture("klv-9-underframe-detail.svg",[0,y,0],-L/2,-1.1,L,1.1)],0)}
  for(const [i,x] of [-4.7,-1.4,1.8].entries())box("underfloor-"+i,x,x+2.8,-.68,.68,.43,1.08,"#656f69","#444e49","#303d37");
  // Preserve the two air-conditioning locations from the original roof plan.
  for(const [i,x] of [-5.5,3.5].entries()){
   const z=H+.09,ds=[];for(let q=x+.16;q<x+2.68;q+=.14)ds.push(line([[q,-.73,z],[q,.73,z]],"#75837d",.028));
   box("hvac-"+i,x,x+2.8,-.84,.84,H-.045,z,"#c0c9c3","#9ca9a0","#89968e",ds,2);
  }
- if(!mc){const x=.25,z=H+.10;box("pan-base",x-1.0,x+1.25,-.78,.78,H-.03,z,"#aab8ae","#84968b","#718379",[],2);
+ if(!mc){const x=.25,z=H+.10,head=panUp?(design.visual_geometry?.pantograph_contact_height_m??5.1):z+.27,knee=panUp?H+.57:z+.18;box("pan-base",x-1.0,x+1.25,-.78,.78,H-.03,z,"#aab8ae","#84968b","#718379",[],2);
   const f=face("pan-frame",[[x-1.0,-.73,z],[x+1.25,-.73,z],[x+1.25,.73,z],[x-1.0,.73,z]],"none","none",0,[],3);
-  for(const s of [-1,1]){f.details.push(line([[x-.88,s*.55,z],[x+.55,s*.32,H+.57],[x-.28,s*.20,H+1.1]],"#46584e",.065));f.details.push(line([[x+.78,s*.55,z],[x+.55,s*.32,H+.57]],"#64766b",.045))}
-  f.details.push(line([[x-.28,-.79,H+1.1],[x-.28,.79,H+1.1]],"#35463d",.085),line([[x-.37,-.79,H+1.1],[x-.37,.79,H+1.1]],"#8b9991",.045));
+  for(const s of [-1,1]){f.details.push(line([[x-.88,s*.55,z],[x+.55,s*.32,knee],[x-.28,s*.20,head]],"#46584e",.065));f.details.push(line([[x+.78,s*.55,z],[x+.55,s*.32,knee]],"#64766b",.045))}
+  f.details.push(line([[x-.28,-.79,head],[x-.28,.79,head]],"#35463d",.085),line([[x-.37,-.79,head],[x-.37,.79,head]],"#8b9991",.045));
  }
  for(const [i,x] of [[0,lo],[1,hi]]){const a=i?x:x-.2,b=i?x+.2:x;box("coupler-"+i,a,b,-.24,.24,.72,.94,"#717b73","#343e39","#29352f");if(!mc||i===1)box("bellows-"+i,a,b,-.66,.66,1.12,3.36,"#59635d","#333d39","#48544c",[],1)}
  return faces;
 }
-function paintKLV9(g,svg,at,type,flip,design){
- let cache=klvMeshes.get(design);if(!cache){cache={};klvMeshes.set(design,cache)}const mc=type.toLowerCase()==="mc",mesh=cache[mc?"mc":"m"]||(cache[mc?"mc":"m"]=buildKLV9Mesh(design,mc));
+function paintKLV9(g,svg,at,type,flip,design,panUp=true){
+ let cache=klvMeshes.get(design);if(!cache){cache={};klvMeshes.set(design,cache)}const mc=type.toLowerCase()==="mc",variant=mc?"mc":panUp?"m-up":"m-down",mesh=cache[variant]||(cache[variant]=buildKLV9Mesh(design,mc,panUp));
  const s=flip?-1:1,O=at(0,0,0),X=at(s,0,0),Y=at(0,s,0),Z=at(0,0,1),A=X.map((v,i)=>v-O[i]),B=Y.map((v,i)=>v-O[i]),C=Z.map((v,i)=>v-O[i]);
- stableAttributes(g,{transform:"translate("+O.map(v=>v.toFixed(6)).join(" ")+")","data-stock-model":"klv9-solid-v2"});
- const key=[...A,...B,...C].map(v=>v.toFixed(6)).join("|")+"|"+type+"|"+flip;if(g._meshKey===key)return g;g._meshKey=key;
+ stableAttributes(g,{transform:"translate("+O.map(v=>v.toFixed(6)).join(" ")+")","data-stock-model":"klv9-solid-v2","data-pantograph":mc?"none":panUp?"raised":"lowered"});
+ const key=[...A,...B,...C].map(v=>v.toFixed(6)).join("|")+"|"+variant+"|"+flip;if(g._meshKey===key)return g;g._meshKey=key;
  const view=[B[0]*C[1]-C[0]*B[1],C[0]*A[1]-A[0]*C[1],A[0]*B[1]-B[0]*A[1]];if(view[2]<0)for(let i=0;i<3;i++)view[i]=-view[i];
  const dot=(a,b)=>a.reduce((v,q,i)=>v+q*b[i],0),project=p=>[A[0]*p[0]+B[0]*p[1]+C[0]*p[2],A[1]*p[0]+B[1]*p[1]+C[1]*p[2]],fmt=p=>p.map(v=>v.toFixed(5)).join(" "),nodes=g._meshNodes||(g._meshNodes=new Map()),visible=[];
  for(const f of mesh){if(dot(f.n,view)<=1e-7)continue;let group=nodes.get(f.id);if(!group){group=svg("g");nodes.set(f.id,group);stableAttributes(group,{"data-part":f.id});group.parts=[]}
@@ -110,7 +110,7 @@ function mountLocal(model,fleet,els,cfg){
   add(front,"path",{d:poles.join(""),fill:"none",stroke:"#65736c","stroke-width":.24});add(front,"path",{d:wires.join(""),fill:"none",stroke:"#626c66","stroke-width":.10,opacity:.8});
  }
  function camera(){const p=P(x,y),w=baseW/z,h=w/aspect;RailStockRenderer.attributes(root,{"viewBox":[p[0]-w/2,p[1]-h/2,w,h].join(" "),"data-camera-x":x,"data-camera-y":y,"data-zoom":z});if(els.position)els.position.value=String(Math.round(x));if(els.km&&document.activeElement!==els.km)els.km.value=(cfg.km+x/1000).toFixed(3);if(els.location)els.location.textContent=cfg.name+"　｜　"+(cfg.km+x/1000).toFixed(3)+" km"}
- function car(c,i,s){let g=carNodes.get(c.id);if(!g){g=group();g.setAttribute("data-car",c.id);g.setAttribute("data-unit",s.unit);g.addEventListener("click",()=>follow(s.unit));carNodes.set(c.id,g)}const u=c.u[0]<0?c.u.map(v=>-v):c.u,n=[-u[1],u[0]],at=(a,b,h)=>P(c.p[0]+a*u[0]+b*n[0],c.p[1]+a*u[1]+b*n[1],h),design=typeof KLV9Design!=="undefined"?KLV9Design:klv9ConfirmedDesign;return RailStockRenderer.paintKLV9(g,svg,at,i===0||i===s.cars.length-1?"mc":"m",i===s.cars.length-1,design)}
+ function car(c,i,s){let g=carNodes.get(c.id);if(!g){g=group();g.setAttribute("data-car",c.id);g.setAttribute("data-unit",s.unit);g.addEventListener("click",()=>follow(s.unit));carNodes.set(c.id,g)}const u=c.u[0]<0?c.u.map(v=>-v):c.u,n=[-u[1],u[0]],at=(a,b,h)=>P(c.p[0]+a*u[0]+b*n[0],c.p[1]+a*u[1]+b*n[1],h),design=typeof KLV9Design!=="undefined"?KLV9Design:klv9ConfirmedDesign;return RailStockRenderer.paintKLV9(g,svg,at,i===0||i===s.cars.length-1?"mc":"m",i===s.cars.length-1,design,i===1&&(s.speed>.1||!/留置|予備|待機/.test(s.status||"留置")))}
  function paint(day,t,visible=true){latest=[day,t,visible];if(!visible)return;const states=model.frame(t,day),s=states.find(q=>q.unit===target);if(s){x=s.p[0];y=s.p[1]}camera();const p=P(x,y),w=baseW/z,h=w/aspect,items=states.flatMap(s=>s.cars.map((c,i)=>({s,c,i,p:P(...c.p)}))).filter(q=>Math.abs(q.p[0]-p[0])<w/2+30&&Math.abs(q.p[1]-p[1])<h/2+20).sort((a,b)=>a.p[1]-b.p[1]);RailStockRenderer.order(rolling,items.map(q=>car(q.c,q.i,q.s)));
   const key=day+":"+Math.floor(t)+":"+target;if(key!==last){last=key;els.status.textContent="営業走行・回送 "+states.filter(s=>s.tripId).length+"編成　｜　留置・予備 "+states.filter(s=>["留置","予備"].includes(s.status)).length+"編成　｜　構内入出庫 "+states.filter(s=>/入庫回送|出庫回送/.test(s.status)).length+"編成";if(els.caption)els.caption.textContent=items.length?states.filter(s=>items.some(q=>q.s===s)).map(s=>s.unit+" "+s.status+" "+s.speed.toFixed(1)+" km/h").join("　／　"):"表示範囲に車両はありません";els.rows.replaceChildren();for(const s of states){const tr=document.createElement("tr");for(const [i,v] of [s.unit,s.status,s.track,s.speed.toFixed(1)+" km/h"].entries()){const td=document.createElement(i===0?"th":"td");if(i===0)td.scope="row";td.textContent=v;tr.append(td)}tr.addEventListener("click",()=>follow(s.unit));els.rows.append(tr)}}}
  let anchor=null,raf=null;function stop(){anchor=null;if(raf!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null;latest[2]=false}
