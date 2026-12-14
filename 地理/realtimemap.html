@@ -10,7 +10,7 @@
 <meta property="og:description" content="カラベイ教導国の地理と鉄道・地下鉄の交通案内。">
 <meta property="og:image" content="https://soshuko.github.io/RePubReader/assets/images/アイコン.png">
 <link rel="stylesheet" href="assets/css/transport.css">
-<link rel="stylesheet" href="assets/css/rail-operation.css?v=2">
+<link rel="stylesheet" href="assets/css/rail-operation.css?v=3">
 <link rel="stylesheet" href="assets/css/rail-lcd.css?v=5">
 <script defer src="../assets/reader/analytics.js?v=f57db07b2392"></script>
 <script defer src="assets/js/rail-network.js"></script>
@@ -21,8 +21,9 @@
 <script defer src="assets/js/rail-operation-data.js?v=1"></script>
 <script defer src="assets/js/rail-operation.js?v=1"></script>
 <script defer src="assets/js/rail-dispatch.js?v=1"></script>
-<script defer src="assets/js/rail-operation-view.js?v=2"></script>
-<script defer src="assets/js/transport.js?v=operation2"></script>
+<script defer src="assets/js/rail-diorama.js?v=2"></script>
+<script defer src="assets/js/rail-operation-view.js?v=4"></script>
+<script defer src="assets/js/transport.js?v=operation3"></script>
 </head>
 <body>
 <header class="mast"><div class="shell"><a class="brand" href="../index.html">RePubS</a><div class="mast-title"><span>カラベイ教導国</span><h1>地理・交通案内</h1></div><a class="home" href="../index.html">本編へ戻る</a></div></header>
@@ -35,6 +36,13 @@
 <section id="railOperation" hidden aria-labelledby="railOperationTitle">
 <div class="op-heading"><h3 id="railOperationTitle">ツァパ線　運行詳細</h3><div class="op-controls"><label>運行条件<select id="railOperationDelay"><option value="0">通常運行</option><option value="5">下り始発＋5分</option><option value="10">下り始発＋10分</option><option value="20">下り始発＋20分</option></select></label><label>編成運用日<select id="railOperationDay"><option value="0">第1日</option><option value="1">第2日</option><option value="2">第3日</option><option value="3">第4日</option></select></label></div></div>
 <p id="railOperationStatus"></p>
+<section class="op-diorama" aria-labelledby="railDioramaTitle">
+ <div class="op-diorama-toolbar"><h4 id="railDioramaTitle">鉄道情景</h4><div class="op-controls"><label>観察場所<select id="railDioramaScene"><option value="0A">ダリギナセイ駅</option><option value="70">キラアネイ駅</option><option value="71" selected>キラゴー駅</option><option value="72">キラツァパ駅</option><option value="73">ノツァパ駅</option><option value="74">ノゴー駅</option><option value="D">ダリギナセイ車両基地</option><option value="N">ノゴー留置所</option></select></label><label>倍率<select id="railDioramaZoom"><option value="1">全景</option><option value="1.5">1.5倍</option><option value="2.5">2.5倍</option></select></label></div></div>
+ <div class="op-diorama-window"><svg id="railDiorama" viewBox="0 0 960 350" role="img" aria-label="Nゲージ風の鉄道情景。運行時刻と連動する車両と線路"></svg></div>
+ <p id="railDioramaReadout" class="op-diorama-caption"></p>
+ <p class="fine">KLV-EV1形の製図を使用。車両・軌間・ホームの寸法を反映した斜投影表示です。建物・植栽は情景表現で、地理設定の確定図ではありません。</p>
+</section>
+<h4 class="op-diagram-title">運行配線図</h4>
 <div class="op-scroll"><svg id="railOperationRoute" viewBox="0 0 920 145" role="img" aria-label="ツァパ線の配線と列車位置"></svg></div>
 <div class="op-table-wrap"><table class="op-table"><thead><tr><th scope="col">編成</th><th scope="col">状態</th><th scope="col">位置・行先</th><th scope="col">速度</th><th scope="col">SOC</th><th scope="col">遅れ・充電</th></tr></thead><tbody id="railOperationRows"></tbody></table></div>
 <div class="op-yard-grid"><section><h4>ダリギナセイ車両基地</h4><div class="op-scroll"><svg id="railOperationYardD" viewBox="0 0 510 222" role="img" aria-label="ダリギナセイ車両基地の配線"></svg></div></section><section><h4>ノゴー留置所</h4><div class="op-scroll"><svg id="railOperationYardN" viewBox="0 0 510 113" role="img" aria-label="ノゴー留置所の配線"></svg></div></section></div>

@@ -1,0 +1,136 @@
+// N-gauge-inspired orthographic scene, driven by the same dispatch state as the map.
+function createDiorama(engine,data,element,selection,zoom,readout){
+ "use strict";
+ const NS="http://www.w3.org/2000/svg",car=data.vehicle.body,railGauge=data.line.gauge_mm/1000;
+ const svg=(tag,attrs={})=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e};
+ const group=()=>svg("g"),fmt=p=>p.map(n=>n.toFixed(3)).join(","),dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),mix=(a,b,f)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+ const length=ps=>ps.slice(1).reduce((s,p,i)=>s+dist(ps[i],p),0);
+ function pointAt(ps,f){let d=length(ps)*f;for(let i=1;i<ps.length;i++){const a=ps[i-1],b=ps[i],L=dist(a,b);if(L===0)continue;if(d<=L||i===ps.length-1)return {p:mix(a,b,d/L),u:[(b[0]-a[0])/L,(b[1]-a[1])/L]};d-=L}return {p:ps[0],u:[1,0]}}
+ const tracks=new Map([...engine.tracks]),nodes=engine.nodes;
+ const allLine=new Map(data.line.track_nodes.map(n=>[n.id,[n.km*1000,tracks.get(n.id)?.track_center_offset_m||0]]));
+ for(const [a,b] of [["0A-DI","0A-P3"],["0A-P4-B","0A-P4"],["74-YI","74-P2"],["74-P1-B","74-P1"]])allLine.get(a)[1]=allLine.get(b)[1];
+ function yardCoords(id){const site=data.operations.sites[id],m=new Map(),dx=Math.sqrt(50*50-site.track_spacing_m**2);m.set(site.platform,[-400,0]);m.set(site.interface,[-200,0]);m.set(id+"-J",[0,0]);m.set(id+"-H",[120,0]);m.set(id+"-H-B",[170,0]);for(let i=0;i<site.tracks.length;i++){const y=(i+1)*site.track_spacing_m,x=(i+1)*dx,t=site.tracks[i];m.set(id+"-J"+(i+1),[x,y]);m.set(t.id,[x+95,y]);m.set(t.id+"-B",[x+140,y]);}return m}
+ function edgePoints(a,b,coords,yard){const p=coords.get(a),q=coords.get(b);if(!p||!q)return null;if(yard||p[1]===q[1])return [p,q];const sign=Math.sign(q[0]-p[0]),d=Math.abs(q[0]-p[0]),out=[p];if(tracks.get(a)?.station)out.push([p[0]+sign*Math.min(55,d*.4),p[1]]);if(tracks.get(b)?.station)out.push([q[0]-sign*Math.min(55,d*.4),q[1]]);out.push(q);return out}
+ function clip(a,b,range){let lo=0,hi=1;for(let k=0;k<2;k++){const delta=b[k]-a[k],min=range[k*2],max=range[k*2+1];if(!delta){if(a[k]<min||a[k]>max)return null;continue}const t1=(min-a[k])/delta,t2=(max-a[k])/delta;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));if(lo>=hi)return null;}return [mix(a,b,lo),mix(a,b,hi)]}
+ let scene=null,dirty=true,previous=null,anchor=null,raf=null,lastPaint=0;
+ function rebuild(){
+  const code=selection.value||"71",yard=code==="D"||code==="N",st=engine.stations.get(code),coords=yard?yardCoords(code):allLine,center=yard?(code==="D"?235:120):st.km*1000,half=yard?(code==="D"?295:185):106,range=[center-half,center+half,yard?-14:-31,yard?(code==="D"?59:38):31];
+  const scale=840/(2*half+.42*(range[3]-range[2])),yCenter=(range[2]+range[3])/2;
+  const P=(x,y,z=0)=>[480+(x-center)*scale+.42*(y-yCenter)*scale,175-(x-center)*.10*scale+.72*(y-yCenter)*scale-z*scale];
+  const base=group(),land=group(),rails=group(),furniture=group(),rolling=group(),roofLayer=group();
+  element.replaceChildren(base,land,rails,furniture,rolling,roofLayer);
+  const polygon=(g,ps,fill,stroke="none",w=.6)=>g.append(svg("polygon",{points:ps.map(p=>fmt(P(...p))).join(" "),fill,stroke,"stroke-width":w,"stroke-linejoin":"round"}));
+  const line=(g,a,b,color,w)=>g.append(svg("line",{x1:P(...a)[0],y1:P(...a)[1],x2:P(...b)[0],y2:P(...b)[1],stroke:color,"stroke-width":w,"stroke-linecap":"round"}));
+  const ground=(g,x0,y0,x1,y1,z,color,stroke="none")=>polygon(g,[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],color,stroke);
+  const [x0,x1,y0,y1]=range;
+  // A physical model-board edge, instead of an abstract chart background.
+  polygon(base,[[x0,y1,-.25],[x1,y1,-.25],[x1,y1,-2.6],[x0,y1,-2.6]],"#a39a83","#706955");
+  polygon(base,[[x1,y0,-.25],[x1,y1,-.25],[x1,y1,-2.6],[x1,y0,-2.6]],"#7e7865","#706955");
+  ground(base,x0,y0,x1,y1,-.25,"#a7b299","#777e69");
+  function box(g,x,y,w,d,h,wall,side,top,z=0){
+   polygon(g,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],wall,"#74776b",.35);
+   polygon(g,[[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]],side,"#74776b",.35);
+   ground(g,x,y,x+w,y+d,z+h,top,"#74776b");
+  }
+  function house(x,y,w,d,h,roofColor){
+   box(land,x,y,w,d,h,"#dfd8c7","#b4ad9c","#d0c8b7");
+   polygon(land,[[x-.5,y+d+.5,h],[x+w+.5,y+d+.5,h],[x+w+.5,y+d/2,h+2.5],[x-.5,y+d/2,h+2.5]],roofColor,"#686c63",.45);
+   polygon(land,[[x-.5,y-.5,h],[x+w+.5,y-.5,h],[x+w+.5,y+d/2,h+2.5],[x-.5,y+d/2,h+2.5]],"#a9aba3","#686c63",.45);
+   for(let k=2;k<w-1;k+=4)polygon(land,[[x+k,y+d+.02,.9],[x+k+1.6,y+d+.02,.9],[x+k+1.6,y+d+.02,2.6],[x+k,y+d+.02,2.6]],"#4f6568","#eee8d9",.5);
+  }
+  function tree(x,y,r=2.1){const p=P(x,y,0),a=P(x,y,3);line(land,[x,y,0],[x,y,3.5],"#74674e",Math.max(1,scale*.2));land.append(svg("ellipse",{cx:p[0]+scale*.9,cy:p[1]+scale*.1,rx:r*scale,ry:r*scale*.32,fill:"#64755b",opacity:.25}),svg("ellipse",{cx:a[0],cy:a[1],rx:r*scale,ry:r*scale*.83,fill:"#647f60",stroke:"#51694c","stroke-width":.6}),svg("ellipse",{cx:a[0]-r*scale*.27,cy:a[1]-r*scale*.25,rx:r*scale*.7,ry:r*scale*.62,fill:"#849873"}))}
+  if(!yard){
+   ground(land,x0+1,-28,x1-1,-16,-.22,"#c2c1b1");ground(land,x0+1,17,x1-1,24,-.21,"#b5b3a5");
+   for(let i=0;i<5;i++)house(center-81+i*35,-27,12+(i%2)*3,8,4.1,i%2?"#767f7f":"#8e7567");
+   for(let i=0;i<12;i++)tree(center-94+i*17,28,(i%3)*.35+1.5);
+   for(let i=0;i<7;i++)tree(center-90+i*29,-13,1.45);
+   ground(land,center-50,9,center+50,15,-.19,"#cfcec3");house(center-12,10,24,6,3.7,"#79877d");
+  }else{
+   ground(land,x0+3,y0+2,x1-3,y0+9,-.2,"#b8b9ad");
+   for(let i=0;i<10;i++)tree(x0+12+i*(x1-x0-24)/9,y1-4,2.5);
+   house(x0+18,y0+2,22,7,4,"#75827e");
+  }
+  const segments=[];
+  for(const e of engine.edges.values()){const ps=edgePoints(e.a,e.b,coords,yard);if(!ps)continue;for(let i=1;i<ps.length;i++){const c=clip(ps[i-1],ps[i],range);if(c)segments.push({a:c[0],b:c[1],id:e.id})}}
+  // Ballast, sleepers and both rails share exactly the same centreline.
+  function segment(g,a,b){const L=dist(a,b),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],off=(p,d,z=0)=>[p[0]+n[0]*d,p[1]+n[1]*d,z];
+   polygon(g,[off(a,-1.7,-.16),off(b,-1.7,-.16),off(b,1.7,-.16),off(a,1.7,-.16)],"#8c8d82");
+   const step=scale>3?1.15:1.7;for(let s=.45;s<L;s+=step){const p=mix(a,b,s/L);line(g,off(p,-1.21,-.045),off(p,1.21,-.045),"#5d5e56",Math.max(.6,scale*.20))}
+   for(const d of [-railGauge/2,railGauge/2]){line(g,off(a,d,0),off(b,d,0),"#424b49",Math.max(.8,scale*.16));line(g,off(a,d,0),off(b,d,0),"#b9bcb5",Math.max(.35,scale*.045))}
+  }
+  for(const {a,b} of segments)segment(rails,a,b);
+  if(!yard){
+   for(let i=0;i<st.tracks.length;i++){
+    const tr=st.tracks[i],y=coords.get(tr.id)[1],sign=st.tracks.length===1?1:i===0?-1:1,edge=y+sign*st.platform_edge_from_track_center_mm/1000,outer=edge+sign*4.2,h=st.platform_height_mm/1000,a=center-tr.platform_effective_length_m/2,b=center+tr.platform_effective_length_m/2;
+    box(furniture,a,Math.min(edge,outer),b-a,Math.abs(outer-edge),h,"#b1b0a4","#a3a296","#dad9ce");
+    ground(furniture,a,Math.min(edge,edge+sign*.26),b,Math.max(edge,edge+sign*.26),h+.015,"#d3ad55");
+    for(let x=a+3;x<b;x+=6)line(furniture,[x,edge+sign*.45,h+.018],[x,edge+sign*.85,h+.018],"#b6b4a6",.55);
+    for(const x of [a+9,b-9]){line(furniture,[x,outer-sign*.6,h],[x,outer-sign*.6,h+3],"#58615b",Math.max(.65,scale*.12));line(furniture,[x,outer-sign*.6,h+3],[x,outer-sign*1.6,h+3],"#58615b",.8)}
+    if(tr.charging){for(const x of [a-3,b+3])line(furniture,[x,outer+sign*.5,0],[x,outer+sign*.5,5.2],"#6a746e",Math.max(.65,scale*.12));}
+   }
+  }else{
+   const site=data.operations.sites[code];
+   for(const t of site.tracks){const [x,y]=coords.get(t.id);if(t.role==="inspection"||t.role==="wash"){
+     const a=x-50,b=x+50;ground(furniture,a,y-2.6,b,y+2.6,.02,"#b8b9b0");for(let j=a;j<=b;j+=12){line(furniture,[j,y-2.65,0],[j,y-2.65,5],"#64726d",Math.max(.8,scale*.20));line(furniture,[j,y+2.65,0],[j,y+2.65,5],"#64726d",Math.max(.8,scale*.20));line(furniture,[j,y-2.65,5],[j,y+2.65,5],"#64726d",.8)}
+     // Open-frame sheds preserve visibility of vehicles undergoing inspection.
+     ground(roofLayer,a,y-2.8,b,y+2.8,5.05,t.role==="inspection"?"#7e8c84":"#94a6a5");
+     roofLayer.setAttribute("opacity",".28");
+    }
+   }
+  }
+  for(const [id,p] of coords){if(nodes.get(id)?.kind==="buffer"&&p[0]>=x0&&p[0]<=x1)line(furniture,[p[0],p[1]-.85,.7],[p[0],p[1]+.85,.7],"#9b5e3b",Math.max(1,scale*.32))}
+  scene={code,yard,coords,range,P,scale,rolling,roofLayer,center,carGroups:new Map(),order:"",edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
+  applyZoom();dirty=false;
+ }
+ function applyZoom(){const z=Number(zoom.value)||1,w=960/z,h=350/z;element.setAttribute("viewBox",[(960-w)/2,(350-h)/2,w,h].join(" "))}
+ function modelPath(s,sc,offset,day,time){
+  if(s.node&&sc.coords.has(s.node)){const p=sc.coords.get(s.node);return {p:[p[0]+offset,p[1]],u:[1,0]}}
+  if(!s.a||!s.b||!Number.isFinite(s.f))return null;
+  const plan=engine.plan(day).byUnit.get(s.unit),act=plan.find(a=>a.actualStart<=time&&time<a.actualEnd);
+  const sourceTime=act?.start+time-act?.actualStart;
+  const path=act?.kind==="run"?act.path:act?.kind==="shunt"?act.plan.find(p=>sourceTime>=p.start&&sourceTime<=p.end)?.path:null;
+  if(path){const span=path.spans.find(e=>e.a===s.a&&e.b===s.b);
+   if(span){const d=span.start+(span.end-span.start)*s.f+offset;
+    const target=path.spans.find(e=>d<=e.end)||path.spans.at(-1),ps=sc.edgePoints(target.a,target.b);
+    if(!ps)return null;return pointAt(ps,(d-target.start)/(target.end-target.start));}}
+  const ps=sc.edgePoints(s.a,s.b);if(!ps)return null;const d=length(ps);if(!d)return null;return pointAt(ps,s.f+offset/d);
+ }
+ function attributes(el,attrs){for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v))}
+ function part(g,index,tag,attrs){if(!g.parts)g.parts=[];let e=g.parts[index];if(!e){e=svg(tag);g.parts[index]=e;g.append(e)}attributes(e,attrs);return e}
+ function image(g,index,href,x,y,w,h,matrix){part(g,index,"image",{href,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+matrix.map(n=>n.toFixed(6)).join(" ")+")"})}
+ function drawCar(g,p,u,flip,sc){
+  // Orthographic projection of the extracted side and roof artwork. The side
+  // artwork has its wheel tread datum at y=0, placed on the near rail.
+  if(u[0]<0)u=[-u[0],-u[1]];
+  let n=[-u[1],u[0]];if(n[1]<0)n=[-n[0],-n[1]];
+  const P=sc.P,O=P(p[0],p[1]),A=P(p[0]+u[0],p[1]+u[1]),N=P(p[0]+n[0],p[1]+n[1]),axis=[A[0]-O[0],A[1]-O[1]],normal=[N[0]-O[0],N[1]-O[1]];
+  const at=(x,y,z)=>P(p[0]+u[0]*x+n[0]*y,p[1]+u[1]*x+n[1]*y,z),w=car.width_mm/1000,L=car.length_over_couplers_mm/1000,H=car.roof_height_mm/1000;
+  part(g,0,"polygon",{points:[at(-L/2,-w/2,.01),at(L/2,-w/2,.01),at(L/2,w/2,.01),at(-L/2,w/2,.01)].map(fmt).join(" "),fill:"#39483d",opacity:.19});
+  const rail=at(0,railGauge/2,0),dx=flip?-axis[0]:axis[0],dy=flip?-axis[1]:axis[1];
+  image(g,1,"assets/railway/klv-ev1-underframe.svg",-L/2,-1.035,L,1.035,[dx,dy,0,sc.scale,rail[0],rail[1]]);
+  const body=at(0,w/2,0);image(g,2,"assets/railway/klv-ev1-body.svg",-L/2,-5,L,3.965,[dx,dy,0,sc.scale,body[0],body[1]]);
+  const top=at(0,0,H);
+  image(g,3,"assets/railway/klv-ev1-roof.svg",-L/2,-w/2,L,w,[dx,dy,normal[0],normal[1],top[0],top[1]]);
+ }
+ function render(day,time,states){
+  if(dirty||!scene||scene.code!==selection.value)rebuild();
+  const sc=scene,visible=[],cars=[],[x0,x1,y0,y1]=sc.range;
+  for(const s of states){const a=modelPath(s,sc,0,day,time);if(!a)continue;const f=engine.formations.get(s.unit),L=car.length_over_couplers_mm/1000;
+   let seen=false;for(let i=0;i<f.carIds.length;i++){const offset=(i-(f.carIds.length-1)/2)*L*(a.u[0]<0?-1:1),q=modelPath(s,sc,offset,day,time);if(!q||q.p[0]<x0-L/2||q.p[0]>x1+L/2||q.p[1]<y0||q.p[1]>y1)continue;cars.push({id:f.carIds[i],p:q.p,u:q.u,flip:i===f.carIds.length-1,depth:sc.P(...q.p)[1]});seen=true}
+   if(seen)visible.push(s.unit+" "+(s.speed<.1?(s.charging?"充電中":"停車中"):s.speed.toFixed(0)+" km/h"));
+  }
+  cars.sort((a,b)=>a.depth-b.depth);
+  const gs=cars.map(c=>{let g=sc.carGroups.get(c.id);if(!g){g=group();sc.carGroups.set(c.id,g)}drawCar(g,c.p,c.u,c.flip,sc);return g});
+  const order=cars.map(c=>c.id).join("|");if(order!==sc.order){sc.rolling.replaceChildren(...gs);sc.order=order}
+  const label=visible.length?visible.join("　／　"):"表示範囲に車両はありません";if(readout.textContent!==label)readout.textContent=label;
+  previous={day,time,states};
+ }
+ selection.addEventListener("change",()=>{dirty=true;if(previous)render(previous.day,previous.time,previous.states)});
+ zoom.addEventListener("change",applyZoom);
+ function animate(now){raf=null;if(!anchor||anchor.rate<=0)return;if(now-lastPaint>=30){const t=Math.min(86399.999,anchor.time+Math.min(.55,Math.max(0,(now-anchor.now)/1000))*anchor.rate);render(anchor.day,t,engine.frame(anchor.day,t));lastPaint=now}raf=requestAnimationFrame(animate)}
+ function stop(){anchor=null;if(raf!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null}
+ function sync(day,time,rate=0){render(day,time,engine.frame(day,time));if(typeof requestAnimationFrame!=="function"||rate<=0){stop();return}anchor={day,time,rate,now:performance.now()};if(raf===null)raf=requestAnimationFrame(animate)}
+ return {render,sync,stop,rebuild,edgePoints,modelPath,getScene:()=>scene};
+}
+const RailDiorama={create:createDiorama};
+if(typeof module!=='undefined')module.exports=RailDiorama;
