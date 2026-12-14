@@ -1,0 +1,12 @@
+"use strict";
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),load=(name,key)=>new Function(fs.readFileSync(path.join(__dirname,'../js',name+'.js'),'utf8')+';return '+key)();
+const n=load('rail-network','RailNetwork'),tr=load('rail-timetable','RailTimetable').build(n.lines,n.ST,n.BT),k=require('../railway/klv-9-design.js'),e=require('../js/metro1-operation.js').create(require('../railway/metro1-design.js'),tr),m=require('../js/metro1-mainline.js').createCorridor(e,k,tr),fleet=require('../js/havareiki-fleet.js').create(tr,m),base=require('../js/radeiki-depot.js').create(tr,fleet,k),x=require('../js/radeiki-approaches.js').extend(base,fleet,k);
+function verifyApproaches(x,base,fleet,assert){
+ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),overlap=(a,b)=>{const U=a.u,V=b.u,A=[-U[1],U[0]],B=[-V[1],V[0]],D=[a.p[0]-b.p[0],a.p[1]-b.p[1]],dot=(u,v)=>u[0]*v[0]+u[1]*v[1];return [U,A,V,B].every(q=>Math.abs(dot(D,q))<10*(Math.abs(dot(U,q))+Math.abs(dot(V,q)))+1.45*(Math.abs(dot(A,q))+Math.abs(dot(B,q)))-1e-5)};
+ let checks=0,maxSpeed=0,active=0,maxJump=0,handoffs=0,maxLat=0;assert(x.runs.length===96,"Approach count");
+ for(let t=0;t<86400;t++){const s=x.frame(t);assert(new Set(s.map(q=>q.unit)).size===s.length,"Duplicate");for(let i=0;i<s.length;i++){const a=s[i];if(a.tripId){active++;maxSpeed=Math.max(maxSpeed,a.speed)}for(const b of s.slice(i+1)){if(!a.tripId&&!b.tripId)continue;if(dist(a.p,b.p)>110)continue;for(const c of a.cars)for(const d of b.cars){if(dist(c.p,d.p)>25)continue;checks++;assert(!overlap(c,d),"Collision "+t+" "+a.unit+" "+b.unit)}}}}
+ for(const r of x.runs){for(let i=0;i<=r.T*4;i++){const t=r.start+i/4,{d,speed}=x.motionApproach(r,t),a=base.sample(r.p,d-2),b=base.sample(r.p,d+2),theta=Math.abs(Math.atan2(a.u[0]*b.u[1]-a.u[1]*b.u[0],a.u[0]*b.u[0]+a.u[1]*b.u[1]));maxLat=Math.max(maxLat,(speed/3.6)**2*theta/4)}
+ for(let day=0;day<26;day++){const unit=fleet.unitFor(day,r.trip),a=x.frame(r.handoff-.00001,day).find(s=>s.unit===unit),b=x.frame(r.handoff,day).find(s=>s.unit===unit);assert(a&&b,"Handoff "+r.trip);for(let i=0;i<a.cars.length;i++){const j=dist(a.cars[i].p,b.cars[i].p);assert(a.cars[i].id===b.cars[i].id&&j<.001,"Handoff position "+r.trip+" "+j);maxJump=Math.max(maxJump,j);handoffs++}}}
+ return {runs:x.runs.length,checks,active,maxSpeed,maxLat,maxJump,handoffs,samples:86400,durations:[Math.min(...x.runs.map(r=>r.T)),Math.max(...x.runs.map(r=>r.T))]}
+}
+console.log(verifyApproaches(x,base,fleet,assert.ok));
