@@ -5172,6 +5172,18 @@ const Metro1Design = {
       "completion_s": 9026.030072832034,
       "mode": "蓄電池単機、非定期・選択式。M1-X01とは排他的。ダレイ受渡線で折返し、総合車庫MD-L1に帰区・充電。",
       "protection": "全区間の夜間占有確認。逆方向運転は指令による両方向閉鎖を前提。動的連動ではない。"
+    },
+    "workshop": {
+      "id": "MD-X01",
+      "train": "KLV9-MD01",
+      "locomotive": "L16-02",
+      "speed_kmh": 15,
+      "window_min": [
+        60,
+        180
+      ],
+      "purpose": "構内受入・牽引・検修・洗浄・留置・出庫準備。KLV9-MD01は検修運用での物理識別子。営業列車への配車は未実装。",
+      "headshunt": "MD-accessを引上線兼用とし、本線分岐から20m以上離れて折返す。全構内進路排他。"
     }
   },
   "mainland_corridor": {
