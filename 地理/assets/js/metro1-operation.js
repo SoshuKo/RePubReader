@@ -102,6 +102,18 @@ function createMetro1(data,trips,options){
  nodes.set("MD-east-split",split);
  nodes.set("MD-center",p(fan[0]+420,18));
  }
+ // Mainline yard on the island, separate from the metro depot.
+ const htp=data.triport_mainline_depot;if(htp){
+  const z=htp.rail_elevation_m,p=(x,y)=>[x,y,z],down=tracks.find(t=>t.id==="HV-TP-P1").points[0],up=tracks.find(t=>t.id==="HV-TP-P2").points[0],merge=p(-220,down[1]),tap=i=>p(-300-48*i,-65-6*i);
+  function curve(a,b,s0,s1){const dx=b[0]-a[0],n=Math.ceil(Math.abs(dx)/2);return Array.from({length:n+1},(_,i)=>{const t=i/n,h=t*t*(3-2*t),y=a[1]+(b[1]-a[1])*h+s0*dx*t*(1-t)**2-s1*dx*t*t*(1-t);return p(lerp(a[0],b[0],t),y)})}
+  register("HTP-down",line(down,merge),"external");register("HTP-up",curve(up,merge,0,0),"external");
+  register("HTP-lead",curve(merge,tap(0),0,.125),"external");nodes.set("HTP-throat",merge);
+  for(let i=0;i<htp.storage_tracks;i++){const id="HTP-S"+String(i+1).padStart(2,"0"),a=tap(i),b=p(a[0]-96,a[1]-6),c=p(b[0]-htp.track_length_m,b[1]);
+   if(i<htp.storage_tracks-1)register("HTP-ladder-"+(i+1),line(a,tap(i+1)),"yard_throat");
+   register(id+"-branch",curve(a,b,.125,0),"yard_throat");register(id,line(b,c),"storage");nodes.set(id,p((b[0]+c[0])/2,b[1]));
+  }
+  nodes.set("HTP-center",p(-850,-115));
+ }
  const dayMaps=[new Map(roles)];let cur=dayMaps[0];for(let i=1;i<=504;i++){const next=new Map();for(const [role,unit] of cur)next.set(S.next_day_role[role]||role,unit);if([...next].every(([k,v])=>dayMaps[0].get(k)===v))break;dayMaps.push(next);cur=next}
  const dayMap=day=>dayMaps[((day%dayMaps.length)+dayMaps.length)%dayMaps.length];
  function active(actions,t){let lo=0,hi=actions.length-1;while(lo<hi){const m=(lo+hi)>>1;if(actions[m].end<=t)lo=m+1;else hi=m}return actions[lo]}
