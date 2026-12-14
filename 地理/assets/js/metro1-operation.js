@@ -93,6 +93,13 @@ function createMetro1(data,trips,options){
  register("MD-access",surf(j,fan),"external");register("MD-crossover",surf(p(x-130,Y+4.2),j),"external");// MD-access doubles as the headshunt; no duplicate rail on the storage fan.
  const specs=[...Array.from({length:md.reception_tracks},(_,i)=>["MD-R"+(i+1),md.reception_length_m,"storage"]),...Array.from({length:md.storage_tracks},(_,i)=>["MD-S"+(i+1),md.storage_length_m,"storage"]),...Array.from({length:md.inspection_tracks},(_,i)=>["MD-I"+(i+1),md.inspection_length_m,"inspection"]),["MD-W1",md.wash_length_m,"wash"],...Array.from({length:md.locomotive_tracks},(_,i)=>["MD-L"+(i+1),md.locomotive_length_m,"storage"])];
  for(const [i,[id,len,kind]] of specs.entries()){const yy=-24+i*6,a=p(fan[0]+300,yy),b=p(a[0]+len,yy);register(id+"-fan",surf(fan,a),"yard_throat");register(id,line(a,b),kind);nodes.set(id,p((a[0]+b[0])/2,yy))}
+ // East-side double-ended access for the two overnight revenue roads.
+ const exit=p(station-1380,-9),split=p(station-650,48);
+ for(const id of ["MD-S1","MD-S2"]){const a=tracks.find(t=>t.id===id).points.at(-1);register(id+"-east",surf(a,exit),"yard_throat")}
+ register("MD-east-lead",surf(exit,split),"external");
+ register("MD-east-down",surf(split,p(station-250,Y)),"external");
+ register("MD-east-up",surf(split,p(station-180,Y+4.2)),"external");
+ nodes.set("MD-east-split",split);
  nodes.set("MD-center",p(fan[0]+420,18));
  }
  const dayMaps=[new Map(roles)];let cur=dayMaps[0];for(let i=1;i<=504;i++){const next=new Map();for(const [role,unit] of cur)next.set(S.next_day_role[role]||role,unit);if([...next].every(([k,v])=>dayMaps[0].get(k)===v))break;dayMaps.push(next);cur=next}
