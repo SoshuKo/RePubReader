@@ -5153,7 +5153,26 @@ const Metro1Design = {
     "locomotive_length_m": 80,
     "headshunt_length_m": 260,
     "connection": "ハヴァレイキ線下り側から分岐、上下渡り線、車庫内受渡・留置・検修へ接続。搬入出線分岐と同一線路モデル上に配置。",
-    "operation_status": "線路設備のみ。総合車庫発着の実編成・営業列車のイラー中央―マリディア区間走行・進路制御は未実装。"
+    "operation_status": "L16-02単機のダレイ基地往復を選択式で実装。営業列車の全区間走行、編成牽引の総合車庫発着、動的連動は別工程。",
+    "locomotive_charger": {
+      "track": "MD-L1",
+      "dc_output_kw": 60,
+      "efficiency": 0.92
+    },
+    "light_engine_exercise": {
+      "id": "M1-X02",
+      "unit": "L16-02",
+      "window_min": [
+        60,
+        180
+      ],
+      "exclusive_both_main_tracks": true,
+      "max_mainline_speed_kmh": 60,
+      "max_yard_and_transfer_speed_kmh": 20,
+      "completion_s": 9026.030072832034,
+      "mode": "蓄電池単機、非定期・選択式。M1-X01とは排他的。ダレイ受渡線で折返し、総合車庫MD-L1に帰区・充電。",
+      "protection": "全区間の夜間占有確認。逆方向運転は指令による両方向閉鎖を前提。動的連動ではない。"
+    }
   }
 };
 if(typeof module!=='undefined')module.exports=Metro1Design;
