@@ -17,12 +17,26 @@ function test(engine,data,modelSource,viewSource,assert){
  for(const name of ["body","underframe","roof","front","rear"])assert(images.some(e=>e.attrs.href.endsWith("klv-ev1-"+name+".svg")),"Missing "+name);
  ui.render(0,400*60+.1,true,true);assert(find(els.get("railDiorama"),"image")[0]===images[0],"Stable vehicle artwork");
  const models=find(els.get("railDiorama"),"g").filter(e=>e.attrs["data-platform"]);assert(models.length===2,"Kirago physical platforms");for(const p of models){assert(Math.abs(Math.abs(+p.attrs["data-edge-m"]-+p.attrs["data-track-y"])-1.525)<1e-8,"Platform clearance");assert(+p.attrs["data-length-m"]===90&&+p.attrs["data-height-m"]===1.05,"Platform dimensions")}
+ let physicalCount=0;
+ for(const st of data.line.stations){els.get("railDioramaScene").value=st.id;els.get("railDioramaScene").handlers.change();ui.reset();ui.render(0,400*60,true,true);
+  const groups=find(els.get("railDiorama"),"g").filter(e=>e.attrs["data-platform"]);assert(groups.length===st.tracks.length,"Physical platform count "+st.id);physicalCount+=groups.length;
+  for(const p of groups){assert(Math.abs(Math.abs(+p.attrs["data-edge-m"]-+p.attrs["data-track-y"])-st.platform_edge_from_track_center_mm/1000)<1e-8,"Platform edge "+st.id);assert(+p.attrs["data-length-m"]===st.platform_length_m&&+p.attrs["data-height-m"]===st.platform_height_mm/1000,"Platform size "+st.id)}
+ }
+ assert(physicalCount===9,"All nine physical platforms");
+ els.get("railDioramaScene").value="70";els.get("railDioramaScene").handlers.change();ui.reset();ui.render(0,382*60+30,true,true);
+ assert(find(els.get("railDiorama"),"g").some(e=>e.attrs["data-pantograph"]==="down"),"Battery station pantograph down");
+ els.get("railDioramaScene").value="71";els.get("railDioramaScene").handlers.change();ui.reset();ui.render(0,400*60,true,true);
+ assert(find(els.get("railDiorama"),"g").filter(e=>e.attrs["data-pantograph"]==="up").length===4,"Charging island pantographs up");
+ const signal=id=>find(els.get("railDiorama"),"g").find(e=>e.attrs["data-signal"]===id).children.find(e=>e.tag==="circle");
+ assert(signal("71-P2-U-EXIT").attrs.fill==="#c24c41","Station signal stop");
+ ui.render(0,408*60,true,true);assert(signal("71-P2-U-EXIT").attrs.fill==="#42a46b","Station signal proceed");
+ ui.reset();ui.render(0,400*60,true,true);
  const route=els.get("railOperationRoute"),paths=find(route,"polyline").filter(e=>e.attrs.class==="op-track").map(e=>e.attrs.points.split(" ").map(p=>p.split(",").map(Number)));
  const platforms=find(route,"rect").filter(e=>e.attrs.class==="op-platform");assert(platforms.length===9,"Platform count");
  for(const p of platforms){const x=+p.attrs.x+25,y0=+p.attrs.y,ys=[y0-10,y0+16];for(const side of [-1,1])assert(paths.some(ps=>ps.slice(1).some((b,i)=>{const a=ps[i];return ys.includes(a[1])&&a[1]===b[1]&&Math.min(a[0],b[0])<=x+side*25&&Math.max(a[0],b[0])>=x+side*25})),"Platform end not parallel "+JSON.stringify(p.attrs))}
  els.get("railDioramaZoom").value="2.5";els.get("railDioramaZoom").handlers.change();assert(els.get("railDiorama").attrs.viewBox==="288 105 384 140","Zoom");
  els.get("railDioramaCamera").value="overhead";els.get("railDioramaCamera").handlers.change();assert(find(els.get("railDiorama"),"image").length===16,"Camera change");els.get("railDiorama").handlers.keydown({key:"ArrowRight",preventDefault(){}});assert(els.get("railDiorama").attrs.viewBox.startsWith("313 "),"Pan");
  ui.render(0,408*60+2,true,true,1);assert(callbacks.size===1,"Animation scheduled");const [key,fn]=callbacks.entries().next().value;callbacks.delete(key);now+=45;fn(now);assert(callbacks.size===1,"Animation continues");ui.render(0,408*60+2,true,true,0);assert(callbacks.size===0,"Pause stops animation");ui.render(0,408*60+2,true,true,10);assert(callbacks.size===1,"Animation resumes");ui.render(0,408*60+2,false,false,0);assert(callbacks.size===0,"Hidden stops animation");
- return {renders,locations:8,scenarios:2,platforms:platforms.length,textureImages:images.length,zoom:true,animation:true,stableAssets:true};
+ return {renders,locations:8,scenarios:2,platforms:platforms.length,textureImages:images.length,physicalPlatforms:physicalCount,pantographs:true,signalAspects:true,zoom:true,animation:true,stableAssets:true};
 }
 console.log(test(engine,data,fs.readFileSync(path.join(__dirname,"../js/rail-diorama.js"),"utf8"),fs.readFileSync(path.join(__dirname,"../js/rail-operation-view.js"),"utf8"),assert));
