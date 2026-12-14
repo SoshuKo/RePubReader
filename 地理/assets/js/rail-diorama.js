@@ -54,7 +54,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
  function followState(states){if(!following)return;const s=states.find(s=>s.unit===following),p=s?statePoint(s):null;if(p)chooseLine(...p)}
  let scene=null,dirty=true,previous=null,anchor=null,raf=null,lastPaint=0,pan=[480,175],drag=null;
  function rebuild(){
-  const code="line",yard=false,lineSide=true,coords=allLine,center=Math.round(chainage/80)*80,half=230,range=[center-half,center+half,-49,49];
+  const code="line",yard=false,lineSide=true,coords=allLine,center=Math.round(chainage/400)*400,half=640,range=[center-half,center+half,-49,49];
   const yardNear=yardAreas.filter(a=>a.min<=range[1]+70&&a.max>=range[0]-70);
   const nearby=yard?[]:stations.filter(s=>Math.abs(s.km*1000-center)<=half+125);
   const overhead=camera?.value==="overhead",oblique=overhead?.34:.65,depth=overhead?.94:.63,slope=overhead?.06:.14,height=overhead?.66:1;
@@ -71,8 +71,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   }
   const P=(x,y,z=0)=>{const [X,Y,Z]=world(x,y,z);return [480+X*scale+oblique*Y*scale,175-X*slope*scale+depth*Y*scale-Z*zScale]};
   element.setAttribute("data-world","tsapa");
-  const base=group(),land=group(),rails=group(),furniture=group(),rolling=group(),roofLayer=group();
-  element.replaceChildren(base,land,rails,furniture,rolling,roofLayer);
+  const base=group(),land=group(),rails=group(),furniture=group(),rolling=scene?.rolling||group(),roofLayer=group();
   const fore=group(),wires=group(),lamps=group(),shedRoofs=group();roofLayer.append(fore,shedRoofs,wires,lamps);
   const sceneSignals=new Map();
   const polygon=(g,ps,fill,stroke="none",w=.6)=>g.append(svg("polygon",{points:ps.map(p=>fmt(P(...p))).join(" "),fill,stroke,"stroke-width":w,"stroke-linejoin":"round"}));
@@ -119,7 +118,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
      ground(land,a,-31,b,-6,6.5,"#85877e");
      // Solid exposed terrain, not a suspended lid.
      const cut=group();cut.setAttribute("data-tunnel-cut-face","solid");land.append(cut);
-     for(let x=a;x<b-1e-6;x+=6){const end=Math.min(b,x+6);polygon(cut,[[x,-6,-.25],[end,-6,-.25],[end,-6,6.5],[x,-6,6.5]],"#777c73","none");}
+     const faces=[];for(let x=a;x<b-1e-6;x+=6){const end=Math.min(b,x+6);faces.push("M"+[[x,-6,-.25],[end,-6,-.25],[end,-6,6.5],[x,-6,6.5]].map(p=>fmt(P(...p))).join("L")+"Z")}cut.append(svg("path",{d:faces.join(""),fill:"#777c73"}));
      for(const x of [a,b])polygon(cut,[[x,-31,-.25],[x,-6,-.25],[x,-6,6.5],[x,-31,6.5]],"#747970","#656c64",.45);
      ground(land,a,6,b,31,-.25,"#6b716b");
      const g=group();g.setAttribute("data-tunnel-lining","cutaway");land.append(g);
@@ -167,23 +166,27 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   const segments=[];
   for(const e of engine.edges.values()){const ps=edgePoints(e.a,e.b,coords,yard);if(!ps)continue;for(let i=1;i<ps.length;i++){const c=clip(ps[i-1],ps[i],range);if(c){const fullA=ps[i-1],fullB=ps[i],L=dist(fullA,fullB),lo=dist(fullA,c[0]),hi=dist(fullA,c[1]),cuts=[lo];if(lineSide)for(let j=Math.floor(lo/5+1)*5;j<hi-1e-7;j+=5)if(j-lo>1e-7)cuts.push(j);cuts.push(hi);for(let j=1;j<cuts.length;j++)if(cuts[j]-cuts[j-1]>1e-7)segments.push({a:mix(fullA,fullB,cuts[j-1]/L),b:mix(fullA,fullB,cuts[j]/L),id:e.id,e})}}}
   // Ballast, sleepers and both rails share exactly the same centreline.
+  const trackPaths=new Map(),wirePaths=new Map();
+  function batch(map,key,d,attrs){let p=map.get(key);if(!p){p={d:[],attrs};map.set(key,p)}p.d.push(d)}
+  function batchLine(map,a,b,color,w){batch(map,color+"|"+w,"M"+fmt(P(...a))+"L"+fmt(P(...b)),{stroke:color,"stroke-width":w,fill:"none","stroke-linecap":"round"})}
+  function flush(g,map){for(const p of map.values())g.append(svg("path",{...p.attrs,d:p.d.join("")}))}
   function segment(g,a,b){const L=dist(a,b);if(L<1e-7)return;const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],off=(p,d,z=0)=>[p[0]+n[0]*d,p[1]+n[1]*d,z];
-   polygon(g,[off(a,-1.7,-.16),off(b,-1.7,-.16),off(b,1.7,-.16),off(a,1.7,-.16)],"#8c8d82");
-   const step=scale>3?1.15:1.7;for(let s=.45;s<L;s+=step){const p=mix(a,b,s/L);line(g,off(p,-1.21,-.045),off(p,1.21,-.045),"#5d5e56",Math.max(.6,scale*.20))}
-   for(const d of [-railGauge/2,railGauge/2]){line(g,off(a,d,0),off(b,d,0),"#424b49",Math.max(.8,scale*.16));line(g,off(a,d,0),off(b,d,0),"#b9bcb5",Math.max(.35,scale*.045))}
+   batch(trackPaths,"ballast","M"+[off(a,-1.7,-.16),off(b,-1.7,-.16),off(b,1.7,-.16),off(a,1.7,-.16)].map(p=>fmt(P(...p))).join("L")+"Z",{fill:"#8c8d82"});
+   const step=scale>3?1.15:1.7;for(let s=.45;s<L;s+=step){const p=mix(a,b,s/L);batchLine(trackPaths,off(p,-1.21,-.045),off(p,1.21,-.045),"#5d5e56",Math.max(.6,scale*.20))}
+   for(const d of [-railGauge/2,railGauge/2]){batchLine(trackPaths,off(a,d,0),off(b,d,0),"#424b49",Math.max(.8,scale*.16));batchLine(trackPaths,off(a,d,0),off(b,d,0),"#b9bcb5",Math.max(.35,scale*.045))}
   }
-  for(const {a,b} of segments)segment(rails,a,b);
+  for(const {a,b} of segments)segment(rails,a,b);flush(rails,trackPaths);
   rails.setAttribute("data-edges",[...new Set(segments.map(s=>s.id))].join(" "));
   const contact=car.design_contact_wire_height_mm/1000,seenPoles=new Set();
   function wire(a,b){
    const L=dist(a,b);if(L<.01)return;
-   line(wires,[...a,contact],[...b,contact],"#626c66",.65);
-   line(wires,[...a,contact+.65],[...b,contact+.65],"#8a9288",.55);
+   batchLine(wirePaths,[...a,contact],[...b,contact],"#626c66",.65);
+   batchLine(wirePaths,[...a,contact+.65],[...b,contact+.65],"#8a9288",.55);
    const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]];
-   for(let d=lineSide?((8-(Math.min(a[0],b[0])%8))%8):4;d<L;d+=8){const p=mix(a,b,d/L);line(wires,[...p,contact],[...p,contact+.65],"#92988f",.42)}
+   for(let d=lineSide?((8-(Math.min(a[0],b[0])%8))%8):4;d<L;d+=8){const p=mix(a,b,d/L);batchLine(wirePaths,[...p,contact],[...p,contact+.65],"#92988f",.42)}
    for(let d=lineSide?((35-(Math.min(a[0],b[0])%35))%35):5;d<L;d+=35){const p=mix(a,b,d/L),side=[p[0]-n[0]*3.3,p[1]-n[1]*3.3],key=side.map(x=>Math.round(x*2)).join("|");if(seenPoles.has(key))continue;seenPoles.add(key);
-    if(lineSide&&inTunnel(p[0])){line(wires,[...p,contact],[...p,6.3],"#8e9891",.7);continue;}
-    line(wires,[...side,-.12],[...side,contact+1.0],"#65736c",Math.max(.85,scale*.13));line(wires,[...side,contact+.85],[...p,contact+.35],"#65736c",.85);line(wires,[...side,contact+.2],[...p,contact+.65],"#87938b",.6);
+    if(lineSide&&inTunnel(p[0])){batchLine(wirePaths,[...p,contact],[...p,6.3],"#8e9891",.7);continue;}
+    batchLine(wirePaths,[...side,-.12],[...side,contact+1.0],"#65736c",Math.max(.85,scale*.13));batchLine(wirePaths,[...side,contact+.85],[...p,contact+.35],"#65736c",.85);batchLine(wirePaths,[...side,contact+.2],[...p,contact+.65],"#87938b",.6);
    }
   }
   if(!yard)for(const {a,b,e} of segments){
@@ -193,6 +196,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
     if(tr){const halfWire=data.line.power.isolated_island_wire_length_m/2,k=st.km*1000,c=clip(a,b,[k-halfWire,k+halfWire,range[2],range[3]]);if(c)wire(c[0],c[1])}
    }
   }
+  flush(wires,wirePaths);
   if(!yard)for(const st of nearby){
    const center=st.km*1000,code=st.id;
    for(let i=0;i<st.tracks.length;i++){
@@ -222,7 +226,8 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
    const y=coords.get(sig.track||sig.node)?.[1]||0,x=sig.km*1000,sign=y<0?-1:y>0?1:sig.direction==="down"?1:-1,side=y+sign*2.25,p=P(x,side,3.4),g=group();g.setAttribute("data-signal",sig.id);
    line(g,[x,side,0],[x,side,3.4],"#646c64",Math.max(.85,scale*.14));g.append(svg("rect",{x:p[0]-2.5,y:p[1]-5,width:5,height:9,rx:1.1,fill:"#38443e"}));const lamp=svg("circle",{cx:p[0],cy:p[1]-1,r:1.65,fill:"#b54c3f"});g.append(lamp);lamps.append(g);sceneSignals.set(sig.id,lamp);
   }
-  scene={code,yard,coords,range,P,world,scale,zScale,rolling,roofLayer,center,sceneSignals,carGroups:scene?.carGroups||new Map(),order:"",edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
+  const layers=[base,land,rails,furniture,rolling,roofLayer];if(scene&&typeof element.replaceChild==="function"){for(let i=0;i<layers.length;i++)if(element.children[i]!==layers[i])element.replaceChild(layers[i],element.children[i])}else element.replaceChildren(...layers);
+  scene={code,yard,coords,range,P,world,scale,zScale,rolling,roofLayer,center,sceneSignals,carGroups:scene?.carGroups||new Map(),order:scene?.order||"",edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
   applyZoom();controls();dirty=false;
  }
  function applyZoom(reset=false){const z=Number(zoom.value)||1,w=960/z,h=350/z;if(reset)pan=[480,175];pan=[Math.max(w/2,Math.min(960-w/2,pan[0])),Math.max(h/2,Math.min(350-h/2,pan[1]))];
@@ -260,21 +265,21 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   const end=at(-car.body_length_mm/2000,0,0);image(g,3,flip?"assets/railway/klv-ev1-rear.svg":"assets/railway/klv-ev1-front.svg",-w/2,-H,w,H,[normal[0],normal[1],0,sc.zScale,end[0],end[1]]);
   const top=at(0,0,H);
   image(g,4,"assets/railway/klv-ev1-roof.svg",-L/2,-w/2,L,w,[dx,dy,normal[0],normal[1],top[0],top[1]]);
-  g.setAttribute("data-pantograph",panUp?"up":"down");
+  attributes(g,{"data-pantograph":panUp?"up":"down"});
  }
  function render(day,time,states){
   followState(states);
   const code="line";
-  if(dirty||!scene||scene.code!==code||(!scene.yard&&Math.abs(chainage-scene.center)>40))rebuild();
+  if(dirty||!scene||scene.code!==code||(!scene.yard&&Math.abs(chainage-scene.center)>320))rebuild();
   const sc=scene,visible=[],cars=[],[x0,x1,y0,y1]=sc.range;
-  applyZoom();controls();
+  applyZoom();if(!anchor||!previous||Math.floor(time*5)!==Math.floor(previous.time*5))controls();
   for(const s of states){const a=modelPath(s,sc,0,day,time);if(!a)continue;const f=engine.formations.get(s.unit),L=car.length_over_couplers_mm/1000;
    const electrifiedRun=s.kind==="run"&&Math.min(engine.stations.get(s.stationFrom).km,engine.stations.get(s.stationTo).km)>=80.2;
    const wiredStop=s.kind!=="run"&&s.kind!=="shunt"&&s.station&&engine.stations.get(s.station).km>=80.2;
    let panUp=s.kind!=="shunt"&&(electrifiedRun||wiredStop||s.charging&&!!s.station);
    if(s.station==="72"&&s.kind==="dwell"){const elapsed=time-s.actualStart;panUp=s.direction==="down"?elapsed>=60:elapsed<60}
    let seen=false;for(let i=0;i<f.carIds.length;i++){
-    const offset=(i-(f.carIds.length-1)/2)*L*(a.u[0]<0?-1:1),q=modelPath(s,sc,offset,day,time);if(!q||q.p[0]<x0-L/2||q.p[0]>x1+L/2||q.p[1]<y0||q.p[1]>y1)continue;
+    const offset=(i-(f.carIds.length-1)/2)*L*(a.u[0]<0?-1:1),q=modelPath(s,sc,offset,day,time);if(!q||q.p[0]<chainage-230-L/2||q.p[0]>chainage+230+L/2||q.p[1]<y0||q.p[1]>y1)continue;
     const halfBogie=(car.bogie_centres_mm[1]-car.bogie_centres_mm[0])/2000,b1=modelPath(s,sc,offset-halfBogie,day,time),b2=modelPath(s,sc,offset+halfBogie,day,time);
     if(b1&&b2){const d=dist(b1.p,b2.p);if(d>.1){q.p=mix(b1.p,b2.p,.5);q.u=[(b2.p[0]-b1.p[0])/d,(b2.p[1]-b1.p[1])/d]}}
     cars.push({id:f.carIds[i],p:q.p,u:q.u,flip:i===f.carIds.length-1,panUp,depth:sc.P(...q.p)[1]});seen=true
@@ -308,9 +313,9 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   else if(scene.yard){pan=[pan[0]+dx,pan[1]+dy]}applyZoom()
  },()=>{SceneGestures.setZoom(zoom,1);applyZoom(true)});
  element.addEventListener("keydown",e=>{const delta={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowUp:[0,-25],ArrowDown:[0,25]}[e.key];if(!delta)return;if(Number(zoom.value)<=1&&delta[0]){e.preventDefault();manual(chainage+delta[0]*(e.shiftKey?20:1));return}if(Number(zoom.value)<=1)return;e.preventDefault();pan=[pan[0]+delta[0],pan[1]+delta[1]];applyZoom()});
- function animate(now){raf=null;if(!anchor||anchor.rate<=0)return;if(now-lastPaint>=30){const t=Math.min(86399.999,anchor.time+Math.min(.55,Math.max(0,(now-anchor.now)/1000))*anchor.rate);render(anchor.day,t,engine.frame(anchor.day,t));lastPaint=now}raf=requestAnimationFrame(animate)}
+ function animate(now){raf=null;if(!anchor||anchor.rate<=0)return;const t=Math.min(86399.999,Math.max(previous?.day===anchor.day?previous.time:0,anchor.time+Math.max(0,(now-anchor.now)/1000)*anchor.rate));render(anchor.day,t,engine.frame(anchor.day,t));raf=requestAnimationFrame(animate)}
  function stop(){anchor=null;if(raf!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null}
- function sync(day,time,rate=0){render(day,time,engine.frame(day,time));if(typeof requestAnimationFrame!=="function"||rate<=0){stop();return}anchor={day,time,rate,now:performance.now()};if(raf===null)raf=requestAnimationFrame(animate)}
+ function sync(day,time,rate=0,sampledAt=performance.now(),automatic=false){if(typeof requestAnimationFrame!=="function"||rate<=0){stop();render(day,time,engine.frame(day,time));return}const continuing=automatic&&anchor&&anchor.day===day&&anchor.rate===rate;anchor={day,time,rate,now:sampledAt};if(!continuing)render(day,time,engine.frame(day,time));if(raf===null)raf=requestAnimationFrame(animate)}
  return {render,sync,stop,rebuild,edgePoints,modelPath,getScene:()=>scene};
 }
 const RailDiorama={create:createDiorama};

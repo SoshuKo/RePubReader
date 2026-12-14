@@ -97,9 +97,9 @@ const RailOperationView = {
   open?.addEventListener("click",onOpen);
   day.addEventListener("change",()=>onDay(Number(day.value)));
   delay.addEventListener("change",()=>{try{engine.setDelay(Number(delay.value));last="";onScenario()}catch(error){delay.value=String(engine.getDelay());console.error(error);status.textContent="運行条件を変更できませんでした。"}});
-  function render(dayIndex,seconds,visible,isRail,rate=0){
+  function render(dayIndex,seconds,visible,isRail,rate=0,sampledAt,automatic=false){
    if(open)open.hidden=!isRail;panel.hidden=!visible;day.value=String(dayIndex);
-   if(!visible){diorama.stop();return;}diorama.sync(dayIndex,seconds,rate);const key=dayIndex+"|"+engine.getDelay()+"|"+Math.floor(seconds*2);if(key===last)return;last=key;
+   if(!visible){diorama.stop();return;}diorama.sync(dayIndex,seconds,rate,sampledAt,automatic);const key=dayIndex+"|"+engine.getDelay()+"|"+Math.floor(seconds*2);if(key===last)return;last=key;
    const states=engine.frame(dayIndex,seconds);updateDiagram(route,states,true);for(const d of depots)updateDiagram(d,states,false);
    const signalStates=engine.signals(dayIndex,seconds);updateBlocks(dayIndex,seconds,signalStates);
    const lamps=[];for(const sig of signalStates.filter(s=>s.kind==="departure")){const p=route.coords.get(sig.track);if(!p)continue;const dir=sig.direction==="down"?1:-1,x=p[0]+dir*27,y=p[1]-9;const g=svg("g");g.append(svg("title",{},sig.id+" "+aspectLabel[sig.aspect]),svg("line",{x1:x,y1:y,x2:x,y2:y+8,class:"op-signal-mast"}),svg("circle",{cx:x,cy:y,r:4,class:"op-signal op-"+sig.aspect}));lamps.push(g)}route.signalLayer.replaceChildren(...lamps);
