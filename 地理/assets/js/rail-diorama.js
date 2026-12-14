@@ -1,5 +1,5 @@
 // N-gauge-inspired orthographic scene, driven by the same dispatch state as the map.
-function createDiorama(engine,data,element,selection,zoom,readout,camera,position,positionLabel,positionPanel,jump){
+function createDiorama(engine,data,element,selection,zoom,readout,camera,position,positionLabel,positionPanel,jump,follow,kmInput){
  "use strict";
  const NS="http://www.w3.org/2000/svg",car=data.vehicle.body,railGauge=data.line.gauge_mm/1000;
  const svg=(tag,attrs={})=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e};
@@ -13,31 +13,48 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
  function edgePoints(a,b,coords,yard){const p=coords.get(a),q=coords.get(b);if(!p||!q)return null;if(yard||p[1]===q[1])return [p,q];const sign=Math.sign(q[0]-p[0]),d=Math.abs(q[0]-p[0]),out=[p];if(tracks.get(a)?.station)out.push([p[0]+sign*Math.min(55,d*.4),p[1]]);if(tracks.get(b)?.station)out.push([q[0]-sign*Math.min(55,d*.4),q[1]]);out.push(q);return out}
  function clip(a,b,range){let lo=0,hi=1;for(let k=0;k<2;k++){const delta=b[k]-a[k],min=range[k*2],max=range[k*2+1];if(!delta){if(a[k]<min||a[k]>max)return null;continue}const t1=(min-a[k])/delta,t2=(max-a[k])/delta;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));if(lo>=hi)return null;}return [mix(a,b,lo),mix(a,b,hi)]}
  const stations=data.line.stations,profile=data.line.profile,tunnel=profile.tunnel,pts=profile.points.map(p=>[p.km*1000,p.rail_elevation_m]),grades=pts.slice(1).map((p,i)=>(p[1]-pts[i][1])/(p[0]-pts[i][0]));
- const intervalCodes=stations.slice(0,-1).map((s,i)=>"L"+i),defaults=[8000,50000,76000,83800,96000],positions=new Map(intervalCodes.map((c,i)=>[c,defaults[i]]));
- const isInterval=c=>intervalCodes.includes(c),inTunnel=x=>x>=tunnel.start_km*1000&&x<tunnel.end_km*1000;
+ const total=data.line.length_km*1000, isYard=c=>c==="D"||c==="N",inTunnel=x=>x>=tunnel.start_km*1000&&x<tunnel.end_km*1000;
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ let chainage=stations.find(s=>s.id===selection.value)?.km*1000||0,following="";
+ const shortcut=c=>c==="B01"?data.line.signals.find(s=>s.id==="0A-E-B01-D").km*1000:stations.find(s=>s.id===c)?.km*1000;
+ // Fixed global heading function: station approaches remain straight, and
+ // every viewport samples the same alignment independently of its centre.
+ function heading(x){const i=stations.findIndex((s,i)=>i<stations.length-1&&x>=s.km*1000&&x<=stations[i+1].km*1000);if(i<0)return 0;const q=x-stations[i].km*1000,end=stations[i+1].km*1000-x;
+  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+  return .38*Math.sin(q/280+i)*smooth((q-300)/450)*smooth((end-300)/450);
+ }
  function elevation(x){let i=0;while(i<grades.length-1&&x>pts[i+1][0])i++;let z=pts[i][1]+grades[i]*(x-pts[i][0]),h=profile.vertical_curve_length_m/2;for(let j=Math.max(1,i);j<=Math.min(pts.length-2,i+1);j++){const d=x-pts[j][0];if(Math.abs(d)<h)z+=(grades[j]-grades[j-1])*(Math.max(0,d+h)**2/(4*h)-Math.max(d,0))}return z}
- function bounds(code){const i=Number(code.slice(1));return [stations[i].km*1000+120,stations[i+1].km*1000-120]}
- function setPosition(code,x){const [lo,hi]=bounds(code);positions.set(code,Math.max(lo,Math.min(hi,Math.round(x))));if(position){position.min=String(lo);position.max=String(hi);position.value=String(positions.get(code));} }
- function controls(){const code=selection.value,show=isInterval(code);if(positionPanel)positionPanel.hidden=!show;if(show){setPosition(code,positions.get(code));if(positionLabel){const x=positions.get(code),g=(elevation(x+1)-elevation(x-1))*500;positionLabel.textContent=(x/1000).toFixed(3)+" km ｜ レール標高 "+elevation(x).toFixed(1)+" m ｜ 勾配 "+(g>=0?"+":"")+g.toFixed(1)+"‰"+(inTunnel(x)?" ｜ 海底トンネル・断面":"")}}}
+ function setPosition(x){if(Number.isFinite(x))chainage=clamp(x,0,total)}
+ function controls(){const show=!isYard(selection.value);if(positionPanel)positionPanel.hidden=!show;if(!show)return;
+  if(position){position.min="0";position.max=String(total);position.value=String(Math.round(chainage))}
+  if(kmInput&&typeof document!=="undefined"&&document.activeElement!==kmInput)kmInput.value=(chainage/1000).toFixed(3);
+  if(positionLabel){const x=chainage,g=(elevation(x+1)-elevation(x-1))*500,st=stations.find(s=>Math.abs(s.km*1000-x)<=90),i=stations.findIndex(s=>s.km*1000>x),loc=st?st.name+"駅":i>0?stations[i-1].name+"―"+stations[i].name:stations.at(-1).name;
+   const label=loc+" ｜ "+(x/1000).toFixed(3)+" km ｜ 標高 "+elevation(x).toFixed(1)+" m ｜ 勾配 "+(g>=0?"+":"")+g.toFixed(1)+"‰"+(inTunnel(x)?" ｜ 海底トンネル・断面":"");
+   if(positionLabel.textContent!==label)positionLabel.textContent=label;
+  }
+ }
+ function stopFollow(){following="";if(follow)follow.value=""}
+ function chooseLine(x){selection.value="line";setPosition(x)}
+ function stateChainage(s){if(Number.isFinite(s.km))return s.km*1000;const p=allLine.get(s.node);return p?p[0]:null}
+ function followState(states){if(!following)return;const s=states.find(s=>s.unit===following),x=s?stateChainage(s):null;if(x!==null)chooseLine(x)}
  let scene=null,dirty=true,previous=null,anchor=null,raf=null,lastPaint=0,pan=[480,175],drag=null;
  function rebuild(){
-  const code=selection.value||"71",yard=code==="D"||code==="N",interval=isInterval(code),lineSide=code==="B01"||interval,st=lineSide?{km:interval?positions.get(code)/1000:data.line.signals.find(s=>s.id==="0A-E-B01-D").km,tracks:[]}:engine.stations.get(code),coords=yard?yardCoords(code):allLine,center=yard?(code==="D"?235:120):st.km*1000,half=yard?(code==="D"?295:185):106,range=[center-half,center+half,yard?-14:-31,yard?(code==="D"?59:38):31];
+  const code=isYard(selection.value)?selection.value:"line",yard=isYard(code),lineSide=!yard,coords=yard?yardCoords(code):allLine,center=yard?(code==="D"?235:120):Math.round(chainage/80)*80,half=yard?(code==="D"?295:185):230,range=[center-half,center+half,yard?-14:-31,yard?(code==="D"?59:38):31];
+  const nearby=yard?[]:stations.filter(s=>Math.abs(s.km*1000-center)<=half+125);
   const overhead=camera?.value==="overhead",oblique=overhead?.34:.65,depth=overhead?.94:.63,slope=overhead?.06:.14,height=overhead?.66:1;
-  const scale=840/(2*half+oblique*(range[3]-range[2])),yCenter=(range[2]+range[3])/2,zScale=scale*height;
+  const scale=840/(2*(yard?half:106)+oblique*(range[3]-range[2])),yCenter=(range[2]+range[3])/2,zScale=scale*height;
   // Chainage is distance along the alignment. The displayed horizontal geometry
   // is a continuous, distance-preserving scenic alignment; vertical levels are
   // the confirmed engineering profile (no exaggerated grades).
-  const segIndex=interval?Number(code.slice(1)):0,origin=stations[segIndex].km*1000;
-  const heading=x=>{const end=stations[segIndex+1].km*1000,q=x-origin,fade=Math.min(1,Math.max(0,(q-110)/450),Math.max(0,(end-x-110)/450));return .38*Math.sin(q/280+segIndex)*fade};
-  const centerHeading=heading(center),angle=x=>heading(x)-centerHeading;
+  const angle=heading;
   const samples=new Map([[0,[0,0]]]),step=2;
-  if(lineSide)for(const sign of [-1,1]){let p=[0,0];for(let j=1;j<=Math.ceil((half+80)/step);j++){const a=angle(center+sign*(j-.5)*step);p=[p[0]+sign*step*Math.cos(a),p[1]+sign*step*Math.sin(a)];samples.set(sign*j,p)}}
+  if(lineSide)for(const sign of [-1,1]){let p=[0,0];for(let j=1;j<=Math.ceil((half+280)/step);j++){const a=angle(center+sign*(j-.5)*step);p=[p[0]+sign*step*Math.cos(a),p[1]+sign*step*Math.sin(a)];samples.set(sign*j,p)}}
   function world(x,y,z=0){if(!lineSide)return [x-center,y-yCenter,z];
    const d=x-center,k=Math.floor(d/step),a=samples.get(k),b=samples.get(k+1),u=a&&b?mix(a,b,d/step-k):[d,0],h=angle(x);
    return [u[0]-Math.sin(h)*y,u[1]+Math.cos(h)*y-yCenter,z+elevation(x)-elevation(center)];
   }
   const P=(x,y,z=0)=>{const [X,Y,Z]=world(x,y,z);return [480+X*scale+oblique*Y*scale,175-X*slope*scale+depth*Y*scale-Z*zScale]};
-  element.setAttribute("data-chainage-m",String(center));element.setAttribute("data-tunnel",lineSide&&inTunnel(center)?"yes":"no");
+  element.setAttribute("data-world",yard?code:"tsapa");
   const base=group(),land=group(),rails=group(),furniture=group(),rolling=group(),roofLayer=group();
   element.replaceChildren(base,land,rails,furniture,rolling,roofLayer);
   const fore=group(),wires=group(),lamps=group(),shedRoofs=group();roofLayer.append(fore,shedRoofs,wires,lamps);
@@ -54,7 +71,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   polygon(base,[...boardX.map(x=>[x,y1,-.25]),...boardX.slice().reverse().map(x=>[x,y1,-2.6])],"#a39a83","#706955");
   polygon(base,[[x0,y0,-.25],[x0,y1,-.25],[x0,y1,-2.6],[x0,y0,-2.6]],"#7e7865","#706955");
   const palettes={"0A":["#a9b49b","#d0cfc4"],"70":["#9cab83","#c9c3ae"],"71":["#a8b298","#c8c8bb"],"72":["#aeb6a2","#c1c6c0"],"73":["#a4b0a0","#c3c9c1"],"74":["#a8b49e","#c8c7bb"],D:["#a4aa96","#bbbdb3"],N:["#a5b29b","#c5c8b9"]};
-  const colors=palettes[code]||["#9bab87","#c8c5b4"];ground(base,x0,y0,x1,y1,-.25,colors[0],"#777e69");
+  const colors=palettes[code]||["#a8b298","#c8c8bb"];ground(base,x0,y0,x1,y1,-.25,colors[0],"#777e69");
   function box(g,x,y,w,d,h,wall,side,top,z=0){
    polygon(g,[[x,y,z],[x,y+d,z],[x,y+d,z+h],[x,y,z+h]],side,"#74776b",.45);
    polygon(g,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],wall,"#74776b",.45);
@@ -96,8 +113,8 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
     }else{
      ground(land,a,-28,b,-12,-.22,"#b5b68e");
      ground(land,a,12,b,24,-.22,"#a0ae8e");
-     for(let x=Math.ceil((a+3)/17)*17;x<b-3;x+=17)tree(x,25,1.8+(Math.floor(x/17)%3)*.35);
-     for(let x=Math.ceil((a+3)/19)*19;x<b-3;x+=19)tree(x,-16,1.6+(Math.floor(x/19)%3)*.3);
+     for(let x=Math.ceil(a/17)*17;x<b;x+=17)if(!nearby.some(s=>Math.abs(s.km*1000-x)<118))tree(x,25,1.8+(Math.floor(x/17)%3+3)%3*.35);
+     for(let x=Math.ceil(a/19)*19;x<b;x+=19)if(!nearby.some(s=>Math.abs(s.km*1000-x)<118))tree(x,-16,1.6+(Math.floor(x/19)%3+3)%3*.3);
     }
    }
    for(const x of portals.filter(x=>x>=x0&&x<=x1)){
@@ -107,7 +124,9 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
     polygon(g,[[x,-7,0],[x,-3.9,0],[x,-3.9,4.8],[x,-2.4,6.2],[x,-7,6.7]],"#a7aaa1","#68716b",.7);
     line(g,[x,-3.9,0],[x,-3.9,4.8],"#626b65",1.5);line(g,[x,-3.9,4.8],[x,-2.4,6.2],"#626b65",1.5);
    }
-  }else if(!yard){
+  }
+  if(!yard)for(const st of nearby){
+   const code=st.id,center=st.km*1000,x0=center-106,x1=center+106,colors=palettes[code];
    ground(land,x0+1,-28,x1-1,-16,-.22,colors[1]);ground(land,x0+1,17,x1-1,24,-.21,"#b5b3a5");
    // Different model scenery for the urban, rural and coastal stations.
    const urban=["0A","71","74"].includes(code),coastal=["72","73"].includes(code);
@@ -148,12 +167,13 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   }
   if(!yard)for(const {a,b,e} of segments){
    if(e.electrified)wire(a,b);
-   else if(st.tracks.some(t=>data.line.power.charge_islands.includes(t.id))){
+   else for(const st of nearby){
     const tr=st.tracks.find(t=>data.line.power.charge_islands.includes(t.id)&&(e.a===t.id||e.b===t.id));
-    if(tr){const halfWire=data.line.power.isolated_island_wire_length_m/2,c=clip(a,b,[center-halfWire,center+halfWire,range[2],range[3]]);if(c)wire(c[0],c[1])}
+    if(tr){const halfWire=data.line.power.isolated_island_wire_length_m/2,k=st.km*1000,c=clip(a,b,[k-halfWire,k+halfWire,range[2],range[3]]);if(c)wire(c[0],c[1])}
    }
   }
-  if(!yard){
+  if(!yard)for(const st of nearby){
+   const center=st.km*1000,code=st.id;
    for(let i=0;i<st.tracks.length;i++){
     const tr=st.tracks[i],y=coords.get(tr.id)[1],sign=st.tracks.length===1?1:i===0?-1:1,edge=y+sign*st.platform_edge_from_track_center_mm/1000,outer=edge+sign*4.2,h=st.platform_height_mm/1000,a=center-tr.platform_effective_length_m/2,b=center+tr.platform_effective_length_m/2;
     const pgroup=group();pgroup.setAttribute("data-platform",tr.id);pgroup.setAttribute("data-edge-m",String(edge));pgroup.setAttribute("data-track-y",String(y));pgroup.setAttribute("data-length-m",String(b-a));pgroup.setAttribute("data-height-m",String(h));(sign>0?fore:furniture).append(pgroup);
@@ -179,14 +199,18 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
    }
   }
   for(const [id,p] of coords){if(nodes.get(id)?.kind==="buffer"&&p[0]>=x0&&p[0]<=x1)line(furniture,[p[0],p[1]-.85,.7],[p[0],p[1]+.85,.7],"#9b5e3b",Math.max(1,scale*.32))}
-  if(!yard)for(const sig of data.line.signals.filter(s=>lineSide?s.km*1000>=x0&&s.km*1000<=x1:s.track&&st.tracks.some(t=>t.id===s.track))){
+  if(!yard)for(const sig of data.line.signals.filter(s=>s.km*1000>=x0&&s.km*1000<=x1)){
    const y=coords.get(sig.track||sig.node)?.[1]||0,x=sig.km*1000,sign=y<0?-1:y>0?1:sig.direction==="down"?1:-1,side=y+sign*2.25,p=P(x,side,3.4),g=group();g.setAttribute("data-signal",sig.id);
    line(g,[x,side,0],[x,side,3.4],"#646c64",Math.max(.85,scale*.14));g.append(svg("rect",{x:p[0]-2.5,y:p[1]-5,width:5,height:9,rx:1.1,fill:"#38443e"}));const lamp=svg("circle",{cx:p[0],cy:p[1]-1,r:1.65,fill:"#b54c3f"});g.append(lamp);lamps.append(g);sceneSignals.set(sig.id,lamp);
   }
   scene={code,yard,coords,range,P,world,scale,zScale,rolling,roofLayer,center,sceneSignals,carGroups:new Map(),order:"",edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
   applyZoom();controls();dirty=false;
  }
- function applyZoom(reset=false){const z=Number(zoom.value)||1,w=960/z,h=350/z;if(reset)pan=[480,175];pan=[Math.max(w/2,Math.min(960-w/2,pan[0])),Math.max(h/2,Math.min(350-h/2,pan[1]))];element.setAttribute("viewBox",[pan[0]-w/2,pan[1]-h/2,w,h].join(" "));element.setAttribute("data-zoom",String(z))}
+ function applyZoom(reset=false){const z=Number(zoom.value)||1,w=960/z,h=350/z;if(reset)pan=[480,175];pan=[Math.max(w/2,Math.min(960-w/2,pan[0])),Math.max(h/2,Math.min(350-h/2,pan[1]))];
+  const c=scene&&!scene.yard?scene.P(chainage,0):[480,175],o=scene&&!scene.yard?scene.P(scene.center,0):[480,175];
+  element.setAttribute("viewBox",[pan[0]-w/2+c[0]-o[0],pan[1]-h/2+c[1]-o[1],w,h].map(n=>+n.toFixed(6)).join(" "));
+  element.setAttribute("data-zoom",String(z));element.setAttribute("data-chainage-m",String(chainage));element.setAttribute("data-tunnel",scene&&!scene.yard&&inTunnel(chainage)?"yes":"no");
+ }
  function modelPath(s,sc,offset,day,time){
   if(s.node&&sc.coords.has(s.node)){const p=sc.coords.get(s.node);return {p:[p[0]+offset,p[1]],u:[1,0]}}
   if(!s.a||!s.b||!Number.isFinite(s.f))return null;
@@ -220,8 +244,11 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   g.setAttribute("data-pantograph",panUp?"up":"down");
  }
  function render(day,time,states){
-  if(dirty||!scene||scene.code!==selection.value)rebuild();
+  followState(states);
+  const code=isYard(selection.value)?selection.value:"line";
+  if(dirty||!scene||scene.code!==code||(!scene.yard&&Math.abs(chainage-scene.center)>40))rebuild();
   const sc=scene,visible=[],cars=[],[x0,x1,y0,y1]=sc.range;
+  applyZoom();controls();
   for(const s of states){const a=modelPath(s,sc,0,day,time);if(!a)continue;const f=engine.formations.get(s.unit),L=car.length_over_couplers_mm/1000;
    const electrifiedRun=s.kind==="run"&&Math.min(engine.stations.get(s.stationFrom).km,engine.stations.get(s.stationTo).km)>=80.2;
    const wiredStop=s.kind!=="run"&&s.kind!=="shunt"&&s.station&&engine.stations.get(s.station).km>=80.2;
@@ -233,28 +260,33 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
     if(b1&&b2){const d=dist(b1.p,b2.p);if(d>.1){q.p=mix(b1.p,b2.p,.5);q.u=[(b2.p[0]-b1.p[0])/d,(b2.p[1]-b1.p[1])/d]}}
     cars.push({id:f.carIds[i],p:q.p,u:q.u,flip:i===f.carIds.length-1,panUp,depth:sc.P(...q.p)[1]});seen=true
    }
-   if(seen)visible.push(s.unit+" "+(s.speed<.1?(s.signalHold?"信号停止":s.charging?"充電中":"停車中"):s.speed.toFixed(0)+" km/h"));
+   if(seen&&(sc.yard||Math.abs(a.p[0]-chainage)<125))visible.push(s.unit+" "+(s.speed<.1?(s.signalHold?"信号停止":s.charging?"充電中":"停車中"):s.speed.toFixed(0)+" km/h"));
   }
   cars.sort((a,b)=>a.depth-b.depth);
   const gs=cars.map(c=>{let g=sc.carGroups.get(c.id);if(!g){g=group();sc.carGroups.set(c.id,g)}drawCar(g,c.p,c.u,c.flip,sc,c.panUp);return g});
   const order=cars.map(c=>c.id).join("|");if(order!==sc.order){sc.rolling.replaceChildren(...gs);sc.order=order}
   if(sc.sceneSignals.size)for(const sig of engine.signals(day,time)){const lamp=sc.sceneSignals.get(sig.id);if(lamp)lamp.setAttribute("fill",({proceed:"#42a46b",caution:"#e0b14b",stop:"#c24c41"})[sig.aspect])}
   const label=visible.length?visible.join("　／　"):"表示範囲に車両はありません";if(readout.textContent!==label)readout.textContent=label;
-  if(jump&&isInterval(selection.value)){const [lo,hi]=bounds(selection.value);jump.disabled=!states.some(s=>s.kind==="run"&&s.km*1000>=lo&&s.km*1000<=hi)}
+  if(jump&&!sc.yard)jump.disabled=!states.some(s=>s.tripId&&stateChainage(s)!==null);
   previous={day,time,states};
  }
- function refresh(){dirty=true;pan=[480,175];controls();if(previous)render(previous.day,previous.time,previous.states)}
- selection.addEventListener("change",refresh);
- position?.addEventListener("input",()=>{if(isInterval(selection.value)){setPosition(selection.value,Number(position.value));refresh()}});
- jump?.addEventListener("click",()=>{if(!previous||!isInterval(selection.value))return;const [lo,hi]=bounds(selection.value),center=positions.get(selection.value),s=previous.states.filter(s=>s.kind==="run"&&s.km*1000>=lo&&s.km*1000<=hi).sort((a,b)=>Math.abs(a.km*1000-center)-Math.abs(b.km*1000-center))[0];if(s){setPosition(selection.value,s.km*1000);refresh()}});
+ function refresh(force=false){if(force){dirty=true;pan=[480,175]}controls();if(previous)render(previous.day,previous.time,previous.states)}
+ selection.addEventListener("change",()=>{stopFollow();const x=shortcut(selection.value);if(Number.isFinite(x))chooseLine(x);refresh(true)});
+ function manual(x){stopFollow();chooseLine(x);refresh()}
+ position?.addEventListener("input",()=>manual(Number(position.value)));
+ kmInput?.addEventListener("change",()=>manual(Number(kmInput.value)*1000));
+ function startFollow(id){following=id;if(follow)follow.value=id;if(previous){followState(previous.states);refresh()}}
+ follow?.addEventListener("change",()=>startFollow(follow.value));
+ jump?.addEventListener("click",()=>{if(!previous)return;const s=previous.states.filter(s=>s.tripId&&stateChainage(s)!==null).sort((a,b)=>Math.abs(stateChainage(a)-chainage)-Math.abs(stateChainage(b)-chainage))[0];if(s)startFollow(s.unit)});
+ if(!isYard(selection.value)){const x=shortcut(selection.value);if(Number.isFinite(x))chooseLine(x)}
  controls();
  camera?.addEventListener("change",()=>{dirty=true;pan=[480,175];if(previous)render(previous.day,previous.time,previous.states)});
  zoom.addEventListener("change",()=>applyZoom(true));
- element.addEventListener("pointerdown",e=>{if(Number(zoom.value)<=1||e.button!==0)return;const r=element.getBoundingClientRect(),z=Number(zoom.value);drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:[...pan],factor:960/z/r.width};element.setPointerCapture?.(e.pointerId)});
- element.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;pan=[drag.pan[0]-(e.clientX-drag.x)*drag.factor,drag.pan[1]-(e.clientY-drag.y)*drag.factor];applyZoom()});
+ element.addEventListener("pointerdown",e=>{if(e.button!==0||!scene||scene.yard&&Number(zoom.value)<=1)return;const r=element.getBoundingClientRect(),z=Number(zoom.value),along=!scene.yard&&z<=1;drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:[...pan],factor:960/z/r.width,along,chainage,scale:scene.scale};element.setPointerCapture?.(e.pointerId)});
+ element.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;if(drag.along){manual(drag.chainage-(e.clientX-drag.x)*drag.factor/drag.scale);return}pan=[drag.pan[0]-(e.clientX-drag.x)*drag.factor,drag.pan[1]-(e.clientY-drag.y)*drag.factor];applyZoom()});
  const endDrag=e=>{if(drag?.id===e.pointerId){drag=null;element.releasePointerCapture?.(e.pointerId)}};
  element.addEventListener("pointerup",endDrag);element.addEventListener("pointercancel",endDrag);
- element.addEventListener("keydown",e=>{const delta={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowUp:[0,-25],ArrowDown:[0,25]}[e.key];if(!delta||Number(zoom.value)<=1)return;e.preventDefault();pan=[pan[0]+delta[0],pan[1]+delta[1]];applyZoom()});
+ element.addEventListener("keydown",e=>{const delta={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowUp:[0,-25],ArrowDown:[0,25]}[e.key];if(!delta)return;if(!isYard(selection.value)&&Number(zoom.value)<=1&&delta[0]){e.preventDefault();manual(chainage+delta[0]*(e.shiftKey?20:1));return}if(Number(zoom.value)<=1)return;e.preventDefault();pan=[pan[0]+delta[0],pan[1]+delta[1]];applyZoom()});
  function animate(now){raf=null;if(!anchor||anchor.rate<=0)return;if(now-lastPaint>=30){const t=Math.min(86399.999,anchor.time+Math.min(.55,Math.max(0,(now-anchor.now)/1000))*anchor.rate);render(anchor.day,t,engine.frame(anchor.day,t));lastPaint=now}raf=requestAnimationFrame(animate)}
  function stop(){anchor=null;if(raf!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null}
  function sync(day,time,rate=0){render(day,time,engine.frame(day,time));if(typeof requestAnimationFrame!=="function"||rate<=0){stop();return}anchor={day,time,rate,now:performance.now()};if(raf===null)raf=requestAnimationFrame(animate)}
