@@ -16,7 +16,7 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario,dispatch){
  function nodeCharger(){const p=engine.nodes.get("HV-MZ-R");return [p[0]-60,p[1]+3,p[2]]}
  function rebuild(){
   const cx=Math.round(x/40)*40,cy=Math.round(y/20)*20,cz=railZ(cx,cy),lo=cx-230,hi=cx+230,scale=4.15;
-  const P=(p)=>[480+(p[0]-cx)*scale+.52*(p[1]-cy)*scale,180-(p[0]-cx)*.10*scale+.75*(p[1]-cy)*scale-(p[2]-cz)*scale];
+  const overhead=els.camera?.value==="overhead",oblique=overhead?.34:.65,depth=overhead?.94:.63,slope=overhead?.06:.14,height=overhead?.66:1;const P=(p)=>[480+(p[0]-cx)*scale+oblique*(p[1]-cy)*scale,175-(p[0]-cx)*slope*scale+depth*(p[1]-cy)*scale-(p[2]-cz)*scale*height];
   const land=group(),rail=group(),rear=group(),rolling=group(),front=group();els.root.replaceChildren(land,rail,rear,rolling,front);
   function polygon(g,ps,fill,stroke="none",sw=.5){g.append(svg("polygon",{points:ps.map(p=>fmt(P(p))).join(" "),fill,stroke,"stroke-width":sw,"stroke-linejoin":"round"}))}
   function poly(g,ps,stroke,sw,attrs={}){if(ps.length<2)return;g.append(svg("polyline",{points:ps.map(p=>fmt(P(p))).join(" "),fill:"none",stroke,"stroke-width":sw,"stroke-linejoin":"round","stroke-linecap":"round",...attrs}))}
@@ -67,15 +67,15 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario,dispatch){
   if(Math.abs(sx-cx)<250){const foot=P([sx,sy,sz]),top=P([sx,sy,sz+2.8]),g=group();g.setAttribute("data-transfer-signal","MZ-T1");front.append(g);g.append(svg("line",{x1:foot[0],y1:foot[1],x2:top[0],y2:top[1],stroke:"#4e5e55","stroke-width":1.6}));g.append(svg("rect",{x:top[0]-3.5,y:top[1]-4.5,width:7,height:9,rx:1,fill:"#35453e"}));const lamp=svg("circle",{cx:top[0],cy:top[1],r:2.4,fill:"#b74c40"});g.append(lamp);lamps.push(lamp)}
   const charger=nodeCharger();
   let chargerLamp=null;if(Math.abs(charger[0]-cx)<250){const [xx,yy,zz]=charger,g=group();g.setAttribute("data-charger","HV-MZ-R");front.append(g);polygon(g,[[xx,yy,zz],[xx+1.8,yy,zz],[xx+1.8,yy,zz+1.7],[xx,yy,zz+1.7]],"#8d9a91","#65776b");polygon(g,[[xx,yy,zz+1.7],[xx+1.8,yy,zz+1.7],[xx+1.8,yy+.8,zz+1.7],[xx,yy+.8,zz+1.7]],"#b6c2b6","#65776b");polygon(g,[[xx+1.8,yy,zz],[xx+1.8,yy+.8,zz],[xx+1.8,yy+.8,zz+1.7],[xx+1.8,yy,zz+1.7]],"#65776b");const lamp=P([xx+.3,yy,zz+1.3]);chargerLamp=svg("circle",{cx:lamp[0],cy:lamp[1],r:1.7,fill:"#76877d"});g.append(chargerLamp)}
-  scene={cx,cy,cz,P,rolling,scale,order:"",lamps,chargerLamp};applyView();
+  scene={height,cx,cy,cz,P,rolling,scale,order:"",lamps,chargerLamp};applyView();
  }
- function applyView(){if(!scene)return;const c=scene.P([x,y,railZ(x,y)]),z=Number(els.zoom.value)||1,ww=960/z,hh=360/z;els.root.setAttribute("viewBox",[c[0]-ww/2,c[1]-hh/2,ww,hh].map(n=>n.toFixed(3)).join(" "))}
+ function applyView(){if(!scene)return;const c=scene.P([x,y,railZ(x,y)]),z=Number(els.zoom.value)||1,ww=960/z,hh=350/z;els.root.setAttribute("viewBox",[c[0]-ww/2,c[1]-hh/2,ww,hh].map(n=>n.toFixed(3)).join(" "))}
  function image(g,index,src,x,y,w,h,m){let el=g.parts[index];if(!el){el=svg("image");g.parts[index]=el;g.append(el)}for(const [k,v] of Object.entries({href:"assets/railway/"+src,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+m.map(n=>n.toFixed(6)).join(" ")+")"}))el.setAttribute(k,String(v))}
  function drawCar(c){let g=carGroups.get(c.id);if(!g){g=group();g.parts=[];g.setAttribute("data-car",c.id);carGroups.set(c.id,g)}
-  const isLoco=c.type==="L16",L=isLoco?16:d.vehicle.length_over_couplers_mm/1000,w=isLoco?2.8:d.vehicle.width_mm/1000,H=isLoco?3.9:d.vehicle.roof_height_mm/1000,prefix=isLoco?"klv-l16":"klv-m2",P=scene.P,p=c.p,u=c.u,n=[-u[1],u[0],0],O=P(p),A=P(p.map((v,i)=>v+u[i])),B=P(p.map((v,i)=>v+n[i])),ax=[A[0]-O[0],A[1]-O[1]],ay=[B[0]-O[0],B[1]-O[1]],sgn=c.flip?-1:1,type=c.type.toLowerCase(),at=(a,b,h)=>P(p.map((v,i)=>v+a*u[i]+b*n[i]+(i===2?h:0))),m=(origin)=>[ax[0]*sgn,ax[1]*sgn,0,scene.scale,...origin];
+  const isLoco=c.type==="L16",L=isLoco?16:d.vehicle.length_over_couplers_mm/1000,w=isLoco?2.8:d.vehicle.width_mm/1000,H=isLoco?3.9:d.vehicle.roof_height_mm/1000,prefix=isLoco?"klv-l16":"klv-m2",P=scene.P,p=c.p,u=c.u,n=[-u[1],u[0],0],O=P(p),A=P(p.map((v,i)=>v+u[i])),B=P(p.map((v,i)=>v+n[i])),ax=[A[0]-O[0],A[1]-O[1]],ay=[B[0]-O[0],B[1]-O[1]],sgn=c.flip?-1:1,type=c.type.toLowerCase(),at=(a,b,h)=>P(p.map((v,i)=>v+a*u[i]+b*n[i]+(i===2?h:0))),m=(origin)=>[ax[0]*sgn,ax[1]*sgn,0,scene.scale*(scene.height||1),...origin];
   image(g,0,prefix+"-underframe.svg",-L/2,-1.1,L,1.1,m(at(0,gauge/2,0)));
   image(g,1,isLoco?"klv-l16-body.svg":"klv-m2-"+type+"-body.svg",-L/2,-4.5,L,3.4,m(at(0,w/2,0)));
-  if(isLoco||c.type==="Tc"&&!c.flip)image(g,2,prefix+"-front.svg",-w/2,-4.5,w,4.5,[ay[0],ay[1],0,scene.scale,...at(-L/2+.2,0,0)]);
+  if(isLoco||c.type==="Tc"&&!c.flip)image(g,2,prefix+"-front.svg",-w/2,-4.5,w,4.5,[ay[0],ay[1],0,scene.scale*(scene.height||1),...at(-L/2+.2,0,0)]);
   image(g,3,isLoco?"klv-l16-roof.svg":"klv-m2-"+type+"-roof.svg",-L/2,-w/2,L,w,[ax[0]*sgn,ax[1]*sgn,ay[0],ay[1],...at(0,0,H)]);
   return g;
  }
@@ -106,15 +106,15 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario,dispatch){
  if(transfer&&els.scenario){const opt=svgOption("L16-01","L16-01");opt.disabled=true;els.follow.append(opt);els.scenario.addEventListener("change",()=>{const enabled=!!scenarioActive();opt.disabled=!enabled;if(enabled){follow="L16-01";els.follow.value=follow}else if(follow==="L16-01"){follow="";els.follow.value=""}const delayed=selectedDispatch();if(delayed){follow=engine.dayMaps[previous?.day||0].get(engine.byTrip.get(delayed.incident.tripId));els.follow.value=follow}if(onScenario)onScenario(enabled,!!delayed);else if(previous)sync(previous.day,previous.t,true,0)})}
  const shortcuts=new Map(d.line.stations.map(s=>[s.id,[s.chainage_m,0]]));for(const yard of engine.yardInfo)shortcuts.set(yard.id,yard.center.slice(0,2));shortcuts.set("transfer",[branchEnd[0]-1300,branchY]);shortcuts.set("junction",branchJ.slice(0,2));shortcuts.set("reception",engine.nodes.get("MZ-T1").slice(0,2));
  els.place.addEventListener("change",()=>{const p=shortcuts.get(els.place.value);if(p)manual(...p);els.place.value=""});
- els.day.addEventListener("change",()=>onDay(Number(els.day.value)));els.open.addEventListener("click",onOpen);
- els.position.addEventListener("input",()=>manual(Number(els.position.value)));els.km.addEventListener("change",()=>manual(Number(els.km.value)*1000));els.follow.addEventListener("change",()=>startFollow(els.follow.value));els.zoom.addEventListener("change",applyView);
+ els.day.addEventListener("change",()=>onDay(Number(els.day.value)));els.open?.addEventListener("click",onOpen);
+ els.position.addEventListener("input",()=>manual(Number(els.position.value)));els.km.addEventListener("change",()=>manual(Number(els.km.value)*1000));els.follow.addEventListener("change",()=>startFollow(els.follow.value));els.zoom.addEventListener("change",applyView);els.camera?.addEventListener("change",()=>{rebuild();if(previous)render(previous.day,previous.t,previous.states)});els.jump?.addEventListener("click",()=>{const a=(previous?.states||[]).slice().sort((a,b)=>Math.hypot(a.p[0]-x,a.p[1]-y)-Math.hypot(b.p[0]-x,b.p[1]-y));if(a[0])startFollow(a[0].unit)});
  if(typeof SceneGestures!=="undefined")SceneGestures.install(els.root,g=>{if(!scene)return;const old=Number(els.zoom.value)||1,next=SceneGestures.setZoom(els.zoom,old*g.scale),ratio=next/old;
   if(follow&&!g.dx&&!g.dy){applyView();return}
   const [dx,dy]=SceneGestures.shift(els.root,g,ratio);const xx=x,toX=v=>v,z=railZ(x,y);const O=scene.P([x,y,z]),A=scene.P([toX(xx+1),y,z]),B=scene.P([x,y+1,z]),ax=A[0]-O[0],ay=A[1]-O[1],bx=B[0]-O[0],by=B[1]-O[1],det=ax*by-ay*bx;
   if(Math.abs(det)>1e-8&&(Math.abs(dx)+Math.abs(dy)>1e-8)){manual(toX(xx+(dx*by-dy*bx)/det),y+(ax*dy-ay*dx)/det)}applyView()
  },()=>{SceneGestures.setZoom(els.zoom,1);applyView()});
  els.root.addEventListener("keydown",e=>{const p={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];if(p){e.preventDefault();manual(x+p[0],y+p[1])}});
- return {sync,stop,render,manual,startFollow};
+ return {sync,stop,render,manual,startFollow,selectPlace(code){const p=shortcuts.get(code);if(p)manual(...p);}};
 }
 const Metro2View={mount:mountMetro2};
 if(typeof module!=='undefined')module.exports=Metro2View;

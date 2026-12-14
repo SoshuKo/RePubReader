@@ -94,11 +94,11 @@ const RailOperationView = {
   const rows=new Map();
   for(const [id] of engine.formations){const tr=document.createElement("tr"),th=document.createElement("th");th.scope="row";th.textContent=id;tr.append(th);const cells=Array.from({length:5},()=>document.createElement("td"));tr.append(...cells);body.append(tr);rows.set(id,cells);}
   let last="";
-  open.addEventListener("click",onOpen);
+  open?.addEventListener("click",onOpen);
   day.addEventListener("change",()=>onDay(Number(day.value)));
   delay.addEventListener("change",()=>{try{engine.setDelay(Number(delay.value));last="";onScenario()}catch(error){delay.value=String(engine.getDelay());console.error(error);status.textContent="運行条件を変更できませんでした。"}});
   function render(dayIndex,seconds,visible,isRail,rate=0){
-   open.hidden=!isRail;panel.hidden=!visible;day.value=String(dayIndex);
+   if(open)open.hidden=!isRail;panel.hidden=!visible;day.value=String(dayIndex);
    if(!visible){diorama.stop();return;}diorama.sync(dayIndex,seconds,rate);const key=dayIndex+"|"+engine.getDelay()+"|"+Math.floor(seconds*2);if(key===last)return;last=key;
    const states=engine.frame(dayIndex,seconds);updateDiagram(route,states,true);for(const d of depots)updateDiagram(d,states,false);
    const signalStates=engine.signals(dayIndex,seconds);updateBlocks(dayIndex,seconds,signalStates);
@@ -108,6 +108,6 @@ const RailOperationView = {
    const count=states.filter(s=>s.kind==="run"||s.kind==="dwell").length;
    status.textContent="営業列車 "+count+"本　｜　ダリギナセイ―キラゴー "+lock("A")+"　｜　キラゴー―ノゴー "+lock("B");
   }
-  return {render,reset(){last="";}};
+  return {render,selectPlace(code){const s=byId("railDioramaScene");s.value=code;s.dispatchEvent(new Event("change"));},reset(){last="";}};
  }
 };
