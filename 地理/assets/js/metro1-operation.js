@@ -54,7 +54,7 @@ function createMetro1(data,trips,options){
  const at=k=>[junction[0]+tr.length_m-k,y,transferZ(k)],hv=at(0);nodes.set("HV-DL-J",hv);nodes.set("TL-P",at(tr.portal_chainage_m));nodes.set("TL-B",at(2200));
  for(let i=1;i<tr.vertical_profile.length;i++){const a=tr.vertical_profile[i-1][0],b=tr.vertical_profile[i][0],n=Math.ceil((b-a)/5);register("M1-TL-"+i,Array.from({length:n+1},(_,j)=>at(lerp(a,b,j/n))),"transfer")}
  const surf=(a,b)=>Array.from({length:Math.ceil(Math.abs(b[0]-a[0])/3)+1},(_,i)=>{const f=i/Math.ceil(Math.abs(b[0]-a[0])/3);return [lerp(a[0],b[0],f),lerp(a[1],b[1],cosine(f)),5]});
- const mainAt=(x,off)=>[x,y+off+20*cosine((hv[0]-x)/230),5];
+ const mainAt=(x,off)=>[x,y+off,5];
  for(const [id,off] of [["HV-D",0],["HV-U",4.2]])register(id,Array.from({length:147},(_,i)=>mainAt(hv[0]-230+i*5,off)),"external");
  // The observation axis unfolds two independent routes. Mainline engineering
  // chainage is calibrated separately, preserving 8 km from Yila to the junction.
