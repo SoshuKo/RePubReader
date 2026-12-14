@@ -105,8 +105,8 @@ function mountLocal(model,fleet,els,cfg){
    if(t.kind==="storage"){const b=ps.at(-1);line(furniture,[[b[0]-1,b[1]-1,.7],[b[0]-1,b[1]+1,.7]],"#9b5e3b",.6)}
   }
   for(const [a,stroke,sw] of [[sleepers,"#5d5e56",.19],[steel,"#424b49",.16]])add(rails,"path",{d:a.join(""),fill:"none",stroke,"stroke-width":sw});
-  for(const p of model.platforms){const e=p.y+1.8;box(furniture,-170,e,340,2.4,1.1,"#dad9ce","#b1b0a4");ground(furniture,-170,e,170,e+.25,1.115,"#d3ad55");for(let q=-60;q<=60;q+=12)line(furniture,[[q,e+2.05,1.1],[q,e+2.05,4]],"#65756b",.23);ground(furniture,-65,e+.3,65,e+2.3,4,"#8c9b91","#69776d")}
-  if(model.spec.throughTracks===2)box(furniture,-170,-5.9,340,4.1,1.1,"#dad9ce","#b1b0a4");
+  for(const p of model.platforms){const sign=p.edgeSide||1,e=p.y+sign*1.8,outer=e+sign*2.4,y0=Math.min(e,outer),y1=Math.max(e,outer),half=(model.spec.platformLength||340)/2;box(furniture,-half,y0,half*2,y1-y0,1.1,"#dad9ce","#b1b0a4");ground(furniture,-half,Math.min(e,e+sign*.25),half,Math.max(e,e+sign*.25),1.115,"#d3ad55");for(let q=-60;q<=60;q+=12)line(furniture,[[q,e+sign*2.05,1.1],[q,e+sign*2.05,4]],"#65756b",.23);ground(furniture,-65,Math.min(e+sign*.3,e+sign*2.3),65,Math.max(e+sign*.3,e+sign*2.3),4,"#8c9b91","#69776d")}
+  if(model.spec.throughTracks===2&&!model.spec.explicitPlatforms)box(furniture,-170,-5.9,340,4.1,1.1,"#dad9ce","#b1b0a4");
   add(front,"path",{d:poles.join(""),fill:"none",stroke:"#65736c","stroke-width":.24});add(front,"path",{d:wires.join(""),fill:"none",stroke:"#626c66","stroke-width":.10,opacity:.8});
  }
  function camera(){const p=P(x,y),w=baseW/z,h=w/aspect;RailStockRenderer.attributes(root,{"viewBox":[p[0]-w/2,p[1]-h/2,w,h].join(" "),"data-camera-x":x,"data-camera-y":y,"data-zoom":z});if(els.position)els.position.value=String(Math.round(x));if(els.km&&document.activeElement!==els.km)els.km.value=(cfg.km+x/1000).toFixed(3);if(els.location)els.location.textContent=cfg.name+"　｜　"+(cfg.km+x/1000).toFixed(3)+" km"}
