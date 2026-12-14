@@ -213,7 +213,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   for(const area of yardNear)for(const t of area.site.tracks){const [x,y]=coords.get(t.id);if(x<x0-60||x>x1+60)continue;
    if(t.role==="inspection"||t.role==="wash"){
     const [w,d]=t.role==="inspection"?area.site.inspection_shed_m:area.site.wash_shed_m,a=x-w/2,b=x+w/2,g=group();g.setAttribute("data-shed",t.id);furniture.append(g);
-    ground(g,a,y-d/2,b,y+d/2,.02,"#b8b9b0");for(let j=a;j<=b;j+=12){line(g,[j,y-d/2,0],[j,y-d/2,5],"#64726d",Math.max(.8,scale*.20));line(g,[j,y+d/2,0],[j,y+d/2,5],"#64726d",Math.max(.8,scale*.20));line(g,[j,y-d/2,5],[j,y+d/2,5],"#64726d",.8)}
+    ground(land,a,y-d/2,b,y+d/2,-.17,"#b8b9b0");const post=Math.min(d/2,2.65);for(let j=a;j<=b;j+=12){line(g,[j,y-post,0],[j,y-post,5],"#64726d",Math.max(.8,scale*.20));line(g,[j,y+post,0],[j,y+post,5],"#64726d",Math.max(.8,scale*.20));line(g,[j,y-d/2,5],[j,y+d/2,5],"#64726d",.8)}
     ground(shedRoofs,a,y-d/2,b,y+d/2,5.05,t.role==="inspection"?"#7e8c84":"#94a6a5");shedRoofs.setAttribute("opacity",".28");
    }
   }
