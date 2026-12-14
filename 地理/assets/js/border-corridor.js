@@ -37,7 +37,7 @@ function createBorderCorridor(network,trips,fleet,vehicle,locals,ret){
  for(const o of bspec.observation)nodes[o.id]=o.p;
  // New canonical vertical design, based on regional relief on the source map, not surveyed levels.
  const mainKnots=[[0,720],[1800,720],[12500,790],[24800,780],[28800,780],[46000,990],[70400,920],[74600,920],[93800,1040],[112800,1080],[116800,1080],[136000,1250],[156300,1160],[160300,1160],[166500,1175],[170900,1120],[172900,1120]];
- const branchKnots=[[0,780],[3500,780],[14000,940],[26000,1100],[42000,1020],[57000,1210],[71000,1200],[85000,1380],[lengthM,1380]];
+ const branchKnots=[[0,780],[3500,780],[14000,910],[26000,1060],[42000,1020],[57000,1210],[71000,1200],[85000,1380],[lengthM,1380]];
  function gradeAt(knots,x){if(x<=knots[0][0])return {h:knots[0][1],grade:0};if(x>=knots.at(-1)[0])return {h:knots.at(-1)[1],grade:0};let i=1;while(knots[i][0]<x)i++;const a=knots[i-1],b=knots[i],w=b[0]-a[0],u=(x-a[0])/w;return {h:a[1]+(b[1]-a[1])*u*u*(3-2*u),grade:(b[1]-a[1])*6*u*(1-u)/w}}
  const branchPaths=branchTracks.map(t=>path(t.points));function branchKm(x){if(x>=dx+1950)return x-dx+excess;return branchPaths.reduce((sum,p)=>{if(x<=p.points[0][0])return sum+x-dx;let i=1;while(p.points[i][0]<x)i++;const a=p.points[i-1],b=p.points[i],u=(x-a[0])/(b[0]-a[0]);return sum+p.points[0][0]-dx+p.cum[i-1]+u*(p.cum[i]-p.cum[i-1])},0)/2}
  function branchX(k){if(k>=branchKm(dx+1950))return dx+k-excess;let l=dx,h=dx+1950;for(let i=0;i<40;i++){const m=(l+h)/2;if(branchKm(m)<k)l=m;else h=m}return (l+h)/2}
