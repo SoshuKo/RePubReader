@@ -145,7 +145,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
    house(x0+18,y0+2,22,7,4,"#75827e");
   }
   const segments=[];
-  for(const e of engine.edges.values()){const ps=edgePoints(e.a,e.b,coords,yard);if(!ps)continue;for(let i=1;i<ps.length;i++){const c=clip(ps[i-1],ps[i],range);if(c){const cuts=lineSide?Math.max(1,Math.ceil(dist(c[0],c[1])/5)):1;for(let j=0;j<cuts;j++)segments.push({a:mix(c[0],c[1],j/cuts),b:mix(c[0],c[1],(j+1)/cuts),id:e.id,e})}}}
+  for(const e of engine.edges.values()){const ps=edgePoints(e.a,e.b,coords,yard);if(!ps)continue;for(let i=1;i<ps.length;i++){const c=clip(ps[i-1],ps[i],range);if(c){const fullA=ps[i-1],fullB=ps[i],L=dist(fullA,fullB),lo=dist(fullA,c[0]),hi=dist(fullA,c[1]),cuts=[lo];if(lineSide)for(let j=Math.floor(lo/5+1)*5;j<hi;j+=5)cuts.push(j);cuts.push(hi);for(let j=1;j<cuts.length;j++)segments.push({a:mix(fullA,fullB,cuts[j-1]/L),b:mix(fullA,fullB,cuts[j]/L),id:e.id,e})}}}
   // Ballast, sleepers and both rails share exactly the same centreline.
   function segment(g,a,b){const L=dist(a,b),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],off=(p,d,z=0)=>[p[0]+n[0]*d,p[1]+n[1]*d,z];
    polygon(g,[off(a,-1.7,-.16),off(b,-1.7,-.16),off(b,1.7,-.16),off(a,1.7,-.16)],"#8c8d82");
@@ -203,7 +203,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
    const y=coords.get(sig.track||sig.node)?.[1]||0,x=sig.km*1000,sign=y<0?-1:y>0?1:sig.direction==="down"?1:-1,side=y+sign*2.25,p=P(x,side,3.4),g=group();g.setAttribute("data-signal",sig.id);
    line(g,[x,side,0],[x,side,3.4],"#646c64",Math.max(.85,scale*.14));g.append(svg("rect",{x:p[0]-2.5,y:p[1]-5,width:5,height:9,rx:1.1,fill:"#38443e"}));const lamp=svg("circle",{cx:p[0],cy:p[1]-1,r:1.65,fill:"#b54c3f"});g.append(lamp);lamps.append(g);sceneSignals.set(sig.id,lamp);
   }
-  scene={code,yard,coords,range,P,world,scale,zScale,rolling,roofLayer,center,sceneSignals,carGroups:new Map(),order:"",edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
+  scene={code,yard,coords,range,P,world,scale,zScale,rolling,roofLayer,center,sceneSignals,carGroups:scene?.carGroups||new Map(),order:"",edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
   applyZoom();controls();dirty=false;
  }
  function applyZoom(reset=false){const z=Number(zoom.value)||1,w=960/z,h=350/z;if(reset)pan=[480,175];pan=[Math.max(w/2,Math.min(960-w/2,pan[0])),Math.max(h/2,Math.min(350-h/2,pan[1]))];
