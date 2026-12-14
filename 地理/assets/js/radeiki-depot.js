@@ -6,6 +6,12 @@ function createRadeikiDepot(trips,fleet,vehicle){
  for(const [i,y] of [0,4.2].entries())line("RD-P"+(i+1),pt(-650,y),pt(650,y),"main");
  const platformPaths=platforms.map((p,i)=>{const k=3-i;line(p.id,pt(-170,p.y),pt(170,p.y),"terminal");return curve(p.id+"-fan",pt(170,p.y),tap(k),0,.15,"throat")});
  const ladder=Array.from({length:3},(_,i)=>line("RD-platform-ladder-"+i,tap(i),tap(i+1),"throat"));
+ // Proposed station approaches; local train trajectories begin/end at the platform.
+ for(const [i,y] of [0,4.2].entries()){line("RD-west-main-"+i,pt(-1300,y),pt(-650,y),"main");line("RD-east-main-"+i,pt(650,y),pt(1500,y),"main")}
+ for(const [i,p] of platforms.entries())curve(p.id+"-west",pt(-650-i*100,4.2),pt(-170,p.y),0,0,"approach");
+ curve("RD-east-access",tap(3),pt(1250,4.2),.15,0,"approach");
+ curve("RD-west-crossover",pt(-1250,0),pt(-1050,4.2),0,0,"approach");
+ curve("RD-east-crossover",pt(1280,4.2),pt(1480,0),0,0,"approach");
  const roadTap=i=>pt(1050+i*64,105+i*6);
  const lead=curve("RD-lead",tap(3),roadTap(0),.15,6/64,"lead");
  const roadLadder=Array.from({length:10},(_,i)=>line("RD-yard-ladder-"+i,roadTap(i),roadTap(i+1),"throat"));
