@@ -63,6 +63,27 @@ function test(engine,data,modelSource,viewSource,assert){
  go(65900);assert(follow.value==="","Manual camera releases follow");
  const kmEntry=els.get("railDioramaKm");kmEntry.value="80.200";kmEntry.handlers.change();assert(+scene.attrs["data-chainage-m"]===80200,"Exact km input");
  place.value="D";place.handlers.change();assert(!els.get("railDioramaPositionPanel").hidden&&+scene.attrs["data-chainage-m"]<0&&scene.attrs["data-world"]==="tsapa","Depot integrated");place.value="71";place.handlers.change();assert(!els.get("railDioramaPositionPanel").hidden&&find(scene,"g").filter(g=>g.attrs["data-house"]==="solid").length>=5,"Station shortcut in same world");
- return {intervalRenders,followSteps:steps,upSteps,seenStations:[...seenStations],seenTunnel,renders,locations:9,scenarios:3,blockSignals:lamps.length,platforms:platforms.length,textureImages:images.length,physicalPlatforms:physicalCount,pantographs:true,signalAspects:true,zoom:true,animation:true,stableAssets:true};
+ let yardSteps=0,connected=0;
+ const edgeSet=()=>new Set(scene.children[2].attrs["data-edges"].split(" "));
+ for(const [x,platform,site,interfaceNode] of [[-200,"0A-P3","D","0A-DI"],[103500,"74-P2","N","74-YI"]]){
+  go(x);const e=edgeSet(),matches=(a,b)=>[...engine.edges.values()].some(v=>e.has(v.id)&&((v.a===a&&v.b===b)||(v.a===b&&v.b===a)));
+  assert(matches(platform,interfaceNode)&&matches(interfaceNode,site+"-J"),"Physical connected lead "+site);
+  assert(find(scene,"g").some(g=>g.attrs["data-platform"]===platform),"Station and lead in same world "+site);connected++;
+ }
+ const yardCases=[[0,335,345,"EV01"],[0,347,357,"EV02"],[0,540,550,"EV03"],[0,610,620,"EV03"],[0,640,650,"EV03"],[0,780,790,"EV04"],[0,850,860,"EV04"],[0,880,890,"EV04"],[0,1400,1410,"EV01"],[0,1413,1423,"EV02"]];
+ for(const [day,start,end,id] of yardCases){follow.value=id;follow.handlers.change();let prev=null,prevX=null,prevY=null;
+  for(let t=start*60-5;t<=end*60+5;t+=5){ui.render(day,t,true,true);const st=engine.frame(day,t).find(s=>s.unit===id),x=+scene.attrs["data-chainage-m"],y=+scene.attrs["data-camera-y"];
+   assert(place.value==="line"&&scene.attrs["data-world"]==="tsapa"&&!els.get("railDioramaPositionPanel").hidden,"Same world throughout shunt");
+   assert(Number.isFinite(x)&&Number.isFinite(y),"Yard camera");
+   if(prevX!==null)assert(Math.hypot(x-prevX,y-prevY)<=22,"Discontinuous yard camera "+id+" "+t+" "+x+" "+prevX);
+   prevX=x;prevY=y;
+   const carIds=engine.formations.get(id).carIds,groups=find(scene,"g").filter(g=>carIds.includes(g.attrs["data-car"])),images=groups.flatMap(g=>find(g,"image"));assert(groups.length===2&&images.length===8,"Yard train visible "+id+" "+t);
+   if(prev)assert(images.includes(prev),"Yard artwork retained "+id+" "+t);
+   if(!prev){if(st.kind==="shunt"||!st.station)assert(groups.every(g=>g.attrs["data-pantograph"]==="down"),"Yard pantograph lowered");prev=images.find(e=>e===prev)||images[0];}
+   // At each action boundary the camera continues following the same ID.
+   assert(follow.value===id&&st,"Yard follow ID");yardSteps++;
+  }
+ }
+ return {yardSteps,connected,intervalRenders,followSteps:steps,upSteps,seenStations:[...seenStations],seenTunnel,renders,locations:9,scenarios:3,blockSignals:lamps.length,platforms:platforms.length,textureImages:images.length,physicalPlatforms:physicalCount,pantographs:true,signalAspects:true,zoom:true,animation:true,stableAssets:true};
 }
 console.log(test(engine,data,fs.readFileSync(path.join(__dirname,"../js/rail-diorama.js"),"utf8"),fs.readFileSync(path.join(__dirname,"../js/rail-operation-view.js"),"utf8"),assert));
