@@ -83,9 +83,16 @@ function createDiorama(engine,data,element,selection,zoom,readout){
   applyZoom();dirty=false;
  }
  function applyZoom(){const z=Number(zoom.value)||1,w=960/z,h=350/z;element.setAttribute("viewBox",[(960-w)/2,(350-h)/2,w,h].join(" "))}
- function modelPath(s,sc,offset){
+ function modelPath(s,sc,offset,day,time){
   if(s.node&&sc.coords.has(s.node)){const p=sc.coords.get(s.node);return {p:[p[0]+offset,p[1]],u:[1,0]}}
   if(!s.a||!s.b||!Number.isFinite(s.f))return null;
+  const plan=engine.plan(day).byUnit.get(s.unit),act=plan.find(a=>a.actualStart<=time&&time<a.actualEnd);
+  const sourceTime=act?.start+time-act?.actualStart;
+  const path=act?.kind==="run"?act.path:act?.kind==="shunt"?act.plan.find(p=>sourceTime>=p.start&&sourceTime<=p.end)?.path:null;
+  if(path){const span=path.spans.find(e=>e.a===s.a&&e.b===s.b);
+   if(span){const d=span.start+(span.end-span.start)*s.f+offset;
+    const target=path.spans.find(e=>d<=e.end)||path.spans.at(-1),ps=sc.edgePoints(target.a,target.b);
+    if(!ps)return null;return pointAt(ps,(d-target.start)/(target.end-target.start));}}
   const ps=sc.edgePoints(s.a,s.b);if(!ps)return null;const d=length(ps);if(!d)return null;return pointAt(ps,s.f+offset/d);
  }
  function image(g,href,x,y,w,h,matrix){g.append(svg("image",{href,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+matrix.map(n=>n.toFixed(6)).join(" ")+")"}))}
@@ -106,8 +113,8 @@ function createDiorama(engine,data,element,selection,zoom,readout){
  function render(day,time,states){
   if(dirty||!scene||scene.code!==selection.value)rebuild();
   const sc=scene,visible=[],cars=[],[x0,x1,y0,y1]=sc.range;
-  for(const s of states){const a=modelPath(s,sc,0);if(!a)continue;const f=engine.formations.get(s.unit),L=car.length_over_couplers_mm/1000;
-   let seen=false;for(let i=0;i<f.carIds.length;i++){const offset=(i-(f.carIds.length-1)/2)*L,q=modelPath(s,sc,offset);if(!q||q.p[0]<x0-L/2||q.p[0]>x1+L/2||q.p[1]<y0||q.p[1]>y1)continue;cars.push({p:q.p,u:q.u,flip:i===f.carIds.length-1,depth:sc.P(...q.p)[1]});seen=true}
+  for(const s of states){const a=modelPath(s,sc,0,day,time);if(!a)continue;const f=engine.formations.get(s.unit),L=car.length_over_couplers_mm/1000;
+   let seen=false;for(let i=0;i<f.carIds.length;i++){const offset=(i-(f.carIds.length-1)/2)*L,q=modelPath(s,sc,offset,day,time);if(!q||q.p[0]<x0-L/2||q.p[0]>x1+L/2||q.p[1]<y0||q.p[1]>y1)continue;cars.push({p:q.p,u:q.u,flip:i===f.carIds.length-1,depth:sc.P(...q.p)[1]});seen=true}
    if(seen)visible.push(s.unit+" "+(s.speed<.1?(s.charging?"充電中":"停車中"):s.speed.toFixed(0)+" km/h"));
   }
   cars.sort((a,b)=>a.depth-b.depth);const g=group();for(const c of cars)drawCar(g,c.p,c.u,c.flip,sc);sc.rolling.replaceChildren(g);
