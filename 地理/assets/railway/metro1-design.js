@@ -5313,7 +5313,16 @@ const Metro1Design = {
     "through_stops_per_day": 18,
     "clearance_s": 30,
     "source": "現行GitHubダイヤとカラベイ_鉄道・都市。山岳普通はハヴァレイキ線内。配線・寸法は新規局所設計。中央卸売市場の貨物引込線は未設計。",
-    "operation": "駅構内の停車・折返し・車庫出入庫を表示。駅間接続の走行、駅進入・進出の連動および地理的敷地照合は未実装。"
+    "operation": "朝夕20出入庫・日中20折返し・18途中停車と駅前後96営業走行。現行ダイヤを維持。局所配線の設計値で、隣駅までの地形・全線連動は別工程。",
+    "reserve_units": 1,
+    "platform_tracks": 6,
+    "approach_scope_m": [
+      -1300,
+      1500
+    ],
+    "approach_runs_daily": 96,
+    "terminal_approach_speed_kmh": 25,
+    "through_approach_speed_kmh": 70
   }
 };
 if(typeof module!=='undefined')module.exports=Metro1Design;
