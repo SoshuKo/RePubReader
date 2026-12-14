@@ -20,7 +20,7 @@ function createTransfer(engine,design,trips,options={}){
  // Route requests are conservative: reserve the entire relevant corridor, not just the front car.
  const closure=Number(options.closureSeconds??0);if(!Number.isInteger(closure)||closure<0||closure>600)throw Error("Closure outside permitted window");
  const restrictions=closure?[{resource:"transfer",start:5400,end:5400+closure,owner:"指令閉鎖"}]:[],reservations=[],actions=[];
- const resource=a=>a.metro.from!==a.metro.to&&(a.metro.p===p1||a.metro.p===p2)?"yard":a.loco.from!==a.loco.to||a.metro.from!==a.metro.to?"transfer":null;
+ const resource=a=>a.metro.from!==a.metro.to&&(a.metro.p===p1||a.metro.p===p2)?"yard":a.loco.from!==a.loco.to||a.metro.from!==a.metro.to||a.kind==="機回し・方向変更"||a.kind==="反対側連結・ブレーキ試験"?"transfer":null;
  let delay=0;
  for(const a of planned){
   const length=a.end-a.start,start=a.start+delay,key=resource(a);let granted=start;
@@ -38,7 +38,7 @@ function createTransfer(engine,design,trips,options={}){
   const a=actions.find(a=>a.start<=t&&t<a.end);
   const closed=restrictions.some(r=>r.start<=t&&t<r.end);
   const lock=reservations.find(r=>r.start<=t&&t<r.end);
-  return {aspect:closed?"stop":lock?"proceed":"stop",resource:lock?.resource||a?.waitingFor||null,owner:closed?"指令閉鎖":lock?.owner||null,waiting:!!a?.waitingFor,delaySeconds:a?.delaySeconds||0,closed};
+  return {aspect:closed?"stop":lock?"proceed":"stop",resource:lock?.resource||a?.waitingFor||null,owner:closed?"指令閉鎖":lock?.owner||null,waiting:!!a?.waitingFor,delaySeconds:(a?.delaySeconds||0)+(a?.waitingFor?Math.max(0,t-a.start):0),departureAspect:!closed&&lock&&a?.kind==="牽引出場"?"proceed":"stop",closed};
  }
  function motion(m,T,t,acc,brake){const D=Math.abs(m.to-m.from),sgn=Math.sign(m.to-m.from);if(!D)return {d:m.from,speed:0};const k=1/acc+1/brake,disc=T*T-2*k*D;if(disc<0)throw Error("insufficient time");const v=2*D/(T+Math.sqrt(disc)),ta=v/acc,tb=v/brake;if(v*3.6>20+1e-7)throw Error("speed");let q,s;if(t<ta){q=acc*t*t/2;s=acc*t}else if(t>T-tb){const r=T-t;q=D-brake*r*r/2;s=brake*r}else{q=v*(t-ta/2);s=v}return {d:m.from+sgn*q,speed:s*3.6}}
  function car(m,d,offset,id,type,flip=false){const k=sample(m.p,d),sign=k.u[0]<0?-1:1,q=sample(m.p,d+offset*sign);return {id,type,flip,p:q.p,u:q.u[0]<0?q.u.map(v=>-v):q.u}}
