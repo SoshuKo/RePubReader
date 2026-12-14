@@ -5196,7 +5196,28 @@ const Metro1Design = {
       "traction_mode": "構内L16-02蓄電池牽引、検修後KLV-9自走。充放電・検修装置動作は未計算。",
       "minimum_junction_clearance_m": 94.04
     },
-    "headshunt_note": "独立線ではなく300mの接続引上線を兼用。有効長260m。"
+    "headshunt_note": "独立線ではなく300mの接続引上線を兼用。有効長260m。",
+    "fleet_allocation": {
+      "active_night": 2,
+      "reserve": 1,
+      "parking_peak": 3,
+      "storage_assignments": [
+        {
+          "role": "営業用1",
+          "track": "MD-S1"
+        },
+        {
+          "role": "営業用2",
+          "track": "MD-S2"
+        },
+        {
+          "role": "検修予備",
+          "track": "MD-S3",
+          "unit": "KLV9-MD01"
+        }
+      ],
+      "status": "留置計画。営業編成の本線出入庫は未実装。検修運用MD-X01は予備編成を使用する独立シナリオ。"
+    }
   },
   "mainland_corridor": {
     "id": "HV-TP-MD",
