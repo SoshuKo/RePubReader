@@ -34,6 +34,17 @@ const KLV9Design={
     "limited",
     "airport"
   ],
+  "visual_geometry": {
+    "body_end_inset_m": 0.2,
+    "cab_transition_m": 1.55,
+    "cab_tip_width_ratio": 0.79,
+    "cab_tip_roof_drop_m": 0.33,
+    "wheel_diameter_mm": 860,
+    "bogie_centres_mm": [2900,17100],
+    "bogie_wheelbase_mm": 2400,
+    "pantograph_contact_height_m": 5.1,
+    "source": "既存形式図の外形・車輪配置を基に確定した描画設計。5.1mは局所情景の架線高さ。"
+  },
   "livery": {
     "body": "#e8e9e6",
     "front": "#414747",
