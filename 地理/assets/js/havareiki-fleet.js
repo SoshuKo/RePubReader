@@ -22,7 +22,7 @@ function createFleet(trips,corridor){
  function assignments(day){return roles.map(r=>({...r,unit:maps[((day%cycleDays)+cycleDays)%cycleDays][r.index]}))}
  const stations=[...new Set(roles.flatMap(r=>[r.initial,r.final]))],parking={};
  for(const s of stations){const initial=roles.filter(r=>r.initial===s).length,reserve=reserves.filter(r=>r.station===s).length,events=jobs.flatMap(j=>[...(j.from===s?[{t:j.start,n:-1}]:[]),...(j.to===s?[{t:j.end,n:1}]:[])]).sort((a,b)=>a.t-b.t||a.n-b.n);let count=initial+reserve,peak=count;for(const ev of events){count+=ev.n;peak=Math.max(peak,count);if(count<0)throw Error("Negative parking")}if(count!==initial+reserve)throw Error("Station balance");parking[s]={activeNight:initial,reserve,night:initial+reserve,peak}}
- return {jobs,roles,units,reserves,cycleDays,unitFor,assignments,parking,byTrip,cycles:cycles(roles.map(r=>r.next)).map(c=>c.length)};
+ const stationNames=Object.fromEntries(trips.flatMap(t=>t.events.map(e=>[e.code,e.name])));return {jobs,roles,units,reserves,cycleDays,unitFor,assignments,parking,stationNames,byTrip,cycles:cycles(roles.map(r=>r.next)).map(c=>c.length)};
 }
 function attachFleet(corridor,fleet){return {...corridor,fleet,frame(t,day=0){return corridor.frame(t).map(s=>{const unit=fleet.unitFor(day,s.tripId);if(!unit)throw Error("Unassigned "+s.tripId);return {...s,unit,physicalUnit:unit,cars:s.cars.map((c,i)=>({...c,id:unit+"-"+(i+1)}))}})}}}
 const HavareikiFleet={create:createFleet,attach:attachFleet};
