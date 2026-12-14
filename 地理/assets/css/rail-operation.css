@@ -1,0 +1,33 @@
+/* Detail view uses the existing transport page typography and palette. */
+#railOperation{margin-top:24px;border-top:2px solid var(--green);padding-top:13px}
+.op-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.op-heading h3{margin:0;padding:0;border:0;font-size:18px}
+.op-heading label{display:flex;align-items:center;gap:8px;font-weight:normal}
+.op-heading select{min-height:34px}
+.op-scroll{overflow-x:auto;background:#fff;border:1px solid var(--rule)}
+.op-scroll svg{display:block;width:100%;height:auto;min-width:580px}
+.op-yard-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.op-yard-grid h4{font-size:14px;font-weight:650;margin:0 0 7px}
+.op-yard-grid .op-scroll svg{min-width:380px}
+.op-track{stroke:#4d5654;stroke-width:1.8;fill:none;stroke-linecap:round}
+.op-platform{fill:#c9cdc6;stroke:#89948b;stroke-width:.7}
+.op-shed{fill:#f0f1ed;stroke:#a0aaa2;stroke-width:.8}
+.op-wire{stroke:#397e84;stroke-width:1;stroke-dasharray:3 3;fill:none}
+.op-buffer{stroke:#4d5654;stroke-width:2}
+.op-occupied{stroke:#ad741b;stroke-width:3.5;opacity:.75;stroke-linecap:round}
+.op-car{fill:#dce0dc;stroke:#35453e;stroke-width:1}
+.op-car-stripe{stroke:#9a7400;stroke-width:1.5;fill:none}
+#railOperation svg text{font-family:inherit;fill:var(--ink);font-size:11px}
+#railOperation .op-station{font-size:13px;font-weight:650}
+#railOperation .op-small{font-size:10px;fill:var(--muted)}
+#railOperation .op-unit{font-size:10px;font-weight:650;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.op-table-wrap{overflow-x:auto;margin-top:12px}
+.op-table{border-collapse:collapse;width:100%;background:#fff;font-size:13px;min-width:500px}
+.op-table th,.op-table td{border-bottom:1px solid var(--rule);padding:8px;text-align:left;white-space:nowrap}
+.op-table thead th{background:#eef1eb;font-weight:650;border-top:1px solid var(--rule)}
+.op-table tbody th{font-variant-numeric:tabular-nums}
+.op-table td:nth-last-child(-n+2){text-align:right;font-variant-numeric:tabular-nums}
+#railOperationStatus{margin:7px 0;font-size:13px;color:var(--muted)}
+#railOperationOpen{font-size:.83rem}
+#railUnitDetails{border-top:1px solid var(--rule);padding-top:6px;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.op-yard-grid{grid-template-columns:1fr;gap:12px}.op-heading{align-items:baseline}.op-heading label{font-size:12px}#railOperationOpen{grid-column:1/-1}.op-table td,.op-table th{padding:7px 6px}}
