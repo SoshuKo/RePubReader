@@ -242,7 +242,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
     if(!ps)return null;return pointAt(ps,(d-target.start)/(target.end-target.start));}}
   const ps=sc.edgePoints(s.a,s.b);if(!ps)return null;const d=length(ps);if(!d)return null;return pointAt(ps,s.f+offset/d);
  }
- function attributes(el,attrs){for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v))}
+ function attributes(el,attrs){if(typeof RailStockRenderer!=="undefined")RailStockRenderer.attributes(el,attrs);else{const last=el._railAttributes||(el._railAttributes={});for(const [k,v] of Object.entries(attrs))if(last[k]!==String(v)){el.setAttribute(k,String(v));last[k]=String(v)}}}
  function part(g,index,tag,attrs){if(!g.parts)g.parts=[];let e=g.parts[index];if(!e){e=svg(tag);g.parts[index]=e;g.append(e)}attributes(e,attrs);return e}
  function image(g,index,href,x,y,w,h,matrix){part(g,index,"image",{href,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+matrix.map(n=>n.toFixed(6)).join(" ")+")"})}
  function drawCar(g,p,u,flip,sc,panUp){
@@ -283,7 +283,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   }
   cars.sort((a,b)=>a.depth-b.depth);
   const gs=cars.map(c=>{let g=sc.carGroups.get(c.id);if(!g){g=group();sc.carGroups.set(c.id,g);g.setAttribute("data-car",c.id)}drawCar(g,c.p,c.u,c.flip,sc,c.panUp);return g});
-  const order=cars.map(c=>c.id).join("|");if(order!==sc.order){sc.rolling.replaceChildren(...gs);sc.order=order}
+  const order=cars.map(c=>c.id).join("|");if(order!==sc.order){if(typeof RailStockRenderer!=="undefined")RailStockRenderer.order(sc.rolling,gs);else sc.rolling.replaceChildren(...gs);sc.order=order}
   if(sc.sceneSignals.size)for(const sig of engine.signals(day,time)){const lamp=sc.sceneSignals.get(sig.id);if(lamp)lamp.setAttribute("fill",({proceed:"#42a46b",caution:"#e0b14b",stop:"#c24c41"})[sig.aspect])}
   const label=visible.length?visible.join("　／　"):"表示範囲に車両はありません";if(readout.textContent!==label)readout.textContent=label;
   if(jump&&!sc.yard)jump.disabled=!states.some(s=>stateChainage(s)!==null);

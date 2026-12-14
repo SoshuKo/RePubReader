@@ -70,7 +70,7 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario,dispatch){
   scene={height,cx,cy,cz,P,rolling,scale,order:"",lamps,chargerLamp};applyView();
  }
  function applyView(){if(!scene)return;const c=scene.P([x,y,railZ(x,y)]),z=Number(els.zoom.value)||1,ww=960/z,hh=350/z;els.root.setAttribute("viewBox",[c[0]-ww/2,c[1]-hh/2,ww,hh].map(n=>n.toFixed(3)).join(" "))}
- function image(g,index,src,x,y,w,h,m){let el=g.parts[index];if(!el){el=svg("image");g.parts[index]=el;g.append(el)}for(const [k,v] of Object.entries({href:"assets/railway/"+src,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+m.map(n=>n.toFixed(6)).join(" ")+")"}))el.setAttribute(k,String(v))}
+ function image(g,index,src,x,y,w,h,m){let el=g.parts[index];if(!el){el=svg("image");g.parts[index]=el;g.append(el)}const attrs={href:"assets/railway/"+src,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+m.map(n=>n.toFixed(6)).join(" ")+")"};if(typeof RailStockRenderer!=="undefined")RailStockRenderer.attributes(el,attrs);else{const last=el._railAttributes||(el._railAttributes={});for(const [k,v] of Object.entries(attrs))if(last[k]!==String(v)){el.setAttribute(k,String(v));last[k]=String(v)}}}
  function drawCar(c){let g=carGroups.get(c.id);if(!g){g=group();g.parts=[];g.setAttribute("data-car",c.id);carGroups.set(c.id,g)}
   const isLoco=c.type==="L16",L=isLoco?16:d.vehicle.length_over_couplers_mm/1000,w=isLoco?2.8:d.vehicle.width_mm/1000,H=isLoco?3.9:d.vehicle.roof_height_mm/1000,prefix=isLoco?"klv-l16":"klv-m2",P=scene.P,p=c.p,u=c.u,n=[-u[1],u[0],0],O=P(p),A=P(p.map((v,i)=>v+u[i])),B=P(p.map((v,i)=>v+n[i])),ax=[A[0]-O[0],A[1]-O[1]],ay=[B[0]-O[0],B[1]-O[1]],sgn=c.flip?-1:1,type=c.type.toLowerCase(),at=(a,b,h)=>P(p.map((v,i)=>v+a*u[i]+b*n[i]+(i===2?h:0))),m=(origin)=>[ax[0]*sgn,ax[1]*sgn,0,scene.scale*(scene.height||1),...origin];
   image(g,0,prefix+"-underframe.svg",-L/2,-1.1,L,1.1,m(at(0,gauge/2,0)));
@@ -83,7 +83,7 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario,dispatch){
   const en=states.find(s=>s.unit==="L16-01")?.energy;
   if(scene.chargerLamp)scene.chargerLamp.setAttribute("fill",en?.source==="地上充電"?"#34885b":en?.source==="地上給電"?"#c1a24e":"#76877d");
   if(els.energy){els.energy.hidden=!en;if(en)els.energy.textContent="L16-01　蓄電池 "+(en.soc*100).toFixed(1)+"%（"+en.kwh.toFixed(1)+" kWh）　"+en.source+"　"+(en.batteryKw<-.01?"充電 "+(-en.batteryKw).toFixed(1)+" kW":en.batteryKw>.01?"放電 "+en.batteryKw.toFixed(1)+" kW":"充放電なし")+(en.regenKw>.01?"　回生 "+en.regenKw.toFixed(1)+" kW":"")+(en.gridKw>.01?"　地上受電 "+en.gridKw.toFixed(1)+" kW":"")}
-  const cars=states.flatMap(s=>s.cars).filter(c=>Math.abs(c.p[0]-x)<150&&Math.abs(c.p[1]-y)<55).sort((a,b)=>scene.P(a.p)[1]-scene.P(b.p)[1]);const nodes=cars.map(drawCar),order=cars.map(c=>c.id).join("|");if(scene.order!==order){scene.rolling.replaceChildren(...nodes);scene.order=order}
+  const cars=states.flatMap(s=>s.cars).filter(c=>Math.abs(c.p[0]-x)<150&&Math.abs(c.p[1]-y)<55).sort((a,b)=>scene.P(a.p)[1]-scene.P(b.p)[1]);const nodes=cars.map(drawCar),order=cars.map(c=>c.id).join("|");if(scene.order!==order){if(typeof RailStockRenderer!=="undefined")RailStockRenderer.order(scene.rolling,nodes);else scene.rolling.replaceChildren(...nodes);scene.order=order}
   els.caption.textContent=states.filter(s=>Math.abs(s.p[0]-x)<135&&Math.abs(s.p[1]-y)<45).map(s=>s.unit+" "+stateName(s)+(s.speed>.1?" "+s.speed.toFixed(1)+" km/h":"")).join("　／　")||"表示範囲に車両はありません";previous={day,t,states};
  }
  const blockNodes=new Map();els.blocks.replaceChildren();
