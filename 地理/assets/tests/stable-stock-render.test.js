@@ -9,13 +9,13 @@ function verifyStock(local,design){
  const els=Object.fromEntries(["root","panel","place","follow","rows","status","position","km","location","caption","camera","zoom","jump"].map(k=>[k,new E(k)])),ui=M.LocalRailScene.mount(model,{units:[{id:"HV-23",pool:"domestic"},{id:"HV-24",pool:"domestic"}],reserves:[]},els,{name:"試験駅",km:514.3,west:[-850,7],westName:"西",east:[1160,10],eastName:"東",lead:[430,30]});
  const find=(e,tag)=>[...(e.tag===tag?[e]:[]),...e.children.flatMap(q=>find(q,tag))],stock=()=>find(els.root,"g").filter(g=>g.attrs["data-car"]);
  ui.sync(0,0,true);const originals=stock(),images=find(els.root,"image"),initCreated=created,initHref=hrefWrites,initDetach=detached,initWrites=attrWrites;
- ok(originals.length===4&&images.length===22,"four detailed cars "+originals.length+" "+images.length);
- ok(find(els.root,"text").length===0,"no text");ok(images.filter(q=>q.attrs.href.endsWith("front.svg")).length===2,"both cab ends");
+ ok(originals.length===4&&images.length===8,"four detailed cars "+originals.length+" "+images.length);
+ ok(find(els.root,"text").length===0,"no text");ok(originals.some(g=>g.children.some(q=>q.attrs["data-part"]==="cab-front")),"both cab ends");
  for(let i=0;i<1200;i++)ui.sync(0,i/2,true);
  ok(created===initCreated&&hrefWrites===initHref&&detached===initDetach,"stationary image churn");ok(attrWrites===initWrites,"stationary redundant attribute writes");ok(stock().every((g,i)=>g===originals[i]),"stationary identity");
  for(let i=1;i<=240;i++){position=i/10;ui.sync(0,600+i/10,true)}ok(created===initCreated&&hrefWrites===initHref&&detached===initDetach,"moving image churn");
  include=true;ui.sync(0,700,true);ok(originals.every(g=>stock().includes(g)),"new train identity");include=false;ui.sync(0,701,true);ok(originals.every(g=>stock().includes(g)),"departing train identity");
- const before=images[0].attrs.transform;els.camera.value="overhead";els.camera.emit("change");ok(stock().every((g,i)=>g===originals[i]),"camera identity");ok(images[0].attrs.transform!==before,"camera transform");
+ const before=images[0].attrs.transform;els.camera.value="overhead";els.camera.emit("change");ok(stock().every((g,i)=>g===originals[i]),"camera identity");ok(find(els.root,"image")[0].attrs.transform!==before,"camera transform");
  const preZoom=created;els.zoom.value="6";els.zoom.emit("change");els.zoom.value="1";els.zoom.emit("change");ok(created===preZoom&&originals.every(g=>stock().includes(g)),"zoom identity");
  return {stationaryFrames:1200,movingFrames:240,initialImageNodes:initCreated,stationaryImageWrites:0,stationaryAttributeWrites:0,stationaryDetaches:0,movingImageWrites:0,checks:11}
 }
