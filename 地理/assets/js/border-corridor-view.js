@@ -1,0 +1,1 @@
+const BorderCorridorView={mount(model,fleet,els){return LocalRailScene.mount(model,fleet,els,{name:"ハヴァレイキ線",km:model.spec.chainageKm,stations:model.stations,west:[-850,4.2],westName:"ノビレイ",lead:[800,75]})}};if(typeof module!=="undefined")module.exports=BorderCorridorView;
