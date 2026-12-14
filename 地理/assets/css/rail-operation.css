@@ -64,3 +64,5 @@
 #railOperation,.op-yard-grid,.op-yard-grid>section,.op-scroll,.op-table-wrap,.op-block-section{min-width:0;max-width:100%}
 .op-yard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:760px){.op-yard-grid{grid-template-columns:minmax(0,1fr)}.map-layout{grid-template-columns:minmax(0,1fr)}.op-heading .op-controls{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.op-heading label{min-width:0;display:grid;gap:3px}.op-heading select{width:100%;font-size:16px}.op-diorama-position{grid-template-columns:minmax(0,1fr) auto}}
+
+.op-diorama-position .op-km-entry{grid-column:auto;display:flex;align-items:center;gap:4px}.op-km-entry input{min-width:0;width:6.5em;padding:4px;border:1px solid var(--rule);font-size:16px;background:white}.op-follow{grid-column:1/-1;display:flex;gap:8px 12px;flex-wrap:wrap;align-items:end}.op-follow label{grid-column:auto;display:flex;align-items:center;gap:6px}.op-follow select{font-size:16px;min-width:0}.op-diorama-window svg{touch-action:pan-y;cursor:grab}.op-diorama-window svg[data-zoom="1"]{touch-action:pan-y}

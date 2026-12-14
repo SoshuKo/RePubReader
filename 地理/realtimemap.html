@@ -10,7 +10,7 @@
 <meta property="og:description" content="カラベイ教導国の地理と鉄道・地下鉄の交通案内。">
 <meta property="og:image" content="https://soshuko.github.io/RePubReader/assets/images/アイコン.png">
 <link rel="stylesheet" href="assets/css/transport.css">
-<link rel="stylesheet" href="assets/css/rail-operation.css?v=6">
+<link rel="stylesheet" href="assets/css/rail-operation.css?v=7">
 <link rel="stylesheet" href="assets/css/rail-lcd.css?v=5">
 <script defer src="../assets/reader/analytics.js?v=f57db07b2392"></script>
 <script defer src="assets/js/rail-network.js"></script>
@@ -21,8 +21,8 @@
 <script defer src="assets/js/rail-operation-data.js?v=1"></script>
 <script defer src="assets/js/rail-operation.js?v=2"></script>
 <script defer src="assets/js/rail-dispatch.js?v=2"></script>
-<script defer src="assets/js/rail-diorama.js?v=5"></script>
-<script defer src="assets/js/rail-operation-view.js?v=7"></script>
+<script defer src="assets/js/rail-diorama.js?v=6"></script>
+<script defer src="assets/js/rail-operation-view.js?v=8"></script>
 <script defer src="assets/js/transport.js?v=operation3"></script>
 </head>
 <body>
@@ -37,11 +37,11 @@
 <div class="op-heading"><h3 id="railOperationTitle">ツァパ線　運行詳細</h3><div class="op-controls"><label>運行条件<select id="railOperationDelay"><option value="0">通常運行</option><option value="5">下り始発＋5分</option><option value="10">下り始発＋10分</option><option value="20">下り始発＋20分</option><option value="120">駅間信号停止（2分）</option></select></label><label>編成運用日<select id="railOperationDay"><option value="0">第1日</option><option value="1">第2日</option><option value="2">第3日</option><option value="3">第4日</option></select></label></div></div>
 <p id="railOperationStatus"></p>
 <section class="op-diorama" aria-labelledby="railDioramaTitle">
- <div class="op-diorama-toolbar"><h4 id="railDioramaTitle">鉄道情景</h4><div class="op-controls"><label>観察場所<select id="railDioramaScene"><option value="0A">ダリギナセイ駅</option><option value="B01">4.185km・閉塞信号</option><option value="70">キラアネイ駅</option><option value="71" selected>キラゴー駅</option><option value="72">キラツァパ駅</option><option value="73">ノツァパ駅</option><option value="74">ノゴー駅</option><option value="D">ダリギナセイ車両基地</option><option value="N">ノゴー留置所</option><optgroup label="駅間の情景"><option value="L0">ダリギナセイ―キラアネイ</option><option value="L1">キラアネイ―キラゴー</option><option value="L2">キラゴー―キラツァパ</option><option value="L3">キラツァパ―ノツァパ（海底トンネル）</option><option value="L4">ノツァパ―ノゴー</option></optgroup></select></label><label>視点<select id="railDioramaCamera"><option value="oblique">斜め</option><option value="overhead">俯瞰</option></select></label><label>倍率<select id="railDioramaZoom"><option value="1">全景</option><option value="1.5">1.5倍</option><option value="2.5">2.5倍</option></select></label></div></div>
- <div id="railDioramaPositionPanel" class="op-diorama-position" hidden><label for="railDioramaPosition" id="railDioramaPositionLabel">観察位置</label><input id="railDioramaPosition" type="range" min="120" max="39480" step="1" value="8000"><button id="railDioramaJump" type="button">列車位置へ</button></div>
+ <div class="op-diorama-toolbar"><h4 id="railDioramaTitle">鉄道情景</h4><div class="op-controls"><label>移動先<select id="railDioramaScene"><option value="line" selected>ツァパ線全線・連続情景</option><option value="0A">ダリギナセイ駅</option><option value="B01">4.185km・閉塞信号</option><option value="70">キラアネイ駅</option><option value="71">キラゴー駅</option><option value="72">キラツァパ駅</option><option value="73">ノツァパ駅</option><option value="74">ノゴー駅</option><option value="D">ダリギナセイ車両基地</option><option value="N">ノゴー留置所</option></select></label><label>視点<select id="railDioramaCamera"><option value="oblique">斜め</option><option value="overhead">俯瞰</option></select></label><label>倍率<select id="railDioramaZoom"><option value="1">全景</option><option value="1.5">1.5倍</option><option value="2.5">2.5倍</option></select></label></div></div>
+ <div id="railDioramaPositionPanel" class="op-diorama-position" hidden><label for="railDioramaPosition" id="railDioramaPositionLabel">観察位置</label><input id="railDioramaPosition" type="range" min="0" max="103300" step="1" value="0"><label class="op-km-entry">km <input id="railDioramaKm" type="number" min="0" max="103.3" step=".001" value="0" inputmode="decimal"></label><div class="op-follow"><label>追跡編成<select id="railDioramaFollow"><option value="">自由移動</option><option>EV01</option><option>EV02</option><option>EV03</option><option>EV04</option></select></label><button id="railDioramaJump" type="button">最寄り列車を追跡</button></div></div>
  <div class="op-diorama-window"><svg id="railDiorama" viewBox="0 0 960 350" tabindex="0" role="img" aria-label="Nゲージ風の鉄道情景。運行時刻と連動する車両と線路"></svg></div>
  <p id="railDioramaReadout" class="op-diorama-caption"></p>
- <p class="fine">KLV-EV1形の形式図を使用した模型風表示。視点を切り替え、拡大中はドラッグまたは矢印キーで移動できます。架線と出発信号は設備データに対応し、パンタグラフは運行・充電状態に応じて表示します。駅間は位置スライダーで移動し、列車位置へボタンで走行中の列車を表示します。縦断勾配・海底トンネルは設計値に対応。水平曲線と地表の景観は観察用の表現で、測量図ではありません。トンネルは内部が見える断面表示です。</p>
+ <p class="fine">KLV-EV1形の形式図を使用した模型風表示。視点を切り替え、拡大中はドラッグまたは矢印キーで移動できます。架線と出発信号は設備データに対応し、パンタグラフは運行・充電状態に応じて表示します。全線103.3kmの連続情景。駅名は移動先のショートカットです。全景では左右ドラッグ・矢印キー、スライダー・キロ程入力で駅間を越えて移動できます。追跡編成を選ぶと駅・駅間・トンネルを通して同じ編成に追従します。基地は個別表示です。縦断勾配・海底トンネルは設計値に対応。水平曲線と地表の景観は観察用の表現で、測量図ではありません。トンネルは内部が見える断面表示です。</p>
 </section>
 <h4 class="op-diagram-title">運行配線図</h4>
 <div class="op-scroll"><svg id="railOperationRoute" viewBox="0 0 920 145" role="img" aria-label="ツァパ線の配線と列車位置"></svg></div>
