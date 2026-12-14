@@ -5099,6 +5099,61 @@ const Metro1Design = {
     "transfer_line_infrastructure_only": true,
     "verification": "86400 sampled seconds; collision and block checks on Line 1, not independent engineering certification",
     "geometry": "local engineering coordinate system; exact turnouts and harbor survey remain outstanding"
+  },
+  "transfer_operation": {
+    "id": "M1-X01",
+    "metro_unit": "M1-17",
+    "locomotive": "L16-02",
+    "description": "非定期の搬入出訓練。ダレイ予備編成と機関車で受渡・牽引出場・推進入場・復帰を再現。",
+    "window_min": [
+      60,
+      180
+    ],
+    "completion_min": 177,
+    "train_length_m": 136,
+    "loaded_mass_t": 360,
+    "power_mode": "蓄電池走行",
+    "charger": {
+      "track": "HV-DL-R",
+      "dc_output_kw": 60,
+      "efficiency": 0.92
+    },
+    "mechanical": {
+      "mass_t": 360,
+      "grade_permille": 10,
+      "accel_m_s2": 0.15,
+      "brake_m_s2": 0.3,
+      "rolling_resistance_permille": 3,
+      "required_tractive_force_kn": 99.9108,
+      "required_brake_force_kn": 143.316
+    }
+  },
+  "maridia_depot": {
+    "id": "MD",
+    "name": "イラー・マリディア総合車庫",
+    "source": "カラベイ_都市（マリディア駅と総合車庫の存在）",
+    "geometry_status": "新規設計の局所連続線形。実地測量ではない。全線運用確定後に収容能力照査が必要。",
+    "junction_chainage_from_yila_m": 30500,
+    "distance_before_maridia_m": 2500,
+    "mainline_chainage_from_transfer_junction_m": 22500,
+    "mainline_extension_to_maridia_m": 25000,
+    "rail_elevation_m": 5,
+    "track_spacing_m": 6,
+    "lead_m": 300,
+    "lead_limit_kmh": 25,
+    "storage_tracks": 8,
+    "storage_length_m": 220,
+    "inspection_tracks": 2,
+    "inspection_length_m": 220,
+    "wash_tracks": 1,
+    "wash_length_m": 220,
+    "reception_tracks": 2,
+    "reception_length_m": 250,
+    "locomotive_tracks": 2,
+    "locomotive_length_m": 80,
+    "headshunt_length_m": 260,
+    "connection": "ハヴァレイキ線下り側から分岐、上下渡り線、車庫内受渡・留置・検修へ接続。搬入出線分岐と同一線路モデル上に配置。",
+    "operation_status": "線路設備のみ。総合車庫発着の実編成・営業列車のイラー中央―マリディア区間走行・進路制御は未実装。"
   }
 };
 if(typeof module!=='undefined')module.exports=Metro1Design;
