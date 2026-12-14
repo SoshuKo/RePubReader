@@ -295,7 +295,14 @@ const Metro2Design = {
       "headshunt_effective_length_m": 150,
       "lead_length_m": 220,
       "yard_speed_kmh": 20,
-      "reserve_storage": "MZ-S6"
+      "reserve_storage": "MZ-S6",
+      "external_transfer": {
+        "id": "M2-TL",
+        "reception_tracks": 2,
+        "reception_length_m": 180,
+        "runaround_tracks": 1,
+        "headshunt_length_m": 180
+      }
     },
     {
       "id": "IM",
@@ -4718,6 +4725,211 @@ const Metro2Design = {
       "共通技術規格書第002版"
     ],
     "new_design": "Vehicle, depths, station cross-sections, terminal tracks, yard locations and operations are newly adopted fictional engineering settings. Relative depths are measured below a local flat design datum; no surveyed terrain is implied."
+  },
+  "transfer_link": {
+    "id": "M2-TL",
+    "name": "マラゼイ車輌搬入出線",
+    "purpose": "non-revenue rolling stock delivery, removal, rescue and engineering vehicle transfer",
+    "connection": {
+      "line": "ハヴァレイキ線",
+      "from_station": "26",
+      "to_station": "27",
+      "segment_length_m": 32300,
+      "chainage_from_naki_m": 29800,
+      "distance_before_arkei_central_m": 2500,
+      "node": "HV-MZ-J",
+      "junction": "single branch off down main, controlled crossover to up main",
+      "mainline_turnout_limit_kmh": 40,
+      "mainline_reception_track": {
+        "id": "HV-MZ-R",
+        "effective_length_m": 200
+      },
+      "mainline_running_tracks_unchanged": true
+    },
+    "destination": {
+      "site": "MZ",
+      "node": "MZ-TL-J",
+      "connection": "outer yard throat; no traversal of passenger platforms",
+      "reception_tracks": [
+        {
+          "id": "MZ-T1",
+          "effective_length_m": 180
+        },
+        {
+          "id": "MZ-T2",
+          "effective_length_m": 180
+        }
+      ],
+      "runaround_track": {
+        "id": "MZ-TB",
+        "effective_length_m": 180
+      },
+      "headshunt": {
+        "id": "MZ-TH",
+        "effective_length_m": 180
+      },
+      "storage_tracks_unchanged": 6,
+      "inspection_tracks_unchanged": 1,
+      "wash_tracks_unchanged": 1
+    },
+    "length_m": 2600,
+    "track_count": 1,
+    "gauge_mm": 1468.5,
+    "voltage_v": 1500,
+    "overhead": {
+      "surface": "conventional catenary",
+      "tunnel": "rigid overhead conductor",
+      "section_break_m": 400,
+      "independent_isolation": true,
+      "contact_height_m": 4.9,
+      "underground_contact_height_m": 4.5
+    },
+    "max_speed_kmh": 40,
+    "yard_speed_kmh": 20,
+    "minimum_radius_m": 250,
+    "turnout_minimum_radius_m": 150,
+    "vertical_curve_length_m": 100,
+    "vertical_profile": [
+      [
+        0,
+        0
+      ],
+      [
+        400,
+        0
+      ],
+      [
+        2000,
+        -22
+      ],
+      [
+        2600,
+        -22
+      ]
+    ],
+    "portal_chainage_m": 400,
+    "tunnel": {
+      "internal_width_m": 5,
+      "internal_height_m": 6,
+      "single_track": true
+    },
+    "design_datum": "rail elevation at junction is set to local design datum 0; depot rail elevation -22m relative to same datum; actual surveyed alignment not specified",
+    "maximum_transfer_train_length_m": 150,
+    "maximum_loaded_axle_t": 20,
+    "permitted_vehicles": [
+      "KLV-M2",
+      "compatible electric transfer locomotive",
+      "compatible engineering and rescue vehicles"
+    ],
+    "coupling": "approved adapter between automatic freight coupler and metro tightlock where needed; continuous compatible brake and brake test required",
+    "route_protection": {
+      "exclusive_single_track": true,
+      "ats": true,
+      "direction_lock": true,
+      "trap_points_at_both_interfaces": true,
+      "interlocked_mainline_crossover": true,
+      "occupancy_detection": true,
+      "independent_power_section": true,
+      "mainline_and_yard_route_conflict_check": true
+    },
+    "operations": {
+      "regular_passenger_trips": false,
+      "regular_freight_trips": false,
+      "ad_hoc_only": true,
+      "planned_window_min": [
+        60,
+        180
+      ],
+      "required_dispatch_approval": true,
+      "required_maintenance_clearance": true,
+      "normal_entry": "delivery train enters mainline reception track, receives branch authority, proceeds to MZ-T1 or MZ-T2; detach locomotive and run around if required; yard tractor or compatible metro control moves consist to inspection",
+      "normal_exit": "reverse procedure; brake test and mainline route clearance before departure",
+      "operation_model": "physical car IDs retained through mainline/branch/depot; non-revenue movements are separate from passenger timetable"
+    },
+    "graph": {
+      "nodes": [
+        "HV-D",
+        "HV-U",
+        "HV-MZ-J",
+        "HV-MZ-R",
+        "TL-P",
+        "TL-B",
+        "MZ-TL-J",
+        "MZ-T1",
+        "MZ-T2",
+        "MZ-TB",
+        "MZ-TH",
+        "MZ-YARD"
+      ],
+      "edges": [
+        [
+          "HV-D",
+          "HV-MZ-J"
+        ],
+        [
+          "HV-U",
+          "HV-MZ-J"
+        ],
+        [
+          "HV-MZ-R",
+          "HV-MZ-J"
+        ],
+        [
+          "HV-MZ-J",
+          "TL-P"
+        ],
+        [
+          "TL-P",
+          "TL-B"
+        ],
+        [
+          "TL-B",
+          "MZ-TL-J"
+        ],
+        [
+          "MZ-TL-J",
+          "MZ-T1"
+        ],
+        [
+          "MZ-TL-J",
+          "MZ-T2"
+        ],
+        [
+          "MZ-TL-J",
+          "MZ-TB"
+        ],
+        [
+          "MZ-T1",
+          "MZ-TH"
+        ],
+        [
+          "MZ-T2",
+          "MZ-TH"
+        ],
+        [
+          "MZ-TB",
+          "MZ-TH"
+        ],
+        [
+          "MZ-TH",
+          "MZ-YARD"
+        ]
+      ],
+      "branch_edges_m": [
+        400,
+        1600,
+        600
+      ]
+    },
+    "validation": {
+      "max_grade_permille": 13.75,
+      "scheduled_mainline_crossings": 62,
+      "earliest_mainline_segment_entry_min": 373.1818181818182,
+      "latest_mainline_segment_exit_min": 1373.090909090909,
+      "scheduled_overlap_in_window": 0,
+      "existing_metro_services_unchanged": 194,
+      "scope": "engineering design and timetable check; physical alignment, interlocking and traction verification to be implemented"
+    }
   }
 };
 if(typeof module!=='undefined')module.exports=Metro2Design;
