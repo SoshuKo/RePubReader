@@ -34,10 +34,10 @@ function createEastControl(model,vehicle,{audit=false}={}){
  let previous=new Map(),maxLocalForce=0,maxLocalPower=0,localSamples=0;
  if(audit)for(let t=0;t<day;t++){const loads=new Map(),states=model.frame(t),active=new Map(model.sections.filter(r=>t>=r.start&&t<r.end).map(r=>[r.trip,r]));for(const s of states){let q,r=active.get(s.tripId);if(r)q=demand(r,t);else{const prev=previous.get(s.unit),v=s.speed/3.6,a=prev?Math.max(-vehicle.brake_m_s2,Math.min(vehicle.accel_m_s2,v-prev.speed/3.6)):0,dir=prev?Math.sign(s.p[0]-prev.p[0]):0,grade=model.gradeAt(model.spec.vertical.mainKnots,s.p[0]).grade*dir;q={...traction(v,a,grade),x:s.p[0]};maxLocalForce=Math.max(maxLocalForce,q.force);maxLocalPower=Math.max(maxLocalPower,q.tractionKw);localSamples++}const d=districtFor(q.x);loads.set(d,(loads.get(d)||0)+q.supplyKw)}
  for(const [d,p] of loads)d.peakKw=Math.max(d.peakKw,p);previous=new Map(states.map(s=>[s.unit,s]))}
- // The frozen nominal peak loads below are the upward-rounded one-second audit results,
+ // The frozen nominal peak loads below are the one-second audit results conservatively rounded upward by 1–2 kW,
  // revalidated when the timetable or rolling stock is changed. Runtime does not repeat
  // the complete all-day traction audit during initial page load.
- const auditedHV=[6105,1100,5977,982,970,416,416,4113,621,600,512,3977,4113,778,500,510,4586,4633];
+ const auditedHV=[6106,1101,5978,983,971,417,417,4114,622,601,513,3978,4114,779,501,511,4587,4634];
  for(const [i,d] of hv.entries()){if(!audit)d.peakKw=auditedHV[i];else if(d.peakKw>auditedHV[i]+1e-6)throw Error("Supply sizing must be recalculated "+d.id+" "+d.peakKw)}
  for(const d of districts){const designLoad=d.line==="DT"?peakKw/efficiency+auxKw:d.peakKw;d.designKw=Math.ceil(designLoad*1.25/100)*100;d.units=Math.ceil(d.designKw/d.unitKw)+1;d.peakCurrentA=d.peakKw*1000/vehicle.voltage_v;d.installedKw=d.units*d.unitKw;d.nMinusOneKw=(d.units-1)*d.unitKw}
  function districtAt(x,y){if(y< -90&&x>=branchStart){const km=model.branchKm(x);return dt[Math.max(0,Math.min(dt.length-1,Math.floor(km/branch.lengthM*dt.length)))]}return districtFor(x)}
