@@ -5277,7 +5277,20 @@ const Metro1Design = {
       "y_max": -35
     },
     "source": "1984年竣工のタネイ・トライポート人工島、既存地下鉄留置所と幹線駅、現行GitHubダイヤの留置需要。南側区画・寸法・配線は新規設計。空港制限表面・港湾用地との地理照合は未実施。",
-    "operation": "営業18編成・予備2編成。独立した単線連絡線と順次分岐の梯子線。駅方面上下線に接続。個別入出庫ダイヤと動的連動は別工程。"
+    "operation": "営業18編成・予備2編成。1日36回の朝夕出入庫を営業運用IDに接続し、夜間の番線を26日周期で継承。S19・S20は予備専用。日中全折返し・動的信号連動・港湾空港敷地の測量照合は未実装。",
+    "active_units": 18,
+    "reserve_units": 2,
+    "rail_elements": 62,
+    "total_track_length_m": 6806.333774376093,
+    "route_length_m": [
+      488.4224156347975,
+      1310.8482639798688
+    ],
+    "run_seconds": [
+      96,
+      215
+    ],
+    "shared_lead_clearance_s": 15
   }
 };
 if(typeof module!=='undefined')module.exports=Metro1Design;
