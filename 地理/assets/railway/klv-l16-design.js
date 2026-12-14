@@ -50,6 +50,10 @@ const KLVL16Design = {
     {
       "id": "L16-01",
       "allocation": "マラゼイ車輌搬入出担当"
+    },
+    {
+      "id": "L16-02",
+      "allocation": "イラー・ダレイ車輌搬入出担当"
     }
   ],
   "livery": {
