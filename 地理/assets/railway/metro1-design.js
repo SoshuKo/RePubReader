@@ -5291,6 +5291,29 @@ const Metro1Design = {
       215
     ],
     "shared_lead_clearance_s": 15
+  },
+  "radeiki_depot": {
+    "id": "RD",
+    "station_code": "29",
+    "station_name": "ラデイキ",
+    "chainage_km": 275.3,
+    "storage_tracks": 11,
+    "storage_length_m": 180,
+    "track_spacing_m": 6,
+    "active_units": 10,
+    "reserve_unit": "HV-R03",
+    "through_tracks": 2,
+    "terminal_tracks": 4,
+    "terminal_track_length_m": 340,
+    "voltage_v": 1500,
+    "gauge_mm": 1468.5,
+    "speed_kmh": 20,
+    "night_moves_per_day": 20,
+    "day_turns_per_day": 20,
+    "through_stops_per_day": 18,
+    "clearance_s": 30,
+    "source": "現行GitHubダイヤとカラベイ_鉄道・都市。山岳普通はハヴァレイキ線内。配線・寸法は新規局所設計。中央卸売市場の貨物引込線は未設計。",
+    "operation": "駅構内の停車・折返し・車庫出入庫を表示。駅間接続の走行、駅進入・進出の連動および地理的敷地照合は未実装。"
   }
 };
 if(typeof module!=='undefined')module.exports=Metro1Design;
