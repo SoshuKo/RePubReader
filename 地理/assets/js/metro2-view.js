@@ -24,10 +24,10 @@ function mountMetro2(engine,els,onDay,onOpen){
   // slab remain visible. Draw the continuous design level, not a station card.
   ground(land,lo,hi,cy-38,cy+38,-.23,"#a4a39a");
   const regions=[];
-  if(lo<0){if(hi>-1000)regions.push([Math.max(lo,-1000),Math.min(hi,0),"yard"]);if(lo<-440)regions.push([lo,Math.min(hi,-440),"transfer"])}
+  if(lo<0){if(lo<-1000)regions.push([lo,Math.min(hi,-1000),"transfer"]);if(hi>-1000&&lo<-440)regions.push([Math.max(lo,-1000),Math.min(hi,-440),"yardCombined"]);if(hi>-440)regions.push([Math.max(lo,-440),Math.min(hi,0),"yard"])}
   if(hi>0&&lo<8000)regions.push([Math.max(lo,0),Math.min(hi,8000),"main"]);
   if(hi>8000)regions.push([Math.max(lo,8000),hi,"yard"]);
-  for(const [a,b,kind] of regions){if(b<=a)continue;const far=kind==="main"?-4.5:kind==="transfer"?branchY-3:-31,near=kind==="main"?4.5:kind==="transfer"?branchY+3:31;
+  for(const [a,b,kind] of regions){if(b<=a)continue;const far=kind==="main"?-4.5:kind==="transfer"?branchY-3:-31,near=kind==="main"?4.5:kind==="transfer"?branchY+3:kind==="yardCombined"?branchY+12:31;
    const cuts=[a,b,...d.line.stations.flatMap(s=>[s.chainage_m-75,s.chainage_m+75]).filter(v=>v>a&&v<b),...[220,7780,branchEnd[0],branchJ[0]+d.transfer_link.portal_chainage_m].filter(v=>v>a&&v<b)].sort((a,b)=>a-b);
    for(let i=1;i<cuts.length;i++){const a=cuts[i-1],b=cuts[i],mid=(a+b)/2,st=d.line.stations.find(s=>Math.abs(s.chainage_m-mid)<75),wide=kind==="main"&&(mid<220||mid>7780),reception=kind==="transfer"&&mid>branchEnd[0],f=st?-st.station_box_internal_width_m/2:wide?-14:reception?branchY-12:far,n=st?st.station_box_internal_width_m/2:wide?14:reception?branchY+12:near;
     if(kind==="transfer"&&mid<branchJ[0]+d.transfer_link.portal_chainage_m){ground(land,a,b,f-7,n+7,-.2,"#9da98e");continue}
