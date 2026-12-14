@@ -8,7 +8,7 @@ function mountMetro2(engine,els,onDay,onOpen){
  let x=0,y=0,scene=null,previous=null,follow="",raf=null,anchor=null,lastPaint=0,drag=null,carGroups=new Map();
  const branchJ=engine.nodes.get("HV-MZ-J"),branchEnd=engine.nodes.get("MZ-TL-J"),branchY=branchEnd[1];
  function railZ(x,y){if(y>40&&x<=branchEnd[0]){const p=d.transfer_link.vertical_profile,s=clamp(x-branchJ[0],0,d.transfer_link.length_m);let i=0;while(i<p.length-2&&s>p[i+1][0])i++;return p[i][1]+(p[i+1][1]-p[i][1])*(s-p[i][0])/(p[i+1][0]-p[i][0])}return engine.elevation(x)}
- function defaultY(x){return x<branchEnd[0]+450?branchY:x< -470&&x>=branchEnd[0]+450?0:0}
+ function defaultY(x){const f=clamp((-440-x)/210,0,1);return branchY*f*f*(3-2*f)}
  function setCamera(nx,ny){x=clamp(nx,min,max);y=Number.isFinite(ny)?clamp(ny,-35,85):defaultY(x)}
  function manual(nx,ny){follow="";els.follow.value="";setCamera(nx,ny);if(previous)render(previous.day,previous.t,previous.states)}
  const loc=(p)=>{const [x,y]=p;if(x<branchEnd[0]+25&&y>40){if(x<branchJ[0]+50)return "ハヴァレイキ線分岐点";return "マラゼイ車輌搬入出線"}if(y>39&&x<0)return "車輌受渡設備";if(x< -100)return d.sites[0].name;if(x>8100)return d.sites[1].name;const s=d.line.stations.find(s=>Math.abs(s.chainage_m-x)<90);if(s)return s.name+"駅";const i=d.line.stations.findIndex(s=>s.chainage_m>x);return i>0?d.line.stations[i-1].name+"―"+d.line.stations[i].name:d.line.name};
@@ -24,12 +24,12 @@ function mountMetro2(engine,els,onDay,onOpen){
   // slab remain visible. Draw the continuous design level, not a station card.
   ground(land,lo,hi,cy-38,cy+38,-.23,"#a4a39a");
   const regions=[];
-  if(lo<0)regions.push([lo,Math.min(hi,0),cy>35?"transfer":"yard"]);
+  if(lo<0){if(hi>-1000)regions.push([Math.max(lo,-1000),Math.min(hi,0),"yard"]);if(lo<-440)regions.push([lo,Math.min(hi,-440),"transfer"])}
   if(hi>0&&lo<8000)regions.push([Math.max(lo,0),Math.min(hi,8000),"main"]);
   if(hi>8000)regions.push([Math.max(lo,8000),hi,"yard"]);
   for(const [a,b,kind] of regions){if(b<=a)continue;const far=kind==="main"?-4.5:kind==="transfer"?branchY-3:-31,near=kind==="main"?4.5:kind==="transfer"?branchY+3:31;
-   const cuts=[a,b,...d.line.stations.flatMap(s=>[s.chainage_m-75,s.chainage_m+75]).filter(v=>v>a&&v<b),...(kind==="transfer"?[branchJ[0]+d.transfer_link.portal_chainage_m].filter(v=>v>a&&v<b):[])].sort((a,b)=>a-b);
-   for(let i=1;i<cuts.length;i++){const a=cuts[i-1],b=cuts[i],mid=(a+b)/2,st=d.line.stations.find(s=>Math.abs(s.chainage_m-mid)<75),f=st?-st.station_box_internal_width_m/2:far,n=st?st.station_box_internal_width_m/2:near;
+   const cuts=[a,b,...d.line.stations.flatMap(s=>[s.chainage_m-75,s.chainage_m+75]).filter(v=>v>a&&v<b),...[220,7780,branchEnd[0],branchJ[0]+d.transfer_link.portal_chainage_m].filter(v=>v>a&&v<b)].sort((a,b)=>a-b);
+   for(let i=1;i<cuts.length;i++){const a=cuts[i-1],b=cuts[i],mid=(a+b)/2,st=d.line.stations.find(s=>Math.abs(s.chainage_m-mid)<75),wide=kind==="main"&&(mid<220||mid>7780),reception=kind==="transfer"&&mid>branchEnd[0],f=st?-st.station_box_internal_width_m/2:wide?-14:reception?branchY-12:far,n=st?st.station_box_internal_width_m/2:wide?14:reception?branchY+12:near;
     if(kind==="transfer"&&mid<branchJ[0]+d.transfer_link.portal_chainage_m){ground(land,a,b,f-7,n+7,-.2,"#9da98e");continue}
     ground(land,a,b,f,n,-.12,"#858d88");
     const ht=st?6.5:6,nSeg=Math.max(1,Math.ceil((b-a)/10)),xs=Array.from({length:nSeg+1},(_,j)=>a+(b-a)*j/nSeg);
@@ -98,7 +98,7 @@ function mountMetro2(engine,els,onDay,onOpen){
  els.place.addEventListener("change",()=>{const p=shortcuts.get(els.place.value);if(p)manual(...p);els.place.value=""});
  els.day.addEventListener("change",()=>onDay(Number(els.day.value)));els.open.addEventListener("click",onOpen);
  els.position.addEventListener("input",()=>manual(Number(els.position.value)));els.km.addEventListener("change",()=>manual(Number(els.km.value)*1000));els.follow.addEventListener("change",()=>startFollow(els.follow.value));els.zoom.addEventListener("change",applyView);
- els.root.addEventListener("pointerdown",e=>{if(e.button!==0)return;const r=els.root.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,baseX:x,baseY:y,factor:960/(Number(els.zoom.value)||1)/r.width/scene.scale};els.root.setPointerCapture?.(e.pointerId)});
+ els.root.addEventListener("pointerdown",e=>{if(e.button!==0||!scene)return;const r=els.root.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,baseX:x,baseY:y,factor:960/(Number(els.zoom.value)||1)/r.width/scene.scale};els.root.setPointerCapture?.(e.pointerId)});
  els.root.addEventListener("pointermove",e=>{if(drag?.id!==e.pointerId)return;manual(drag.baseX-(e.clientX-drag.x)*drag.factor,drag.baseY-(e.clientY-drag.y)*drag.factor*.65)});
  const end=e=>{if(drag?.id===e.pointerId)drag=null};els.root.addEventListener("pointerup",end);els.root.addEventListener("pointercancel",end);
  els.root.addEventListener("keydown",e=>{const p={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];if(p){e.preventDefault();manual(x+p[0],y+p[1])}});
