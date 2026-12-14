@@ -73,7 +73,13 @@ const RailOperationView = {
    for(const [y,label] of [[44,"下り"],[97,"上り"]])background.append(svg("text",{x:8,y:y+4,class:"op-small"},label));
    for(const st of engine.stations.values()){const x=xkm(st.km);background.append(svg("line",{x1:x,x2:x,y1:23,y2:112,class:"op-block-guide"}),svg("text",{x,y:15,"text-anchor":st.km===0?"start":st.km===103.3?"end":"middle",class:"op-small"},st.name))}
    for(const b of engine.blocks(0,0)){const x=xkm(Math.min(b.km0,b.km1)),w=Math.max(.7,Math.abs(xkm(b.km1)-xkm(b.km0))),r=svg("rect",{x,y:63,width:w,height:15,class:"op-block-free"}),title=svg("title",{},b.id);r.append(title);blocks.append(r);blockItems.set(b.id,{r,title})}
-   for(const sig of engine.signals(0,0)){const dir=sig.direction==="down",y=dir?44:97,x=xkm(sig.km),g=svg("g"),lamp=svg("circle",{cx:x,cy:y,r:2.7,class:"op-signal op-stop"}),title=svg("title",{},sig.id);g.append(title,lamp);signals.append(g);signalItems.set(sig.id,{lamp,title})}
+   const lanes={down:[-Infinity,-Infinity,-Infinity,-Infinity],up:[-Infinity,-Infinity,-Infinity,-Infinity]};
+   for(const sig of engine.signals(0,0).sort((a,b)=>a.km-b.km||a.id.localeCompare(b.id))){
+    const dir=sig.direction==="down",x=xkm(sig.km),row=lanes[sig.direction],lane=row.findIndex(last=>x-last>=7);
+    if(lane<0)throw Error("Signal strip lane capacity");row[lane]=x;
+    const y=dir?50-lane*8:92+lane*8,g=svg("g"),lamp=svg("circle",{cx:x,cy:y,r:2.7,class:"op-signal op-stop"}),title=svg("title",{},sig.id);
+    g.append(title,lamp);signals.append(g);signalItems.set(sig.id,{lamp,title})
+   }
   }
   function updateBlocks(day,seconds,signalStates){
    if(!blockView)return;const bs=engine.blocks(day,seconds);
