@@ -27,7 +27,17 @@ const RailOperationView = {
    for(let i=0;i<s.tracks.length;i++){const y=61+i*29,x=166+(i+1)*19,id=s.tracks[i].id;m.set(siteId+"-J"+(i+1),[x,y]);m.set(id,[385,y]);m.set(id+"-B",[439,y]);}
    return m;
   }
-  function edgeLine(e,coords,attrs={}){const a=coords.get(e.a),b=coords.get(e.b);if(!a||!b)return null;return svg("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],...attrs});}
+  function edgePoints(aId,bId,coords){
+   const a=coords.get(aId),b=coords.get(bId);if(!a||!b)return null;
+   const dx=b[0]-a[0],d=Math.abs(dx),sign=Math.sign(dx);
+   if(!d||a[1]===b[1])return [a,b];
+   const pts=[a],stub=Math.min(26,d*.42);
+   if(engine.tracks.has(aId))pts.push([a[0]+sign*stub,a[1]]);
+   if(engine.tracks.has(bId))pts.push([b[0]-sign*stub,b[1]]);
+   pts.push(b);return pts;
+  }
+  function edgeLine(e,coords,attrs={}){const pts=edgePoints(e.a,e.b,coords);return pts?svg("polyline",{points:pts.map(p=>p.join(",")).join(" "),...attrs}):null;}
+  function along(pts,f){const lengths=pts.slice(1).map((p,i)=>Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1]));let d=lengths.reduce((s,n)=>s+n,0)*f;for(let i=0;i<lengths.length;i++){if(d<=lengths[i]||i===lengths.length-1){const a=pts[i],b=pts[i+1],t=lengths[i]?d/lengths[i]:0;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}d-=lengths[i]}return pts[0];}
   function baseDiagram(element,coords,isLine,siteId){
    const g=svg("g"),overlay=svg("g"),markers=svg("g"),signalLayer=svg("g"),shown=new Map();
    element.replaceChildren(svg("title",{},isLine?"ツァパ線の配線と列車位置":RailOperationData.operations.sites[siteId].name+"の配線と車両位置"),g,overlay,signalLayer,markers);
@@ -39,10 +49,10 @@ const RailOperationView = {
   }
   const route=baseDiagram(byId("railOperationRoute"),lineCoords(),true);
   const depots=["D","N"].map(id=>baseDiagram(byId("railOperationYard"+id),yardCoords(id),false,id));
+  const diorama=RailDiorama.create(engine,RailOperationData,byId("railDiorama"),byId("railDioramaScene"),byId("railDioramaZoom"),byId("railDioramaReadout"));
   function markerPosition(s,coords){
    if(s.node&&coords.has(s.node))return coords.get(s.node);
-   const a=coords.get(s.a),b=coords.get(s.b);if(!a||!b||!Number.isFinite(s.f))return null;
-   return [a[0]+(b[0]-a[0])*s.f,a[1]+(b[1]-a[1])*s.f];
+   const pts=edgePoints(s.a,s.b,coords);if(!pts||!Number.isFinite(s.f))return null;return along(pts,s.f);
   }
   function updateDiagram(diagram,states,isLine){
    const occ=new Set(states.flatMap(s=>s.occupied)),reserved=new Set(states.flatMap(s=>s.reserved||[]));const paths=[];
@@ -50,7 +60,7 @@ const RailOperationView = {
    for(const id of occ){const e=diagram.shown.get(id);if(e)paths.push(edgeLine(e,diagram.coords,{class:"op-occupied"}));}
    diagram.overlay.replaceChildren(...paths);const ms=[];
    for(const s of states){const p=markerPosition(s,diagram.coords);if(!p)continue;const [x,y]=p;const g=svg("g",{transform:"translate("+x+" "+y+")"});
-    const width=isLine?28:29;g.append(svg("rect",{x:-width/2,y:-5,width:width/2-1,height:10,rx:1,class:"op-car"}),svg("rect",{x:1,y:-5,width:width/2-1,height:10,rx:1,class:"op-car"}),svg("path",{d:"M"+(-width/2+2)+" 2 H"+(width/2-2),class:"op-car-stripe"}),svg("text",{x:0,y:isLine?-9:-8,"text-anchor":"middle",class:"op-unit"},s.unit));ms.push(g);
+    const width=isLine?28:29,n=engine.formations.get(s.unit).carIds.length,cw=width/n;for(let i=0;i<n;i++){g.append(svg("image",{href:"assets/railway/klv-ev1-roof.svg",x:-width/2+i*cw,y:-3.2,width:cw-.4,height:6.4,preserveAspectRatio:"none",transform:i===n-1?"rotate(180 "+(-width/2+i*cw+cw/2)+" 0)":""}));}g.append(svg("text",{x:0,y:isLine?-9:-8,"text-anchor":"middle",class:"op-unit"},s.unit));ms.push(g);
    }diagram.markers.replaceChildren(...ms);
   }
   function trackName(id){if(!id)return "—";const tr=engine.tracks.get(id);if(tr?.station)return engine.stations.get(tr.station).name+" "+tr.number+"番線";const site=id.startsWith("D-")?"D":id.startsWith("N-")?"N":null;if(site){const suffix=id.split("-").slice(1).join("-"),role=tr?.role==="inspection"?"検修線":tr?.role==="wash"?"洗浄線":tr?.role==="storage"?"留置線":"構内";return (site==="D"?"ダリギナセイ":"ノゴー")+" "+role+" "+suffix}return id;}
@@ -65,7 +75,7 @@ const RailOperationView = {
   function render(dayIndex,seconds,visible,isRail){
    open.hidden=!isRail;panel.hidden=!visible;day.value=String(dayIndex);
    if(!visible)return;const key=dayIndex+"|"+engine.getDelay()+"|"+Math.floor(seconds*2);if(key===last)return;last=key;
-   const states=engine.frame(dayIndex,seconds);updateDiagram(route,states,true);for(const d of depots)updateDiagram(d,states,false);
+   const states=engine.frame(dayIndex,seconds);diorama.render(dayIndex,seconds,states);updateDiagram(route,states,true);for(const d of depots)updateDiagram(d,states,false);
    const lamps=[];for(const sig of engine.signals(dayIndex,seconds)){const p=route.coords.get(sig.track);if(!p)continue;const dir=sig.direction==="down"?1:-1,x=p[0]+dir*27,y=p[1]-9;const g=svg("g");g.append(svg("title",{},sig.id+" "+(sig.aspect==="proceed"?"進行":"停止")),svg("line",{x1:x,y1:y,x2:x,y2:y+8,class:"op-signal-mast"}),svg("circle",{cx:x,cy:y,r:4,class:"op-signal "+(sig.aspect==="proceed"?"op-proceed":"op-stop")}));lamps.push(g)}route.signalLayer.replaceChildren(...lamps);
    for(const s of states){const values=[stateText(s),locText(s),s.speed.toFixed(1)+" km/h",s.soc===null?"—":s.soc.toFixed(1)+" %",[(s.delaySeconds>0?"+"+Math.floor(s.delaySeconds/60)+"分":""),s.charging?"充電中":""].filter(Boolean).join("　")||"—"];rows.get(s.unit).forEach((el,i)=>{if(el.textContent!==values[i])el.textContent=values[i]});}
    const lock=key=>{const ds=[...new Set(states.filter(s=>s.locks.includes(key)).map(s=>s.direction))];return ds.length===0?"空き":ds.length===1?(ds[0]==="down"?"下り鎖錠":"上り鎖錠"):"方向競合"};
