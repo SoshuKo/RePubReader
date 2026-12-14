@@ -54,7 +54,7 @@ function test(engine,data,modelSource,viewSource,assert){
    assert(els.get("railDioramaPositionLabel").textContent.includes("勾配"),"Grade readout");intervalRenders++}
  }
  place.value="L3";place.handlers.change();slider.value="84300";slider.handlers.input();
- assert(scene.attrs["data-tunnel"]==="yes","Tunnel interior");assert(find(scene,"g").some(g=>g.attrs["data-tunnel-lining"]==="cutaway"),"Tunnel lining");
+ assert(scene.attrs["data-tunnel"]==="yes","Tunnel interior");assert(find(scene,"g").some(g=>g.attrs["data-tunnel-cut-face"]==="solid"),"Closed terrain cut face");assert(find(scene,"g").some(g=>g.attrs["data-tunnel-lining"]==="cutaway"),"Tunnel lining");
  assert(els.get("railDioramaPositionLabel").textContent.includes("海底トンネル"),"Tunnel label");
  for(const x of [80600,88600]){slider.value=String(x);slider.handlers.input();assert(find(scene,"g").some(g=>g.attrs["data-portal"]===String(x)),"Portal "+x)}
  place.value="L0";place.handlers.change();ui.reset();ui.render(0,366*60,true,true);assert(!els.get("railDioramaJump").disabled,"Train jump enabled");els.get("railDioramaJump").handlers.click();assert(find(scene,"image").length>=8,"Jump to actual train");
