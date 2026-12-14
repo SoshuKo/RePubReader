@@ -13,6 +13,7 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario){
  function manual(nx,ny){follow="";els.follow.value="";setCamera(nx,ny);if(previous)render(previous.day,previous.t,previous.states)}
  const loc=(p)=>{const [x,y]=p;if(x<branchEnd[0]+25&&y>40){if(x<branchJ[0]+50)return "ハヴァレイキ線分岐点";return "マラゼイ車輌搬入出線"}if(y>39&&x<0)return "車輌受渡設備";if(x< -100)return d.sites[0].name;if(x>8100)return d.sites[1].name;const s=d.line.stations.find(s=>Math.abs(s.chainage_m-x)<90);if(s)return s.name+"駅";const i=d.line.stations.findIndex(s=>s.chainage_m>x);return i>0?d.line.stations[i-1].name+"―"+d.line.stations[i].name:d.line.name};
  function updateControls(){els.position.value=String(Math.round(x));if(document.activeElement!==els.km)els.km.value=(x/1000).toFixed(3);const z=railZ(x,y);els.location.textContent=loc([x,y])+"　｜　"+(x/1000).toFixed(3)+" km　｜　レール標高 "+z.toFixed(1)+" m";els.root.setAttribute("data-chainage",String(x));els.root.setAttribute("data-camera-y",String(y))}
+ function nodeCharger(){const p=engine.nodes.get("HV-MZ-R");return [p[0]-60,p[1]+3,p[2]]}
  function rebuild(){
   const cx=Math.round(x/40)*40,cy=Math.round(y/20)*20,cz=railZ(cx,cy),lo=cx-230,hi=cx+230,scale=4.15;
   const P=(p)=>[480+(p[0]-cx)*scale+.52*(p[1]-cy)*scale,180-(p[0]-cx)*.10*scale+.75*(p[1]-cy)*scale-(p[2]-cz)*scale];
@@ -64,7 +65,9 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario){
   for(const [a,b,t] of trackPieces){if(t.kind==="external")continue;const h=t.id.startsWith("M2-TL")&&a[0]<branchJ[0]+d.transfer_link.portal_chainage_m?4.9:d.line.structure.overhead_contact_height_m;poly(front,[[a[0],a[1],a[2]+h],[b[0],b[1],b[2]+h]],"#858e86",.65)}
   const rx=engine.nodes.get("MZ-T1"),sx=rx[0]-84,sy=rx[1]-2.5,sz=rx[2],lamps=[];
   if(Math.abs(sx-cx)<250){const foot=P([sx,sy,sz]),top=P([sx,sy,sz+2.8]),g=group();g.setAttribute("data-transfer-signal","MZ-T1");front.append(g);g.append(svg("line",{x1:foot[0],y1:foot[1],x2:top[0],y2:top[1],stroke:"#4e5e55","stroke-width":1.6}));g.append(svg("rect",{x:top[0]-3.5,y:top[1]-4.5,width:7,height:9,rx:1,fill:"#35453e"}));const lamp=svg("circle",{cx:top[0],cy:top[1],r:2.4,fill:"#b74c40"});g.append(lamp);lamps.push(lamp)}
-  scene={cx,cy,cz,P,rolling,scale,order:"",lamps};applyView();
+  const charger=nodeCharger();
+  let chargerLamp=null;if(Math.abs(charger[0]-cx)<250){const [xx,yy,zz]=charger,g=group();g.setAttribute("data-charger","HV-MZ-R");front.append(g);polygon(g,[[xx,yy,zz],[xx+1.8,yy,zz],[xx+1.8,yy,zz+1.7],[xx,yy,zz+1.7]],"#8d9a91","#65776b");polygon(g,[[xx,yy,zz+1.7],[xx+1.8,yy,zz+1.7],[xx+1.8,yy+.8,zz+1.7],[xx,yy+.8,zz+1.7]],"#b6c2b6","#65776b");polygon(g,[[xx+1.8,yy,zz],[xx+1.8,yy+.8,zz],[xx+1.8,yy+.8,zz+1.7],[xx+1.8,yy,zz+1.7]],"#65776b");const lamp=P([xx+.3,yy,zz+1.3]);chargerLamp=svg("circle",{cx:lamp[0],cy:lamp[1],r:1.7,fill:"#76877d"});g.append(chargerLamp)}
+  scene={cx,cy,cz,P,rolling,scale,order:"",lamps,chargerLamp};applyView();
  }
  function applyView(){if(!scene)return;const c=scene.P([x,y,railZ(x,y)]),z=Number(els.zoom.value)||1,ww=960/z,hh=360/z;els.root.setAttribute("viewBox",[c[0]-ww/2,c[1]-hh/2,ww,hh].map(n=>n.toFixed(3)).join(" "))}
  function image(g,index,src,x,y,w,h,m){let el=g.parts[index];if(!el){el=svg("image");g.parts[index]=el;g.append(el)}for(const [k,v] of Object.entries({href:"assets/railway/"+src,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+m.map(n=>n.toFixed(6)).join(" ")+")"}))el.setAttribute(k,String(v))}
@@ -77,6 +80,9 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario){
   return g;
  }
  function paint(day,t,states){if(follow){const s=states.find(s=>s.unit===follow);if(s)setCamera(s.p[0],s.p[1])}if(!scene||Math.abs(x-scene.cx)>20||Math.abs(y-scene.cy)>10)rebuild();applyView();updateControls();const authority=scenarioActive()?selectedTransfer().authority(t):null;for(const lamp of scene.lamps)lamp.setAttribute("fill",authority?.departureAspect==="proceed"?"#34885b":"#b74c40");
+  const en=states.find(s=>s.unit==="L16-01")?.energy;
+  if(scene.chargerLamp)scene.chargerLamp.setAttribute("fill",en?.source==="地上充電"?"#34885b":en?.source==="地上給電"?"#c1a24e":"#76877d");
+  if(els.energy){els.energy.hidden=!en;if(en)els.energy.textContent="L16-01　蓄電池 "+(en.soc*100).toFixed(1)+"%（"+en.kwh.toFixed(1)+" kWh）　"+en.source+"　"+(en.batteryKw<-.01?"充電 "+(-en.batteryKw).toFixed(1)+" kW":en.batteryKw>.01?"放電 "+en.batteryKw.toFixed(1)+" kW":"充放電なし")+(en.regenKw>.01?"　回生 "+en.regenKw.toFixed(1)+" kW":"")+(en.gridKw>.01?"　地上受電 "+en.gridKw.toFixed(1)+" kW":"")}
   const cars=states.flatMap(s=>s.cars).filter(c=>Math.abs(c.p[0]-x)<150&&Math.abs(c.p[1]-y)<55).sort((a,b)=>scene.P(a.p)[1]-scene.P(b.p)[1]);const nodes=cars.map(drawCar),order=cars.map(c=>c.id).join("|");if(scene.order!==order){scene.rolling.replaceChildren(...nodes);scene.order=order}
   els.caption.textContent=states.filter(s=>Math.abs(s.p[0]-x)<135&&Math.abs(s.p[1]-y)<45).map(s=>s.unit+" "+stateName(s)+(s.speed>.1?" "+s.speed.toFixed(1)+" km/h":"")).join("　／　")||"表示範囲に車両はありません";previous={day,t,states};
  }

@@ -9,7 +9,11 @@ function test(x,engine){let max=0,checks=0,gapMin=Infinity,gapMax=0;
 }
 for(const closureSeconds of [0,180,600]){
  const y=require("../js/metro2-transfer.js").create(e,d,t,{closureSeconds});
- console.log({closureSeconds,...test(y,e),completion:y.completion});
+ const z=y.energySummary;
+ if(Math.abs(z.initialKwh-z.drawKwh+z.regenKwh+z.chargeKwh-z.finalKwh)>1e-6||z.endSoc!==d.energy.soc_max||z.peakDischarge>d.battery_continuous_kw||z.minSoc<d.energy.soc_min||z.firstFullAfterReturn>=86400)throw Error("Energy balance");
+ let prev=y.energyAt(0);for(let q=1;q<86400;q++){const a=y.energyAt(q);if(Math.abs(a.kwh-prev.kwh+prev.batteryKw/3600)>1e-7)throw Error("Energy continuity "+q);if(a.soc<d.energy.soc_min||a.soc>d.energy.soc_max+1e-9)throw Error("SOC range");prev=a}
+ for(let q=5400;q<5400+closureSeconds;q++)if(y.energyAt(q).batteryKw!==8)throw Error("Signal wait auxiliary consumption");
+ console.log({closureSeconds,...test(y,e),completion:y.completion,energy:z});
  if(y.completion!==10080+closureSeconds)throw Error("completion");
  for(let q=5400;q<5400+closureSeconds;q++){const a=y.authority(q),s=y.frame(0,q).find(s=>s.unit==="L16-01");if(a.aspect!=="stop"||!a.waiting||s.speed!==0)throw Error("hold "+q)}
  for(let i=0;i<y.reservations.length;i++)for(let j=i+1;j<y.reservations.length;j++){const a=y.reservations[i],b=y.reservations[j];if(a.resource===b.resource&&a.start<b.end&&b.start<a.end)throw Error("lock overlap")}
