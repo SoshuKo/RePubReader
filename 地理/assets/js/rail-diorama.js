@@ -145,9 +145,9 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
    house(x0+18,y0+2,22,7,4,"#75827e");
   }
   const segments=[];
-  for(const e of engine.edges.values()){const ps=edgePoints(e.a,e.b,coords,yard);if(!ps)continue;for(let i=1;i<ps.length;i++){const c=clip(ps[i-1],ps[i],range);if(c){const fullA=ps[i-1],fullB=ps[i],L=dist(fullA,fullB),lo=dist(fullA,c[0]),hi=dist(fullA,c[1]),cuts=[lo];if(lineSide)for(let j=Math.floor(lo/5+1)*5;j<hi;j+=5)cuts.push(j);cuts.push(hi);for(let j=1;j<cuts.length;j++)segments.push({a:mix(fullA,fullB,cuts[j-1]/L),b:mix(fullA,fullB,cuts[j]/L),id:e.id,e})}}}
+  for(const e of engine.edges.values()){const ps=edgePoints(e.a,e.b,coords,yard);if(!ps)continue;for(let i=1;i<ps.length;i++){const c=clip(ps[i-1],ps[i],range);if(c){const fullA=ps[i-1],fullB=ps[i],L=dist(fullA,fullB),lo=dist(fullA,c[0]),hi=dist(fullA,c[1]),cuts=[lo];if(lineSide)for(let j=Math.floor(lo/5+1)*5;j<hi-1e-7;j+=5)if(j-lo>1e-7)cuts.push(j);cuts.push(hi);for(let j=1;j<cuts.length;j++)if(cuts[j]-cuts[j-1]>1e-7)segments.push({a:mix(fullA,fullB,cuts[j-1]/L),b:mix(fullA,fullB,cuts[j]/L),id:e.id,e})}}}
   // Ballast, sleepers and both rails share exactly the same centreline.
-  function segment(g,a,b){const L=dist(a,b),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],off=(p,d,z=0)=>[p[0]+n[0]*d,p[1]+n[1]*d,z];
+  function segment(g,a,b){const L=dist(a,b);if(L<1e-7)return;const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],off=(p,d,z=0)=>[p[0]+n[0]*d,p[1]+n[1]*d,z];
    polygon(g,[off(a,-1.7,-.16),off(b,-1.7,-.16),off(b,1.7,-.16),off(a,1.7,-.16)],"#8c8d82");
    const step=scale>3?1.15:1.7;for(let s=.45;s<L;s+=step){const p=mix(a,b,s/L);line(g,off(p,-1.21,-.045),off(p,1.21,-.045),"#5d5e56",Math.max(.6,scale*.20))}
    for(const d of [-railGauge/2,railGauge/2]){line(g,off(a,d,0),off(b,d,0),"#424b49",Math.max(.8,scale*.16));line(g,off(a,d,0),off(b,d,0),"#b9bcb5",Math.max(.35,scale*.045))}
