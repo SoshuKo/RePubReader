@@ -47,12 +47,12 @@ function test(engine,data,modelSource,viewSource,assert){
  let intervalRenders=0;
  engine.setDelay(0);els.get("railDioramaZoom").value="1";els.get("railDioramaCamera").value="oblique";
  const place=els.get("railDioramaScene"),slider=els.get("railDioramaPosition"),scene=els.get("railDiorama"),follow=els.get("railDioramaFollow");
- place.value="line";place.handlers.change();assert(!els.get("railDioramaPositionPanel").hidden&&slider.min==="0"&&slider.max==="103300","Full line bounds");
+ place.value="line";place.handlers.change();assert(!els.get("railDioramaPositionPanel").hidden&&+slider.min< -800&&+slider.max>103900,"Full line bounds");
  const go=x=>{slider.value=String(x);slider.handlers.input();assert(+scene.attrs["data-chainage-m"]===x&&scene.attrs["data-world"]==="tsapa"&&place.value==="line","Continuous chainage "+x);intervalRenders++};
  for(const st of data.line.stations){const km=st.km*1000;for(const d of [-300,-100,-40,0,40,100,300]){const x=Math.max(0,Math.min(103300,km+d));go(x);if(d===0)assert(find(scene,"g").filter(g=>g.attrs["data-platform"]).length===st.tracks.length,"Station is in same world")}}
  for(const x of [80550,80600,80650,84300,88550,88600,88650]){go(x);assert(scene.attrs["data-tunnel"]===(x>=80600&&x<88600?"yes":"no"),"Tunnel continuity "+x)}
  go(84300);assert(find(scene,"g").some(g=>g.attrs["data-tunnel-cut-face"]==="solid"),"Tunnel cutaway");for(const x of [80600,88600]){go(x);assert(find(scene,"g").some(g=>g.attrs["data-portal"]===String(x)),"Portal "+x)}
- go(0);ui.reset();ui.render(0,366*60,true,true);assert(!els.get("railDioramaJump").disabled,"Train follow available");els.get("railDioramaJump").handlers.click();assert(find(scene,"image").length>=8&&follow.value==="EV01","Jump to actual train");
+ go(Math.round(engine.frame(0,366*60).find(s=>s.unit==="EV01").km*1000));ui.reset();ui.render(0,366*60,true,true);assert(!els.get("railDioramaJump").disabled,"Train follow available");els.get("railDioramaJump").handlers.click();assert(find(scene,"image").length>=8&&follow.value==="EV01","Jump to actual train");
  let steps=0,seenStations=new Set(),seenTunnel=false,previousImage=null,previousX=-1;
  for(let t=21600;t<26100;t+=15){ui.render(0,t,true,true);const state=engine.frame(0,t).find(s=>s.unit==="EV01");assert(Number.isFinite(state.km),"Passenger state km");const x=+scene.attrs["data-chainage-m"];assert(Math.abs(x-state.km*1000)<1e-5&&x>=previousX-1e-5&&place.value==="line","Train camera continuity "+t);previousX=x;
   const artwork=find(scene,"image");assert(artwork.length>=8,"Train stays visible "+t);if(previousImage)assert(artwork.includes(previousImage),"Same train SVG across rebase "+t);previousImage=artwork.find(e=>e===previousImage)||artwork[0];if(state.station)seenStations.add(state.station);if(scene.attrs["data-tunnel"]==="yes")seenTunnel=true;steps++;
@@ -62,7 +62,7 @@ function test(engine,data,modelSource,viewSource,assert){
  for(let t=372*60;t<448*60;t+=30){ui.render(0,t,true,true);const state=engine.frame(0,t).find(s=>s.unit==="EV02"),x=+scene.attrs["data-chainage-m"];assert(Math.abs(x-state.km*1000)<1e-5&&x<=upX+1e-5,"Up train camera continuity");upX=x;upSteps++}
  go(65900);assert(follow.value==="","Manual camera releases follow");
  const kmEntry=els.get("railDioramaKm");kmEntry.value="80.200";kmEntry.handlers.change();assert(+scene.attrs["data-chainage-m"]===80200,"Exact km input");
- place.value="D";place.handlers.change();assert(els.get("railDioramaPositionPanel").hidden,"Yard separate");place.value="71";place.handlers.change();assert(!els.get("railDioramaPositionPanel").hidden&&find(scene,"g").filter(g=>g.attrs["data-house"]==="solid").length>=5,"Station shortcut in same world");
+ place.value="D";place.handlers.change();assert(!els.get("railDioramaPositionPanel").hidden&&+scene.attrs["data-chainage-m"]<0&&scene.attrs["data-world"]==="tsapa","Depot integrated");place.value="71";place.handlers.change();assert(!els.get("railDioramaPositionPanel").hidden&&find(scene,"g").filter(g=>g.attrs["data-house"]==="solid").length>=5,"Station shortcut in same world");
  return {intervalRenders,followSteps:steps,upSteps,seenStations:[...seenStations],seenTunnel,renders,locations:9,scenarios:3,blockSignals:lamps.length,platforms:platforms.length,textureImages:images.length,physicalPlatforms:physicalCount,pantographs:true,signalAspects:true,zoom:true,animation:true,stableAssets:true};
 }
 console.log(test(engine,data,fs.readFileSync(path.join(__dirname,"../js/rail-diorama.js"),"utf8"),fs.readFileSync(path.join(__dirname,"../js/rail-operation-view.js"),"utf8"),assert));
