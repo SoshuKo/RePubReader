@@ -1,4 +1,4 @@
-// Confirmed Metro Line 2 design and timetable-derived operation slots.
+// Metro Line 2 engineering design and timetable-derived operation slots.
 const Metro2Design = {
   "schema": 1,
   "line": {
@@ -137,8 +137,9 @@ const Metro2Design = {
     "vertical_curve_length_m": 100,
     "minimum_horizontal_radius_m": 350,
     "structure": {
-      "running_tunnel_internal_diameter_m": 6.2,
-      "one_bore_per_track": true,
+      "running_tunnel": "double-track rectangular reinforced-concrete box",
+      "running_tunnel_internal_width_m": 9,
+      "running_tunnel_internal_height_m": 6,
       "station_boxes_internal_height_m": 6.5,
       "overhead_contact_height_m": 4.5,
       "straight_envelope_width_m": 3.3
@@ -154,7 +155,17 @@ const Metro2Design = {
       "terminal_route_reservation_s": 60,
       "terminal_track_speed_kmh": 35,
       "minimum_turn_min": 6,
-      "terminal_fouling_distance_m": 180
+      "terminal_fouling_distance_m": 220,
+      "terminal_straight_end_m": 85,
+      "terminal_minimum_radius_m": 150,
+      "arrival_reservation_s": [
+        -60,
+        -6
+      ],
+      "departure_reservation_s": [
+        -5,
+        60
+      ]
     },
     "terminal": {
       "platform_tracks": 4,
@@ -165,9 +176,10 @@ const Metro2Design = {
         11.5
       ],
       "island_width_m": 6.35,
-      "parallel_routes": "at west departure track number lower than arrival track number; reverse at east",
+      "parallel_routes": "overlapping reservations must use departure track number lower than arrival track number at west, reverse at east; same-minute arrival releases throat before departure sets route",
       "yard_access": "separate outer throat at both termini"
-    }
+    },
+    "station_depth_datum": "relative to local design datum, not surveyed ground elevations"
   },
   "vehicle": {
     "type_id": "KLV-M2",
@@ -4598,7 +4610,28 @@ const Metro2Design = {
         "from": "M2-0-P1",
         "to": "MZ-S5"
       }
-    ]
+    ],
+    "segment_profile": {
+      "distance_m": 2000,
+      "duration_s": 360,
+      "acceleration_m_s2": 1,
+      "brake_m_s2": 1.1111111111111112,
+      "cruise_m_s": 5.639482141337035,
+      "cruise_kmh": 20.302135708813324,
+      "acceleration_s": 5.639482141337035,
+      "brake_s": 5.075533927203331,
+      "cruise_s": 349.28498393145964
+    },
+    "validation": {
+      "visits": 203,
+      "simultaneousMinute": 91,
+      "parallelRoutes": 24,
+      "peak": 3,
+      "arrival_clear_before_stop_s": 6.708203932499369,
+      "departure_front_enters_after_start_s": 7.0710678118654755,
+      "arrival_first_entry_before_stop_s": 52.18771583880394,
+      "departure_rear_clear_after_start_s": 52.46968994587079
+    }
   },
   "source_notes": {
     "existing": [
