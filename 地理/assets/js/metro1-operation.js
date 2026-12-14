@@ -88,9 +88,9 @@ function createMetro1(data,trips,options){
  const x=hv[0]+md.mainline_chainage_from_transfer_junction_m,station=hv[0]+md.mainline_extension_to_maridia_m,zz=md.rail_elevation_m,Y=y;
  const p=(x,y)=>[x,y,zz],from=hv[0]+500;
  for(const [id,off] of [["HV-D",0],["HV-U",4.2]])register("MD-main-"+id,[p(from,Y+off),p(x,Y+off),p(station,Y+off),p(station+130,Y+off)],"external");
- const j=p(x,Y),fan=p(x+md.lead_m,24),entry=p(x+140,Y-5),h=p(fan[0]+md.headshunt_length_m,24);
+ const j=p(x,Y),fan=p(x+md.lead_m,24),entry=p(x+140,Y-5),h=p(x+20,66);
  nodes.set("MD-J",j);nodes.set("MD-F",fan);nodes.set("MD-H",h);nodes.set("MD-station",p(station,Y));
- register("MD-access",surf(j,fan),"external");register("MD-crossover",surf(p(x-130,Y+4.2),j),"external");register("MD-headshunt",line(fan,h),"yard");
+ register("MD-access",surf(j,fan),"external");register("MD-crossover",surf(p(x-130,Y+4.2),j),"external");// MD-access doubles as the headshunt; no duplicate rail on the storage fan.
  const specs=[...Array.from({length:md.reception_tracks},(_,i)=>["MD-R"+(i+1),md.reception_length_m,"storage"]),...Array.from({length:md.storage_tracks},(_,i)=>["MD-S"+(i+1),md.storage_length_m,"storage"]),...Array.from({length:md.inspection_tracks},(_,i)=>["MD-I"+(i+1),md.inspection_length_m,"inspection"]),["MD-W1",md.wash_length_m,"wash"],...Array.from({length:md.locomotive_tracks},(_,i)=>["MD-L"+(i+1),md.locomotive_length_m,"storage"])];
  for(const [i,[id,len,kind]] of specs.entries()){const yy=-24+i*6,a=p(fan[0]+300,yy),b=p(a[0]+len,yy);register(id+"-fan",surf(fan,a),"yard_throat");register(id,line(a,b),kind);nodes.set(id,p((a[0]+b[0])/2,yy))}
  nodes.set("MD-center",p(fan[0]+420,18));
