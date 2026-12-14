@@ -1,5 +1,5 @@
 // N-gauge-inspired orthographic scene, driven by the same dispatch state as the map.
-function createDiorama(engine,data,element,selection,zoom,readout,camera){
+function createDiorama(engine,data,element,selection,zoom,readout,camera,position,positionLabel,positionPanel,jump){
  "use strict";
  const NS="http://www.w3.org/2000/svg",car=data.vehicle.body,railGauge=data.line.gauge_mm/1000;
  const svg=(tag,attrs={})=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e};
@@ -12,41 +12,101 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera){
  function yardCoords(id){const site=data.operations.sites[id],m=new Map(),dx=Math.sqrt(50*50-site.track_spacing_m**2);m.set(site.platform,[-400,0]);m.set(site.interface,[-200,0]);m.set(id+"-J",[0,0]);m.set(id+"-H",[120,0]);m.set(id+"-H-B",[170,0]);for(let i=0;i<site.tracks.length;i++){const y=(i+1)*site.track_spacing_m,x=(i+1)*dx,t=site.tracks[i];m.set(id+"-J"+(i+1),[x,y]);m.set(t.id,[x+95,y]);m.set(t.id+"-B",[x+140,y]);}return m}
  function edgePoints(a,b,coords,yard){const p=coords.get(a),q=coords.get(b);if(!p||!q)return null;if(yard||p[1]===q[1])return [p,q];const sign=Math.sign(q[0]-p[0]),d=Math.abs(q[0]-p[0]),out=[p];if(tracks.get(a)?.station)out.push([p[0]+sign*Math.min(55,d*.4),p[1]]);if(tracks.get(b)?.station)out.push([q[0]-sign*Math.min(55,d*.4),q[1]]);out.push(q);return out}
  function clip(a,b,range){let lo=0,hi=1;for(let k=0;k<2;k++){const delta=b[k]-a[k],min=range[k*2],max=range[k*2+1];if(!delta){if(a[k]<min||a[k]>max)return null;continue}const t1=(min-a[k])/delta,t2=(max-a[k])/delta;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));if(lo>=hi)return null;}return [mix(a,b,lo),mix(a,b,hi)]}
+ const stations=data.line.stations,profile=data.line.profile,tunnel=profile.tunnel,pts=profile.points.map(p=>[p.km*1000,p.rail_elevation_m]),grades=pts.slice(1).map((p,i)=>(p[1]-pts[i][1])/(p[0]-pts[i][0]));
+ const intervalCodes=stations.slice(0,-1).map((s,i)=>"L"+i),defaults=[8000,50000,76000,83800,96000],positions=new Map(intervalCodes.map((c,i)=>[c,defaults[i]]));
+ const isInterval=c=>intervalCodes.includes(c),inTunnel=x=>x>=tunnel.start_km*1000&&x<tunnel.end_km*1000;
+ function elevation(x){let i=0;while(i<grades.length-1&&x>pts[i+1][0])i++;let z=pts[i][1]+grades[i]*(x-pts[i][0]),h=profile.vertical_curve_length_m/2;for(let j=Math.max(1,i);j<=Math.min(pts.length-2,i+1);j++){const d=x-pts[j][0];if(Math.abs(d)<h)z+=(grades[j]-grades[j-1])*(Math.max(0,d+h)**2/(4*h)-Math.max(d,0))}return z}
+ function bounds(code){const i=Number(code.slice(1));return [stations[i].km*1000+120,stations[i+1].km*1000-120]}
+ function setPosition(code,x){const [lo,hi]=bounds(code);positions.set(code,Math.max(lo,Math.min(hi,Math.round(x))));if(position){position.min=String(lo);position.max=String(hi);position.value=String(positions.get(code));} }
+ function controls(){const code=selection.value,show=isInterval(code);if(positionPanel)positionPanel.hidden=!show;if(show){setPosition(code,positions.get(code));if(positionLabel){const x=positions.get(code),g=(elevation(x+1)-elevation(x-1))*500;positionLabel.textContent=(x/1000).toFixed(3)+" km ｜ レール標高 "+elevation(x).toFixed(1)+" m ｜ 勾配 "+(g>=0?"+":"")+g.toFixed(1)+"‰"+(inTunnel(x)?" ｜ 海底トンネル・断面":"")}}}
  let scene=null,dirty=true,previous=null,anchor=null,raf=null,lastPaint=0,pan=[480,175],drag=null;
  function rebuild(){
-  const code=selection.value||"71",yard=code==="D"||code==="N",lineSide=code==="B01",st=lineSide?{km:data.line.signals.find(s=>s.id==="0A-E-B01-D").km,tracks:[]}:engine.stations.get(code),coords=yard?yardCoords(code):allLine,center=yard?(code==="D"?235:120):st.km*1000,half=yard?(code==="D"?295:185):106,range=[center-half,center+half,yard?-14:-31,yard?(code==="D"?59:38):31];
+  const code=selection.value||"71",yard=code==="D"||code==="N",interval=isInterval(code),lineSide=code==="B01"||interval,st=lineSide?{km:interval?positions.get(code)/1000:data.line.signals.find(s=>s.id==="0A-E-B01-D").km,tracks:[]}:engine.stations.get(code),coords=yard?yardCoords(code):allLine,center=yard?(code==="D"?235:120):st.km*1000,half=yard?(code==="D"?295:185):106,range=[center-half,center+half,yard?-14:-31,yard?(code==="D"?59:38):31];
   const overhead=camera?.value==="overhead",oblique=overhead?.34:.65,depth=overhead?.94:.63,slope=overhead?.06:.14,height=overhead?.66:1;
   const scale=840/(2*half+oblique*(range[3]-range[2])),yCenter=(range[2]+range[3])/2,zScale=scale*height;
-  const P=(x,y,z=0)=>[480+(x-center)*scale+oblique*(y-yCenter)*scale,175-(x-center)*slope*scale+depth*(y-yCenter)*scale-z*zScale];
+  // Chainage is distance along the alignment. The displayed horizontal geometry
+  // is a continuous, distance-preserving scenic alignment; vertical levels are
+  // the confirmed engineering profile (no exaggerated grades).
+  const segIndex=interval?Number(code.slice(1)):0,origin=stations[segIndex].km*1000;
+  const heading=x=>{const end=stations[segIndex+1].km*1000,q=x-origin,fade=Math.min(1,Math.max(0,(q-110)/450),Math.max(0,(end-x-110)/450));return .38*Math.sin(q/280+segIndex)*fade};
+  const centerHeading=heading(center),angle=x=>heading(x)-centerHeading;
+  const samples=new Map([[0,[0,0]]]),step=2;
+  if(lineSide)for(const sign of [-1,1]){let p=[0,0];for(let j=1;j<=Math.ceil((half+80)/step);j++){const a=angle(center+sign*(j-.5)*step);p=[p[0]+sign*step*Math.cos(a),p[1]+sign*step*Math.sin(a)];samples.set(sign*j,p)}}
+  function world(x,y,z=0){if(!lineSide)return [x-center,y-yCenter,z];
+   const d=x-center,k=Math.floor(d/step),a=samples.get(k),b=samples.get(k+1),u=a&&b?mix(a,b,d/step-k):[d,0],h=angle(x);
+   return [u[0]-Math.sin(h)*y,u[1]+Math.cos(h)*y-yCenter,z+elevation(x)-elevation(center)];
+  }
+  const P=(x,y,z=0)=>{const [X,Y,Z]=world(x,y,z);return [480+X*scale+oblique*Y*scale,175-X*slope*scale+depth*Y*scale-Z*zScale]};
+  element.setAttribute("data-chainage-m",String(center));element.setAttribute("data-tunnel",lineSide&&inTunnel(center)?"yes":"no");
   const base=group(),land=group(),rails=group(),furniture=group(),rolling=group(),roofLayer=group();
   element.replaceChildren(base,land,rails,furniture,rolling,roofLayer);
   const fore=group(),wires=group(),lamps=group(),shedRoofs=group();roofLayer.append(fore,shedRoofs,wires,lamps);
   const sceneSignals=new Map();
   const polygon=(g,ps,fill,stroke="none",w=.6)=>g.append(svg("polygon",{points:ps.map(p=>fmt(P(...p))).join(" "),fill,stroke,"stroke-width":w,"stroke-linejoin":"round"}));
   const line=(g,a,b,color,w)=>g.append(svg("line",{x1:P(...a)[0],y1:P(...a)[1],x2:P(...b)[0],y2:P(...b)[1],stroke:color,"stroke-width":w,"stroke-linecap":"round"}));
-  const ground=(g,x0,y0,x1,y1,z,color,stroke="none")=>polygon(g,[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],color,stroke);
+  const ground=(g,x0,y0,x1,y1,z,color,stroke="none")=>{
+   const n=lineSide?Math.max(1,Math.ceil(Math.abs(x1-x0)/6)):1,xs=Array.from({length:n+1},(_,i)=>x0+(x1-x0)*i/n);
+   polygon(g,[...xs.map(x=>[x,y0,z]),...xs.slice().reverse().map(x=>[x,y1,z])],color,stroke);
+  };
   const [x0,x1,y0,y1]=range;
   // A physical model-board edge, instead of an abstract chart background.
-  polygon(base,[[x0,y1,-.25],[x1,y1,-.25],[x1,y1,-2.6],[x0,y1,-2.6]],"#a39a83","#706955");
-  polygon(base,[[x1,y0,-.25],[x1,y1,-.25],[x1,y1,-2.6],[x1,y0,-2.6]],"#7e7865","#706955");
+  const boardX=Array.from({length:lineSide?37:2},(_,i)=>x0+(x1-x0)*i/(lineSide?36:1));
+  polygon(base,[...boardX.map(x=>[x,y1,-.25]),...boardX.slice().reverse().map(x=>[x,y1,-2.6])],"#a39a83","#706955");
+  polygon(base,[[x0,y0,-.25],[x0,y1,-.25],[x0,y1,-2.6],[x0,y0,-2.6]],"#7e7865","#706955");
   const palettes={"0A":["#a9b49b","#d0cfc4"],"70":["#9cab83","#c9c3ae"],"71":["#a8b298","#c8c8bb"],"72":["#aeb6a2","#c1c6c0"],"73":["#a4b0a0","#c3c9c1"],"74":["#a8b49e","#c8c7bb"],D:["#a4aa96","#bbbdb3"],N:["#a5b29b","#c5c8b9"]};
   const colors=palettes[code]||["#9bab87","#c8c5b4"];ground(base,x0,y0,x1,y1,-.25,colors[0],"#777e69");
   function box(g,x,y,w,d,h,wall,side,top,z=0){
-   polygon(g,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],wall,"#74776b",.35);
-   polygon(g,[[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]],side,"#74776b",.35);
+   polygon(g,[[x,y,z],[x,y+d,z],[x,y+d,z+h],[x,y,z+h]],side,"#74776b",.45);
+   polygon(g,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],wall,"#74776b",.45);
    ground(g,x,y,x+w,y+d,z+h,top,"#74776b");
   }
   function house(x,y,w,d,h,roofColor){
-   box(land,x,y,w,d,h,"#dfd8c7","#b4ad9c","#d0c8b7");
-   polygon(land,[[x-.5,y+d+.5,h],[x+w+.5,y+d+.5,h],[x+w+.5,y+d/2,h+2.5],[x-.5,y+d/2,h+2.5]],roofColor,"#686c63",.45);
-   polygon(land,[[x-.5,y-.5,h],[x+w+.5,y-.5,h],[x+w+.5,y+d/2,h+2.5],[x-.5,y+d/2,h+2.5]],"#a9aba3","#686c63",.45);
-   for(let k=2;k<w-1;k+=4)polygon(land,[[x+k,y+d+.02,.9],[x+k+1.6,y+d+.02,.9],[x+k+1.6,y+d+.02,2.6],[x+k,y+d+.02,2.6]],"#4f6568","#eee8d9",.5);
+   const g=group();g.setAttribute("data-house","solid");land.append(g);
+   const rise=Math.min(2.4,d*.32),ridge=h+rise;
+   ground(g,x+.35,y+.7,x+w+1.2,y+d+1.2,-.21,"#899282");
+   // The camera sees the negative-x gable and the positive-y facade.
+   // Close the gable completely; paint walls and windows before the roof.
+   polygon(g,[[x,y,0],[x,y+d,0],[x,y+d,h],[x,y+d/2,ridge],[x,y,h]],"#b7b3a4","#74776b",.5);
+   polygon(g,[[x,y+d,0],[x+w,y+d,0],[x+w,y+d,h],[x,y+d,h]],"#e4dfd0","#74776b",.5);
+   for(let k=2;k<w-1;k+=4){const door=k>=w/2-2&&k<w/2+2;
+    polygon(g,[[x+k,y+d+.025,door?0:1],[x+k+1.5,y+d+.025,door?0:1],[x+k+1.5,y+d+.025,2.35],[x+k,y+d+.025,2.35]],door?"#6e756e":"#52696d","#f1ede1",.55);
+    if(h>=5)polygon(g,[[x+k,y+d+.025,h-2],[x+k+1.5,y+d+.025,h-2],[x+k+1.5,y+d+.025,h-.65],[x+k,y+d+.025,h-.65]],"#52696d","#f1ede1",.55)}
+   polygon(g,[[x-.4,y-.35,h],[x+w+.4,y-.35,h],[x+w+.4,y+d/2,ridge],[x-.4,y+d/2,ridge]],"#a9aba3","#686c63",.45);
+   polygon(g,[[x-.4,y+d+.35,h],[x+w+.4,y+d+.35,h],[x+w+.4,y+d/2,ridge],[x-.4,y+d/2,ridge]],roofColor,"#686c63",.5);
+   line(g,[x-.4,y+d/2,ridge],[x+w+.4,y+d/2,ridge],"#666d65",.7);
+   line(g,[x-.4,y+d+.35,h],[x+w+.4,y+d+.35,h],"#676d65",.65);
   }
   function tree(x,y,r=2.1){const p=P(x,y,0),a=P(x,y,3);line(land,[x,y,0],[x,y,3.5],"#74674e",Math.max(1,scale*.2));land.append(svg("ellipse",{cx:p[0]+scale*.9,cy:p[1]+scale*.1,rx:r*scale,ry:r*scale*.32,fill:"#64755b",opacity:.25}),svg("ellipse",{cx:a[0],cy:a[1],rx:r*scale,ry:r*scale*.83,fill:"#647f60",stroke:"#51694c","stroke-width":.6}),svg("ellipse",{cx:a[0]-r*scale*.27,cy:a[1]-r*scale*.25,rx:r*scale*.7,ry:r*scale*.62,fill:"#849873"}))}
   if(lineSide){
-   ground(land,x0+1,-28,x1-1,-12,-.22,"#b9b78e");
-   for(let i=0;i<12;i++)tree(center-96+i*17,26,1.8+i%3*.4);
-   for(let i=0;i<10;i++)tree(center-92+i*20,-16,1.7+i%3*.3);
+   const portals=[tunnel.start_km*1000,tunnel.end_km*1000],cuts=[x0,...portals.filter(x=>x>x0&&x<x1),x1];
+   for(let i=1;i<cuts.length;i++){const a=cuts[i-1],b=cuts[i],under=inTunnel((a+b)/2);
+    if(under){
+     // Open-sided tunnel model: lining on far side, roof cut away over the train.
+     ground(land,a,-8,b,8,-.18,"#777c79");
+     ground(land,a,-31,b,-6,6.5,"#85877e");
+     // Solid exposed terrain, not a suspended lid.
+     const cut=group();cut.setAttribute("data-tunnel-cut-face","solid");land.append(cut);
+     for(let x=a;x<b-1e-6;x+=6){const end=Math.min(b,x+6);polygon(cut,[[x,-6,-.25],[end,-6,-.25],[end,-6,6.5],[x,-6,6.5]],"#777c73","none");}
+     for(const x of [a,b])polygon(cut,[[x,-31,-.25],[x,-6,-.25],[x,-6,6.5],[x,-31,6.5]],"#747970","#656c64",.45);
+     ground(land,a,6,b,31,-.25,"#6b716b");
+     const g=group();g.setAttribute("data-tunnel-lining","cutaway");land.append(g);
+     for(let x=a;x<b-1e-6;x+=6){const end=Math.min(b,x+6);polygon(g,[[x,-5,0],[end,-5,0],[end,-5,5.8],[x,-5,5.8]],"#a0a49e","#7b827c",.45);polygon(g,[[x,-5,5.8],[end,-5,5.8],[end,-2.7,6.5],[x,-2.7,6.5]],"#b6b8b0","#858a81",.45);polygon(g,[[x,3.8,-.2],[end,3.8,-.2],[end,3.8,.65],[x,3.8,.65]],"#949b94","#636c65",.45)}
+     ground(g,a,-5,b,-2.7,6.5,"#b3b7ae","#777e76");
+     ground(g,a,3.8,b,5.6,.65,"#9da29a","#777e76");
+    }else{
+     ground(land,a,-28,b,-12,-.22,"#b5b68e");
+     ground(land,a,12,b,24,-.22,"#a0ae8e");
+     for(let x=Math.ceil((a+3)/17)*17;x<b-3;x+=17)tree(x,25,1.8+(Math.floor(x/17)%3)*.35);
+     for(let x=Math.ceil((a+3)/19)*19;x<b-3;x+=19)tree(x,-16,1.6+(Math.floor(x/19)%3)*.3);
+    }
+   }
+   for(const x of portals.filter(x=>x>=x0&&x<=x1)){
+    // Section through the portal, deliberately leaving the near side and roof
+    // open so the existing rolling-stock artwork remains visible.
+    const g=group();g.setAttribute("data-portal",String(x));land.append(g);
+    polygon(g,[[x,-7,0],[x,-3.9,0],[x,-3.9,4.8],[x,-2.4,6.2],[x,-7,6.7]],"#a7aaa1","#68716b",.7);
+    line(g,[x,-3.9,0],[x,-3.9,4.8],"#626b65",1.5);line(g,[x,-3.9,4.8],[x,-2.4,6.2],"#626b65",1.5);
+   }
   }else if(!yard){
    ground(land,x0+1,-28,x1-1,-16,-.22,colors[1]);ground(land,x0+1,17,x1-1,24,-.21,"#b5b3a5");
    // Different model scenery for the urban, rural and coastal stations.
@@ -66,7 +126,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera){
    house(x0+18,y0+2,22,7,4,"#75827e");
   }
   const segments=[];
-  for(const e of engine.edges.values()){const ps=edgePoints(e.a,e.b,coords,yard);if(!ps)continue;for(let i=1;i<ps.length;i++){const c=clip(ps[i-1],ps[i],range);if(c)segments.push({a:c[0],b:c[1],id:e.id,e})}}
+  for(const e of engine.edges.values()){const ps=edgePoints(e.a,e.b,coords,yard);if(!ps)continue;for(let i=1;i<ps.length;i++){const c=clip(ps[i-1],ps[i],range);if(c){const cuts=lineSide?Math.max(1,Math.ceil(dist(c[0],c[1])/5)):1;for(let j=0;j<cuts;j++)segments.push({a:mix(c[0],c[1],j/cuts),b:mix(c[0],c[1],(j+1)/cuts),id:e.id,e})}}}
   // Ballast, sleepers and both rails share exactly the same centreline.
   function segment(g,a,b){const L=dist(a,b),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],off=(p,d,z=0)=>[p[0]+n[0]*d,p[1]+n[1]*d,z];
    polygon(g,[off(a,-1.7,-.16),off(b,-1.7,-.16),off(b,1.7,-.16),off(a,1.7,-.16)],"#8c8d82");
@@ -80,8 +140,9 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera){
    line(wires,[...a,contact],[...b,contact],"#626c66",.65);
    line(wires,[...a,contact+.65],[...b,contact+.65],"#8a9288",.55);
    const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]];
-   for(let d=4;d<L;d+=8){const p=mix(a,b,d/L);line(wires,[...p,contact],[...p,contact+.65],"#92988f",.42)}
-   for(let d=5;d<L;d+=35){const p=mix(a,b,d/L),side=[p[0]-n[0]*3.3,p[1]-n[1]*3.3],key=side.map(x=>Math.round(x*2)).join("|");if(seenPoles.has(key))continue;seenPoles.add(key);
+   for(let d=lineSide?((8-(Math.min(a[0],b[0])%8))%8):4;d<L;d+=8){const p=mix(a,b,d/L);line(wires,[...p,contact],[...p,contact+.65],"#92988f",.42)}
+   for(let d=lineSide?((35-(Math.min(a[0],b[0])%35))%35):5;d<L;d+=35){const p=mix(a,b,d/L),side=[p[0]-n[0]*3.3,p[1]-n[1]*3.3],key=side.map(x=>Math.round(x*2)).join("|");if(seenPoles.has(key))continue;seenPoles.add(key);
+    if(lineSide&&inTunnel(p[0])){line(wires,[...p,contact],[...p,6.3],"#8e9891",.7);continue;}
     line(wires,[...side,-.12],[...side,contact+1.0],"#65736c",Math.max(.85,scale*.13));line(wires,[...side,contact+.85],[...p,contact+.35],"#65736c",.85);line(wires,[...side,contact+.2],[...p,contact+.65],"#87938b",.6);
    }
   }
@@ -118,12 +179,12 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera){
    }
   }
   for(const [id,p] of coords){if(nodes.get(id)?.kind==="buffer"&&p[0]>=x0&&p[0]<=x1)line(furniture,[p[0],p[1]-.85,.7],[p[0],p[1]+.85,.7],"#9b5e3b",Math.max(1,scale*.32))}
-  if(!yard)for(const sig of data.line.signals.filter(s=>lineSide?Math.abs(s.km-st.km)<.001:s.track&&st.tracks.some(t=>t.id===s.track))){
+  if(!yard)for(const sig of data.line.signals.filter(s=>lineSide?s.km*1000>=x0&&s.km*1000<=x1:s.track&&st.tracks.some(t=>t.id===s.track))){
    const y=coords.get(sig.track||sig.node)?.[1]||0,x=sig.km*1000,sign=y<0?-1:y>0?1:sig.direction==="down"?1:-1,side=y+sign*2.25,p=P(x,side,3.4),g=group();g.setAttribute("data-signal",sig.id);
    line(g,[x,side,0],[x,side,3.4],"#646c64",Math.max(.85,scale*.14));g.append(svg("rect",{x:p[0]-2.5,y:p[1]-5,width:5,height:9,rx:1.1,fill:"#38443e"}));const lamp=svg("circle",{cx:p[0],cy:p[1]-1,r:1.65,fill:"#b54c3f"});g.append(lamp);lamps.append(g);sceneSignals.set(sig.id,lamp);
   }
-  scene={code,yard,coords,range,P,scale,zScale,rolling,roofLayer,center,sceneSignals,carGroups:new Map(),order:"",edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
-  applyZoom();dirty=false;
+  scene={code,yard,coords,range,P,world,scale,zScale,rolling,roofLayer,center,sceneSignals,carGroups:new Map(),order:"",edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
+  applyZoom();controls();dirty=false;
  }
  function applyZoom(reset=false){const z=Number(zoom.value)||1,w=960/z,h=350/z;if(reset)pan=[480,175];pan=[Math.max(w/2,Math.min(960-w/2,pan[0])),Math.max(h/2,Math.min(350-h/2,pan[1]))];element.setAttribute("viewBox",[pan[0]-w/2,pan[1]-h/2,w,h].join(" "));element.setAttribute("data-zoom",String(z))}
  function modelPath(s,sc,offset,day,time){
@@ -179,9 +240,14 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera){
   const order=cars.map(c=>c.id).join("|");if(order!==sc.order){sc.rolling.replaceChildren(...gs);sc.order=order}
   if(sc.sceneSignals.size)for(const sig of engine.signals(day,time)){const lamp=sc.sceneSignals.get(sig.id);if(lamp)lamp.setAttribute("fill",({proceed:"#42a46b",caution:"#e0b14b",stop:"#c24c41"})[sig.aspect])}
   const label=visible.length?visible.join("　／　"):"表示範囲に車両はありません";if(readout.textContent!==label)readout.textContent=label;
+  if(jump&&isInterval(selection.value)){const [lo,hi]=bounds(selection.value);jump.disabled=!states.some(s=>s.kind==="run"&&s.km*1000>=lo&&s.km*1000<=hi)}
   previous={day,time,states};
  }
- selection.addEventListener("change",()=>{dirty=true;pan=[480,175];if(previous)render(previous.day,previous.time,previous.states)});
+ function refresh(){dirty=true;pan=[480,175];controls();if(previous)render(previous.day,previous.time,previous.states)}
+ selection.addEventListener("change",refresh);
+ position?.addEventListener("input",()=>{if(isInterval(selection.value)){setPosition(selection.value,Number(position.value));refresh()}});
+ jump?.addEventListener("click",()=>{if(!previous||!isInterval(selection.value))return;const [lo,hi]=bounds(selection.value),center=positions.get(selection.value),s=previous.states.filter(s=>s.kind==="run"&&s.km*1000>=lo&&s.km*1000<=hi).sort((a,b)=>Math.abs(a.km*1000-center)-Math.abs(b.km*1000-center))[0];if(s){setPosition(selection.value,s.km*1000);refresh()}});
+ controls();
  camera?.addEventListener("change",()=>{dirty=true;pan=[480,175];if(previous)render(previous.day,previous.time,previous.states)});
  zoom.addEventListener("change",()=>applyZoom(true));
  element.addEventListener("pointerdown",e=>{if(Number(zoom.value)<=1||e.button!==0)return;const r=element.getBoundingClientRect(),z=Number(zoom.value);drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:[...pan],factor:960/z/r.width};element.setPointerCapture?.(e.pointerId)});

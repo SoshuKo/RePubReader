@@ -49,7 +49,7 @@ const RailOperationView = {
   }
   const route=baseDiagram(byId("railOperationRoute"),lineCoords(),true);
   const depots=["D","N"].map(id=>baseDiagram(byId("railOperationYard"+id),yardCoords(id),false,id));
-  const diorama=RailDiorama.create(engine,RailOperationData,byId("railDiorama"),byId("railDioramaScene"),byId("railDioramaZoom"),byId("railDioramaReadout"),byId("railDioramaCamera"));
+  const diorama=RailDiorama.create(engine,RailOperationData,byId("railDiorama"),byId("railDioramaScene"),byId("railDioramaZoom"),byId("railDioramaReadout"),byId("railDioramaCamera"),byId("railDioramaPosition"),byId("railDioramaPositionLabel"),byId("railDioramaPositionPanel"),byId("railDioramaJump"));
   function markerPosition(s,coords){
    if(s.node&&coords.has(s.node))return coords.get(s.node);
    const pts=edgePoints(s.a,s.b,coords);if(!pts||!Number.isFinite(s.f))return null;return along(pts,s.f);
