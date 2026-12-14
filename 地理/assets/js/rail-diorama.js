@@ -282,7 +282,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
    if(seen&&Math.abs(a.p[0]-chainage)<125)visible.push(s.unit+" "+(s.kind==="maintenance"?"検修・洗浄":s.speed<.1?(s.signalHold?"信号停止":s.charging?"充電中":s.kind==="shunt"?"入換停止":s.station?"停車中":"留置中"):(s.kind==="shunt"?"入換 ":"")+s.speed.toFixed(0)+" km/h"));
   }
   cars.sort((a,b)=>a.depth-b.depth);
-  const gs=cars.map(c=>{let g=sc.carGroups.get(c.id);if(!g){g=group();sc.carGroups.set(c.id,g)}drawCar(g,c.p,c.u,c.flip,sc,c.panUp);return g});
+  const gs=cars.map(c=>{let g=sc.carGroups.get(c.id);if(!g){g=group();sc.carGroups.set(c.id,g);g.setAttribute("data-car",c.id)}drawCar(g,c.p,c.u,c.flip,sc,c.panUp);return g});
   const order=cars.map(c=>c.id).join("|");if(order!==sc.order){sc.rolling.replaceChildren(...gs);sc.order=order}
   if(sc.sceneSignals.size)for(const sig of engine.signals(day,time)){const lamp=sc.sceneSignals.get(sig.id);if(lamp)lamp.setAttribute("fill",({proceed:"#42a46b",caution:"#e0b14b",stop:"#c24c41"})[sig.aspect])}
   const label=visible.length?visible.join("　／　"):"表示範囲に車両はありません";if(readout.textContent!==label)readout.textContent=label;
