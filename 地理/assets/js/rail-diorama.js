@@ -301,10 +301,12 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
  controls();
  camera?.addEventListener("change",()=>{dirty=true;pan=[480,175];if(previous)render(previous.day,previous.time,previous.states)});
  zoom.addEventListener("change",()=>applyZoom(true));
- element.addEventListener("pointerdown",e=>{if(e.button!==0||!scene||scene.yard&&Number(zoom.value)<=1)return;const r=element.getBoundingClientRect(),z=Number(zoom.value),along=!scene.yard&&z<=1;drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:[...pan],factor:960/z/r.width,along,chainage,scale:scene.scale};element.setPointerCapture?.(e.pointerId)});
- element.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;if(drag.along){manual(drag.chainage-(e.clientX-drag.x)*drag.factor/drag.scale);return}pan=[drag.pan[0]-(e.clientX-drag.x)*drag.factor,drag.pan[1]-(e.clientY-drag.y)*drag.factor];applyZoom()});
- const endDrag=e=>{if(drag?.id===e.pointerId){drag=null;element.releasePointerCapture?.(e.pointerId)}};
- element.addEventListener("pointerup",endDrag);element.addEventListener("pointercancel",endDrag);
+ if(typeof SceneGestures!=="undefined")SceneGestures.install(element,g=>{if(!scene)return;const old=Number(zoom.value)||1,next=SceneGestures.setZoom(zoom,old*g.scale),ratio=next/old;
+  if(following&&!g.dx&&!g.dy){applyZoom();return}
+  const [dx,dy]=SceneGestures.shift(element,g,ratio);
+  if(!scene.yard&&(Math.abs(dx)+Math.abs(dy)>1e-8)){const O=scene.P(chainage,cameraY),A=scene.P(chainage+1,cameraY),B=scene.P(chainage,cameraY+1),ax=A[0]-O[0],ay=A[1]-O[1],bx=B[0]-O[0],by=B[1]-O[1],det=ax*by-ay*bx;if(Math.abs(det)>1e-8){stopFollow();chooseLine(chainage+(dx*by-dy*bx)/det,clamp(cameraY+(ax*dy-ay*dx)/det,-45,45));refresh()}}
+  else if(scene.yard){pan=[pan[0]+dx,pan[1]+dy]}applyZoom()
+ },()=>{SceneGestures.setZoom(zoom,1);applyZoom(true)});
  element.addEventListener("keydown",e=>{const delta={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowUp:[0,-25],ArrowDown:[0,25]}[e.key];if(!delta)return;if(Number(zoom.value)<=1&&delta[0]){e.preventDefault();manual(chainage+delta[0]*(e.shiftKey?20:1));return}if(Number(zoom.value)<=1)return;e.preventDefault();pan=[pan[0]+delta[0],pan[1]+delta[1]];applyZoom()});
  function animate(now){raf=null;if(!anchor||anchor.rate<=0)return;if(now-lastPaint>=30){const t=Math.min(86399.999,anchor.time+Math.min(.55,Math.max(0,(now-anchor.now)/1000))*anchor.rate);render(anchor.day,t,engine.frame(anchor.day,t));lastPaint=now}raf=requestAnimationFrame(animate)}
  function stop(){anchor=null;if(raf!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null}

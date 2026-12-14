@@ -121,9 +121,11 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario){
  els.place.addEventListener("change",()=>{const p=shortcuts.get(els.place.value);if(p)manual(p[0],p[1],(["yila","mainland","maridia","maridiaDepot"].includes(els.place.value)||els.place.value.startsWith("MD-")||els.place.value.startsWith("HTP"))?"mainline":"metro");els.place.value=""});
  els.day.addEventListener("change",()=>onDay(Number(els.day.value)));els.open.addEventListener("click",onOpen);
  els.position.addEventListener("input",()=>manual(Number(els.position.value)));els.km.addEventListener("change",()=>manual(unaxisAt(Number(els.km.value)*1000,chartAt(x,y))));els.follow.addEventListener("change",()=>startFollow(els.follow.value));els.zoom.addEventListener("change",applyView);
- els.root.addEventListener("pointerdown",e=>{if(e.button!==0||!scene)return;const r=els.root.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,baseX:x,baseY:y,factor:960/(Number(els.zoom.value)||1)/r.width/scene.scale};els.root.setPointerCapture?.(e.pointerId)});
- els.root.addEventListener("pointermove",e=>{if(drag?.id!==e.pointerId)return;manual(unaxisAt(axisAt(drag.baseX,chartAt(drag.baseX,drag.baseY))-(e.clientX-drag.x)*drag.factor,chartAt(drag.baseX,drag.baseY)),drag.baseY-(e.clientY-drag.y)*drag.factor*.65)});
- const end=e=>{if(drag?.id===e.pointerId)drag=null};els.root.addEventListener("pointerup",end);els.root.addEventListener("pointercancel",end);
+ if(typeof SceneGestures!=="undefined")SceneGestures.install(els.root,g=>{if(!scene)return;const old=Number(els.zoom.value)||1,next=SceneGestures.setZoom(els.zoom,old*g.scale),ratio=next/old;
+  if(follow&&!g.dx&&!g.dy){applyView();return}
+  const [dx,dy]=SceneGestures.shift(els.root,g,ratio);const chart=chartAt(x,y),xx=axisAt(x,chart),toX=v=>unaxisAt(v,chart),z=viewZ();const O=scene.P([x,y,z]),A=scene.P([toX(xx+1),y,z]),B=scene.P([x,y+1,z]),ax=A[0]-O[0],ay=A[1]-O[1],bx=B[0]-O[0],by=B[1]-O[1],det=ax*by-ay*bx;
+  if(Math.abs(det)>1e-8&&(Math.abs(dx)+Math.abs(dy)>1e-8)){manual(toX(xx+(dx*by-dy*bx)/det),y+(ax*dy-ay*dx)/det)}applyView()
+ },()=>{SceneGestures.setZoom(els.zoom,1);applyView()});
  els.root.addEventListener("keydown",e=>{const p={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];if(p){e.preventDefault();manual(x+p[0],y+p[1])}});
  return {sync,stop,render,manual,startFollow};
 }
