@@ -27,7 +27,16 @@ const Metro2Design = {
           2.1,
           11.5
         ],
-        "platform_type": "two islands"
+        "platform_type": "two islands",
+        "platform_width_m": 6.35,
+        "station_box_internal_width_m": 28,
+        "platform_screen_doors": "full-height synchronized with four door positions per car",
+        "track_ids": [
+          "M2-0-P1",
+          "M2-0-P2",
+          "M2-0-P3",
+          "M2-0-P4"
+        ]
       },
       {
         "id": "M2-1",
@@ -41,7 +50,14 @@ const Metro2Design = {
           -2.1,
           2.1
         ],
-        "platform_type": "two side platforms"
+        "platform_type": "two side platforms",
+        "platform_width_m": 4.5,
+        "station_box_internal_width_m": 17,
+        "platform_screen_doors": "full-height synchronized with four door positions per car",
+        "track_ids": [
+          "M2-1-P1",
+          "M2-1-P2"
+        ]
       },
       {
         "id": "M2-2",
@@ -55,7 +71,14 @@ const Metro2Design = {
           -2.1,
           2.1
         ],
-        "platform_type": "two side platforms"
+        "platform_type": "two side platforms",
+        "platform_width_m": 4.5,
+        "station_box_internal_width_m": 17,
+        "platform_screen_doors": "full-height synchronized with four door positions per car",
+        "track_ids": [
+          "M2-2-P1",
+          "M2-2-P2"
+        ]
       },
       {
         "id": "M2-3",
@@ -69,7 +92,14 @@ const Metro2Design = {
           -2.1,
           2.1
         ],
-        "platform_type": "two side platforms"
+        "platform_type": "two side platforms",
+        "platform_width_m": 4.5,
+        "station_box_internal_width_m": 17,
+        "platform_screen_doors": "full-height synchronized with four door positions per car",
+        "track_ids": [
+          "M2-3-P1",
+          "M2-3-P2"
+        ]
       },
       {
         "id": "M2-4",
@@ -85,7 +115,16 @@ const Metro2Design = {
           2.1,
           11.5
         ],
-        "platform_type": "two islands"
+        "platform_type": "two islands",
+        "platform_width_m": 6.35,
+        "station_box_internal_width_m": 28,
+        "platform_screen_doors": "full-height synchronized with four door positions per car",
+        "track_ids": [
+          "M2-4-P1",
+          "M2-4-P2",
+          "M2-4-P3",
+          "M2-4-P4"
+        ]
       }
     ],
     "vertical_profile": [
@@ -221,6 +260,26 @@ const Metro2Design = {
       "body": "#cbd0ce",
       "stripe": "#ca6531",
       "window": "#34454b"
+    },
+    "pantographs": 4,
+    "normal_raised_pantographs": 2,
+    "door_centres_mm": [
+      3500,
+      7850,
+      12150,
+      16500
+    ],
+    "wheelbase_mm": 2200,
+    "assets": {
+      "Tc": {
+        "side": "klv-m2-tc-side.svg",
+        "roof": "klv-m2-tc-roof.svg",
+        "front": "klv-m2-front.svg"
+      },
+      "M": {
+        "side": "klv-m2-m-side.svg",
+        "roof": "klv-m2-m-roof.svg"
+      }
     }
   },
   "sites": [
@@ -4631,6 +4690,25 @@ const Metro2Design = {
       "departure_front_enters_after_start_s": 7.0710678118654755,
       "arrival_first_entry_before_stop_s": 52.18771583880394,
       "departure_rear_clear_after_start_s": 52.46968994587079
+    },
+    "next_day_role": {
+      "M2-03": "M2-01",
+      "M2-09": "M2-03",
+      "M2-05": "M2-05",
+      "M2-06": "M2-07",
+      "M2-02": "M2-09",
+      "M2-08": "M2-02",
+      "M2-04": "M2-04",
+      "M2-01": "M2-06",
+      "M2-07": "M2-08"
+    },
+    "initial_reserves": [
+      "M2-10",
+      "M2-11"
+    ],
+    "reserve_tracks": {
+      "M2-10": "MZ-S6",
+      "M2-11": "IM-S5"
     }
   },
   "source_notes": {
