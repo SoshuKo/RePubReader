@@ -41,12 +41,13 @@ function createEastControl(model,vehicle,{audit=false}={}){
  for(const [i,d] of hv.entries()){if(!audit)d.peakKw=auditedHV[i];else if(d.peakKw>auditedHV[i]+1e-6)throw Error("Supply sizing must be recalculated "+d.id+" "+d.peakKw)}
  for(const d of districts){const designLoad=d.line==="DT"?peakKw/efficiency+auxKw:d.peakKw;d.designKw=Math.ceil(designLoad*1.25/100)*100;d.units=Math.ceil(d.designKw/d.unitKw)+1;d.peakCurrentA=d.peakKw*1000/vehicle.voltage_v;d.installedKw=d.units*d.unitKw;d.nMinusOneKw=(d.units-1)*d.unitKw}
  function districtAt(x,y){if(y< -90&&x>=branchStart){const km=model.branchKm(x);return dt[Math.max(0,Math.min(dt.length-1,Math.floor(km/branch.lengthM*dt.length)))]}return districtFor(x)}
- for(const st of stations){const m=model.models[st.code];for(const r of m.runs){const out=r.kind==="out",q=m.sample(r.p,out?100:r.p.cum.at(-1)-1),p=q.p,dir=(q.u[0]<0?-1:1)*(out?1:-1),id=st.code+":"+r.kind+":"+r.platform+":"+Math.sign(p[0]),v=m.motionApproach(r,out?r.end-1e-7:r.start+1e-7).speed;
+ for(const st of stations){const m=model.models[st.code];for(const r of m.runs){const out=r.kind==="out",q=m.sample(r.p,out?100:r.p.cum.at(-1)-1),p=q.p,dir=(q.u[0]<0?-1:1)*(out?1:-1),id=st.code+":"+r.kind+":"+Math.round(p[0]*1000)+":"+Math.round(p[1]*1000)+":"+dir,v=m.motionApproach(r,out?r.end-1e-7:r.start+1e-7).speed;
   let signal=stationById.get(id);if(!signal){signal={id,x:st.rel+p[0],y:p[1]+(dir>0?-2.9:2.9),dir,branch:false,station:st.code,routes:[]};stationById.set(id,signal);stationSignals.push(signal)}
   // Scheduled route is set before the first axle reaches the signal and held
   // through the move. Platform/depot reservations remain the existing authority.
-  signal.routes.push({trip:r.trip,start:r.start-30,end:r.end,limit:v>35?70:30,kind:r.kind});
+  signal.routes.push({trip:r.trip,start:r.start-30,end:r.end,limit:v>35?(v>70?80:70):30,kind:r.kind});
  }}
+ for(const s of stationSignals){s.routes.sort((a,b)=>a.start-b.start);for(let i=1;i<s.routes.length;i++)if(s.routes[i].start<s.routes[i-1].end-1e-6)throw Error("Station signal route conflict "+s.id)}
  function stationAspect(id,t){const s=stationById.get(id);if(!s)return null;const q=s.routes.find(r=>t>=r.start&&t<r.end);return q?{aspect:q.limit===30?"yellow":"green",permitted:q.limit,reason:"駅進路設定",trip:q.trip}:{aspect:"red",permitted:0,reason:"駅進路未設定"}}
  function nearbySignals(lo,hi,branchOnly){return (branchOnly?signals.filter(s=>s.branch):signals.filter(s=>!s.branch).concat(stationSignals)).filter(s=>s.x>=lo&&s.x<=hi)}
  function nearSubstations(lo,hi,branchOnly){return districts.filter(d=>branchOnly?d.line==="DT":d.line==="HV").map(d=>({...d,x:d.line==="DT"?model.branchX(d.center):d.center,y:d.line==="DT"?-210:30})).filter(d=>d.x>=lo&&d.x<=hi)}
