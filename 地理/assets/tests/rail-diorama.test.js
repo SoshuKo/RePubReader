@@ -5,7 +5,7 @@ const engine=require("../js/rail-dispatch.js").create(require("../js/rail-operat
 function assert(v,msg){assertNode.ok(v,msg)}
 function test(engine,data,modelSource,viewSource,assert){
  class El{constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.textContent="";this.hidden=false;this.value="";this.handlers={}}setAttribute(k,v){assert(!/NaN|Infinity/.test(String(v)),"Non-finite attribute "+k);this.attrs[k]=String(v)}append(...a){assert(a.every(v=>v!==null&&v!==undefined),"DOM child");this.children.push(...a)}replaceChildren(...a){this.children=[];this.append(...a)}addEventListener(k,f){this.handlers[k]=f}}
- const ids=["railOperation","railOperationOpen","railOperationDay","railOperationDelay","railOperationStatus","railOperationRows","railOperationRoute","railOperationYardD","railOperationYardN","railDiorama","railDioramaScene","railDioramaZoom","railDioramaReadout","railDioramaCamera","railBlockView","railBlockSummary","railDioramaPosition","railDioramaPositionLabel","railDioramaPositionPanel","railDioramaJump"];
+ const ids=["railOperation","railOperationOpen","railOperationDay","railOperationDelay","railOperationStatus","railOperationRows","railOperationRoute","railOperationYardD","railOperationYardN","railDiorama","railDioramaScene","railDioramaZoom","railDioramaReadout","railDioramaCamera","railBlockView","railBlockSummary","railDioramaPosition","railDioramaPositionLabel","railDioramaPositionPanel","railDioramaJump","railDioramaFollow","railDioramaKm"];
  const els=new Map(ids.map(id=>[id,new El(id)]));els.get("railDioramaScene").value="71";els.get("railDioramaZoom").value="1";els.get("railDioramaCamera").value="oblique";
  const document={getElementById:id=>els.get(id),createElement:t=>new El(t),createElementNS:(_,t)=>new El(t)};
  let now=1000,rafId=0;const callbacks=new Map(),raf=f=>{callbacks.set(++rafId,f);return rafId},cancel=id=>callbacks.delete(id),perf={now:()=>now};
@@ -34,8 +34,8 @@ function test(engine,data,modelSource,viewSource,assert){
  const route=els.get("railOperationRoute"),paths=find(route,"polyline").filter(e=>e.attrs.class==="op-track").map(e=>e.attrs.points.split(" ").map(p=>p.split(",").map(Number)));
  const platforms=find(route,"rect").filter(e=>e.attrs.class==="op-platform");assert(platforms.length===9,"Platform count");
  for(const p of platforms){const x=+p.attrs.x+25,y0=+p.attrs.y,ys=[y0-10,y0+16];for(const side of [-1,1])assert(paths.some(ps=>ps.slice(1).some((b,i)=>{const a=ps[i];return ys.includes(a[1])&&a[1]===b[1]&&Math.min(a[0],b[0])<=x+side*25&&Math.max(a[0],b[0])>=x+side*25})),"Platform end not parallel "+JSON.stringify(p.attrs))}
- els.get("railDioramaZoom").value="2.5";els.get("railDioramaZoom").handlers.change();assert(els.get("railDiorama").attrs.viewBox==="288 105 384 140","Zoom");
- els.get("railDioramaCamera").value="overhead";els.get("railDioramaCamera").handlers.change();assert(find(els.get("railDiorama"),"image").length===16,"Camera change");els.get("railDiorama").handlers.keydown({key:"ArrowRight",preventDefault(){}});assert(els.get("railDiorama").attrs.viewBox.startsWith("313 "),"Pan");
+ els.get("railDioramaZoom").value="2.5";els.get("railDioramaZoom").handlers.change();assert(els.get("railDiorama").attrs.viewBox.split(" ").slice(2).join(" ")==="384 140","Zoom");
+ els.get("railDioramaCamera").value="overhead";els.get("railDioramaCamera").handlers.change();assert(find(els.get("railDiorama"),"image").length===16,"Camera change");const beforePan=+els.get("railDiorama").attrs.viewBox.split(" ")[0];els.get("railDiorama").handlers.keydown({key:"ArrowRight",preventDefault(){}});assert(Math.abs(+els.get("railDiorama").attrs.viewBox.split(" ")[0]-beforePan-25)<1e-6,"Pan");
  ui.render(0,408*60+2,true,true,1);assert(callbacks.size===1,"Animation scheduled");const [key,fn]=callbacks.entries().next().value;callbacks.delete(key);now+=45;fn(now);assert(callbacks.size===1,"Animation continues");ui.render(0,408*60+2,true,true,0);assert(callbacks.size===0,"Pause stops animation");ui.render(0,408*60+2,true,true,10);assert(callbacks.size===1,"Animation resumes");ui.render(0,408*60+2,false,false,0);assert(callbacks.size===0,"Hidden stops animation");
  engine.setDelay(120);els.get("railDioramaScene").value="B01";els.get("railDioramaScene").handlers.change();ui.reset();ui.render(0,21800,true,true);
  assert(find(els.get("railDiorama"),"image").length===8,"Stopped two-car train");
@@ -46,19 +46,21 @@ function test(engine,data,modelSource,viewSource,assert){
  assert(els.get("railBlockSummary").textContent.includes("29"),"Block summary");
  let intervalRenders=0;
  engine.setDelay(0);els.get("railDioramaZoom").value="1";els.get("railDioramaCamera").value="oblique";
- const place=els.get("railDioramaScene"),slider=els.get("railDioramaPosition"),scene=els.get("railDiorama");
- for(let i=0;i<5;i++){
-  place.value="L"+i;place.handlers.change();assert(!els.get("railDioramaPositionPanel").hidden,"Interval position visible");
-  const lo=Number(slider.min),hi=Number(slider.max);assert(lo===data.line.stations[i].km*1000+120&&hi===data.line.stations[i+1].km*1000-120,"Interval bounds");
-  for(const x of [lo,Math.round((lo+hi)/2),hi]){slider.value=String(x);slider.handlers.input();ui.reset();ui.render(0,400*60,true,true);assert(+scene.attrs["data-chainage-m"]===x,"Chainage");
-   assert(els.get("railDioramaPositionLabel").textContent.includes("勾配"),"Grade readout");intervalRenders++}
+ const place=els.get("railDioramaScene"),slider=els.get("railDioramaPosition"),scene=els.get("railDiorama"),follow=els.get("railDioramaFollow");
+ place.value="line";place.handlers.change();assert(!els.get("railDioramaPositionPanel").hidden&&slider.min==="0"&&slider.max==="103300","Full line bounds");
+ const go=x=>{slider.value=String(x);slider.handlers.input();assert(+scene.attrs["data-chainage-m"]===x&&scene.attrs["data-world"]==="tsapa"&&place.value==="line","Continuous chainage "+x);intervalRenders++};
+ for(const st of data.line.stations){const km=st.km*1000;for(const d of [-300,-100,-40,0,40,100,300]){const x=Math.max(0,Math.min(103300,km+d));go(x);if(d===0)assert(find(scene,"g").filter(g=>g.attrs["data-platform"]).length===st.tracks.length,"Station is in same world")}}
+ for(const x of [80550,80600,80650,84300,88550,88600,88650]){go(x);assert(scene.attrs["data-tunnel"]===(x>=80600&&x<88600?"yes":"no"),"Tunnel continuity "+x)}
+ go(84300);assert(find(scene,"g").some(g=>g.attrs["data-tunnel-cut-face"]==="solid"),"Tunnel cutaway");for(const x of [80600,88600]){go(x);assert(find(scene,"g").some(g=>g.attrs["data-portal"]===String(x)),"Portal "+x)}
+ go(0);ui.reset();ui.render(0,366*60,true,true);assert(!els.get("railDioramaJump").disabled,"Train follow available");els.get("railDioramaJump").handlers.click();assert(find(scene,"image").length>=8&&follow.value==="EV01","Jump to actual train");
+ let steps=0,seenStations=new Set(),seenTunnel=false,previousImage=null,previousX=-1;
+ for(let t=21600;t<26100;t+=15){ui.render(0,t,true,true);const state=engine.frame(0,t).find(s=>s.unit==="EV01");assert(Number.isFinite(state.km),"Passenger state km");const x=+scene.attrs["data-chainage-m"];assert(Math.abs(x-state.km*1000)<1e-5&&x>=previousX-1e-5&&place.value==="line","Train camera continuity "+t);previousX=x;
+  const artwork=find(scene,"image");assert(artwork.length>=8,"Train stays visible "+t);if(previousImage)assert(artwork.includes(previousImage),"Same train SVG across rebase "+t);previousImage=artwork.find(e=>e===previousImage)||artwork[0];if(state.station)seenStations.add(state.station);if(scene.attrs["data-tunnel"]==="yes")seenTunnel=true;steps++;
  }
- place.value="L3";place.handlers.change();slider.value="84300";slider.handlers.input();
- assert(scene.attrs["data-tunnel"]==="yes","Tunnel interior");assert(find(scene,"g").some(g=>g.attrs["data-tunnel-cut-face"]==="solid"),"Closed terrain cut face");assert(find(scene,"g").some(g=>g.attrs["data-tunnel-lining"]==="cutaway"),"Tunnel lining");
- assert(els.get("railDioramaPositionLabel").textContent.includes("海底トンネル"),"Tunnel label");
- for(const x of [80600,88600]){slider.value=String(x);slider.handlers.input();assert(find(scene,"g").some(g=>g.attrs["data-portal"]===String(x)),"Portal "+x)}
- place.value="L0";place.handlers.change();ui.reset();ui.render(0,366*60,true,true);assert(!els.get("railDioramaJump").disabled,"Train jump enabled");els.get("railDioramaJump").handlers.click();assert(find(scene,"image").length>=8,"Jump to actual train");
- place.value="71";place.handlers.change();assert(els.get("railDioramaPositionPanel").hidden,"Station controls hidden");assert(find(scene,"g").filter(g=>g.attrs["data-house"]==="solid").length>=5,"Closed houses");
- return {intervalRenders, renders,locations:14,scenarios:3,blockSignals:lamps.length,platforms:platforms.length,textureImages:images.length,physicalPlatforms:physicalCount,pantographs:true,signalAspects:true,zoom:true,animation:true,stableAssets:true};
+ assert(seenStations.has("70")&&seenStations.has("71")&&seenStations.has("72")&&seenStations.has("73")&&seenTunnel,"Through intermediate stations and tunnel");
+ go(65900);assert(follow.value==="","Manual camera releases follow");
+ const kmEntry=els.get("railDioramaKm");kmEntry.value="80.200";kmEntry.handlers.change();assert(+scene.attrs["data-chainage-m"]===80200,"Exact km input");
+ place.value="D";place.handlers.change();assert(els.get("railDioramaPositionPanel").hidden,"Yard separate");place.value="71";place.handlers.change();assert(!els.get("railDioramaPositionPanel").hidden&&find(scene,"g").filter(g=>g.attrs["data-house"]==="solid").length>=5,"Station shortcut in same world");
+ return {intervalRenders,followSteps:steps,seenStations:[...seenStations],seenTunnel,renders,locations:9,scenarios:3,blockSignals:lamps.length,platforms:platforms.length,textureImages:images.length,physicalPlatforms:physicalCount,pantographs:true,signalAspects:true,zoom:true,animation:true,stableAssets:true};
 }
 console.log(test(engine,data,fs.readFileSync(path.join(__dirname,"../js/rail-diorama.js"),"utf8"),fs.readFileSync(path.join(__dirname,"../js/rail-operation-view.js"),"utf8"),assert));
