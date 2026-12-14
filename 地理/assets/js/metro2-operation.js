@@ -13,7 +13,7 @@ function createMetro2(data,trips){
   const a=p.points[i-1],b=p.points[i],len=p.cum[i]-p.cum[i-1],f=(d-p.cum[i-1])/len;return {p:a.map((v,j)=>lerp(v,b[j],f)),u:b.map((v,j)=>(v-a[j])/len)}}
  function register(id,p,kind){tracks.push({id,kind,points:p});return p}
  for(const s of D.stations)for(let i=0;i<s.track_ids.length;i++)nodes.set(s.track_ids[i],pt(s.chainage_m,s.track_offsets_m[i]));
- for(const [dir,y] of [["down",-2.1],["up",2.1]]){register("main-"+dir,line(pt(220,y),pt(total-220,y)),"main");}
+ for(const [dir,y] of [["down",-2.1],["up",2.1]]){register("main-"+dir,Array.from({length:Math.ceil((total-440)/5)+1},(_,i)=>pt(220+(total-440)*i/Math.ceil((total-440)/5),y)),"main");}
  for(const terminal of [D.stations[0],D.stations.at(-1)]){
   const x=terminal.chainage_m,sign=x===0?1:-1;
   for(const id of terminal.track_ids){const a=nodes.get(id),y=a[1];
@@ -48,7 +48,7 @@ function createMetro2(data,trips){
   for(const [i,id] of ["MZ-T1","MZ-T2","MZ-TB"].entries()){const yy=y+(i-1)*6,a=pt(inner[0]-100,yy),b=pt(a[0]-180,yy);nodes.set(id,pt((a[0]+b[0])/2,yy));register(id+"-east",curve(inner,a),"transfer");register(id,line(a,b),"transfer");register(id+"-west",curve(b,junction),"transfer")}
   const pts=tr.vertical_profile.map(([d,z])=>[junction[0]-(tr.length_m-d),y,z]);for(const [i,id] of ["HV-MZ-J","TL-P","TL-B","MZ-TL-J"].entries())nodes.set(id,pts[i]);
   for(let i=1;i<pts.length;i++)register("M2-TL-"+i,line(pts[i-1],pts[i]),"transfer");
-  const hv=pts[0];register("HV-D",line([hv[0]-230,y,0],[hv[0]+230,y,0]),"external");register("HV-U",line([hv[0]-230,y-4.2,0],[hv[0]+230,y-4.2,0]),"external");register("HV-MZ-R",line([hv[0]-100,y+5,0],[hv[0]+100,y+5,0]),"external");nodes.set("HV-MZ-R",[hv[0],y+5,0]);nodes.set("HV-D",hv);nodes.set("HV-U",[hv[0],y-4.2,0]);register("HV-crossover",line([hv[0]-65,y-4.2,0],hv),"external");register("HV-reception",line([hv[0]-100,y+5,0],hv),"external");
+  const hv=pts[0];const mainAt=(x,off)=>[x,y+off-20*cosine((x-hv[0])/230),0];for(const [id,off] of [["HV-D",0],["HV-U",-4.2]])register(id,Array.from({length:93},(_,i)=>mainAt(hv[0]-230+i*5,off)),"external");register("HV-MZ-R",line([hv[0]-100,y+5,0],[hv[0]+100,y+5,0]),"external");nodes.set("HV-MZ-R",[hv[0],y+5,0]);nodes.set("HV-D",hv);nodes.set("HV-U",[hv[0],y-4.2,0]);register("HV-crossover",line(mainAt(hv[0]-65,-4.2),hv),"external");register("HV-reception",line([hv[0]-100,y+5,0],hv),"external");
  }
  function profile(distance,T,a,b,max){const k=1/a+1/b,disc=T*T-2*k*distance;if(disc<0)throw Error("Insufficient time");const v=2*distance/(T+Math.sqrt(disc));if(v*3.6>max+1e-6)throw Error("Speed limit");return {distance,T,a,b,v,ta:v/a,tb:v/b}}
  function travel(p,t){t=clamp(t,0,p.T);if(t<p.ta)return [p.a*t*t/2,p.a*t];if(t>p.T-p.tb){const r=p.T-t;return [p.distance-p.b*r*r/2,p.b*r]}return [p.v*(t-p.ta/2),p.v]}
