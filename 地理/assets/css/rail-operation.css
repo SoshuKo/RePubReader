@@ -44,3 +44,10 @@
 .op-diorama .fine{margin:7px 0 0}
 .op-diagram-title{margin-bottom:8px}
 @media(max-width:760px){.op-diorama-toolbar{align-items:flex-start}.op-diorama-window{overflow-x:auto}.op-diorama-window svg{min-width:590px}.op-diorama-toolbar select{min-height:36px;max-width:100%}}
+
+/* A single, uncluttered model-board view; zoom and pan remain usable on phones. */
+.op-diorama-window{background:#e5e6de}
+.op-diorama-window svg{touch-action:pan-y;outline-offset:-3px}
+.op-diorama-window svg[data-zoom="1.5"],.op-diorama-window svg[data-zoom="2.5"]{touch-action:none;cursor:grab}
+.op-diorama-window svg:active{cursor:grabbing}
+@media(max-width:760px){.op-diorama-window{overflow:hidden}.op-diorama-window svg{min-width:0}.op-diorama-toolbar .op-controls{gap:8px 12px}.op-diorama-toolbar label{font-size:12px}}

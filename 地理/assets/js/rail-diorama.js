@@ -1,5 +1,5 @@
 // N-gauge-inspired orthographic scene, driven by the same dispatch state as the map.
-function createDiorama(engine,data,element,selection,zoom,readout){
+function createDiorama(engine,data,element,selection,zoom,readout,camera){
  "use strict";
  const NS="http://www.w3.org/2000/svg",car=data.vehicle.body,railGauge=data.line.gauge_mm/1000;
  const svg=(tag,attrs={})=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e};
@@ -12,13 +12,16 @@ function createDiorama(engine,data,element,selection,zoom,readout){
  function yardCoords(id){const site=data.operations.sites[id],m=new Map(),dx=Math.sqrt(50*50-site.track_spacing_m**2);m.set(site.platform,[-400,0]);m.set(site.interface,[-200,0]);m.set(id+"-J",[0,0]);m.set(id+"-H",[120,0]);m.set(id+"-H-B",[170,0]);for(let i=0;i<site.tracks.length;i++){const y=(i+1)*site.track_spacing_m,x=(i+1)*dx,t=site.tracks[i];m.set(id+"-J"+(i+1),[x,y]);m.set(t.id,[x+95,y]);m.set(t.id+"-B",[x+140,y]);}return m}
  function edgePoints(a,b,coords,yard){const p=coords.get(a),q=coords.get(b);if(!p||!q)return null;if(yard||p[1]===q[1])return [p,q];const sign=Math.sign(q[0]-p[0]),d=Math.abs(q[0]-p[0]),out=[p];if(tracks.get(a)?.station)out.push([p[0]+sign*Math.min(55,d*.4),p[1]]);if(tracks.get(b)?.station)out.push([q[0]-sign*Math.min(55,d*.4),q[1]]);out.push(q);return out}
  function clip(a,b,range){let lo=0,hi=1;for(let k=0;k<2;k++){const delta=b[k]-a[k],min=range[k*2],max=range[k*2+1];if(!delta){if(a[k]<min||a[k]>max)return null;continue}const t1=(min-a[k])/delta,t2=(max-a[k])/delta;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));if(lo>=hi)return null;}return [mix(a,b,lo),mix(a,b,hi)]}
- let scene=null,dirty=true,previous=null,anchor=null,raf=null,lastPaint=0;
+ let scene=null,dirty=true,previous=null,anchor=null,raf=null,lastPaint=0,pan=[480,175],drag=null;
  function rebuild(){
   const code=selection.value||"71",yard=code==="D"||code==="N",st=engine.stations.get(code),coords=yard?yardCoords(code):allLine,center=yard?(code==="D"?235:120):st.km*1000,half=yard?(code==="D"?295:185):106,range=[center-half,center+half,yard?-14:-31,yard?(code==="D"?59:38):31];
-  const scale=840/(2*half+.42*(range[3]-range[2])),yCenter=(range[2]+range[3])/2;
-  const P=(x,y,z=0)=>[480+(x-center)*scale+.42*(y-yCenter)*scale,175-(x-center)*.10*scale+.72*(y-yCenter)*scale-z*scale];
+  const overhead=camera?.value==="overhead",oblique=overhead?.34:.65,depth=overhead?.94:.63,slope=overhead?.06:.14,height=overhead?.66:1;
+  const scale=840/(2*half+oblique*(range[3]-range[2])),yCenter=(range[2]+range[3])/2,zScale=scale*height;
+  const P=(x,y,z=0)=>[480+(x-center)*scale+oblique*(y-yCenter)*scale,175-(x-center)*slope*scale+depth*(y-yCenter)*scale-z*zScale];
   const base=group(),land=group(),rails=group(),furniture=group(),rolling=group(),roofLayer=group();
   element.replaceChildren(base,land,rails,furniture,rolling,roofLayer);
+  const fore=group(),wires=group(),lamps=group(),shedRoofs=group();roofLayer.append(fore,shedRoofs,wires,lamps);
+  const sceneSignals=new Map();
   const polygon=(g,ps,fill,stroke="none",w=.6)=>g.append(svg("polygon",{points:ps.map(p=>fmt(P(...p))).join(" "),fill,stroke,"stroke-width":w,"stroke-linejoin":"round"}));
   const line=(g,a,b,color,w)=>g.append(svg("line",{x1:P(...a)[0],y1:P(...a)[1],x2:P(...b)[0],y2:P(...b)[1],stroke:color,"stroke-width":w,"stroke-linecap":"round"}));
   const ground=(g,x0,y0,x1,y1,z,color,stroke="none")=>polygon(g,[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],color,stroke);
@@ -26,7 +29,8 @@ function createDiorama(engine,data,element,selection,zoom,readout){
   // A physical model-board edge, instead of an abstract chart background.
   polygon(base,[[x0,y1,-.25],[x1,y1,-.25],[x1,y1,-2.6],[x0,y1,-2.6]],"#a39a83","#706955");
   polygon(base,[[x1,y0,-.25],[x1,y1,-.25],[x1,y1,-2.6],[x1,y0,-2.6]],"#7e7865","#706955");
-  ground(base,x0,y0,x1,y1,-.25,"#a7b299","#777e69");
+  const palettes={"0A":["#a9b49b","#d0cfc4"],"70":["#9cab83","#c9c3ae"],"71":["#a8b298","#c8c8bb"],"72":["#aeb6a2","#c1c6c0"],"73":["#a4b0a0","#c3c9c1"],"74":["#a8b49e","#c8c7bb"],D:["#a4aa96","#bbbdb3"],N:["#a5b29b","#c5c8b9"]};
+  const colors=palettes[code];ground(base,x0,y0,x1,y1,-.25,colors[0],"#777e69");
   function box(g,x,y,w,d,h,wall,side,top,z=0){
    polygon(g,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],wall,"#74776b",.35);
    polygon(g,[[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]],side,"#74776b",.35);
@@ -40,18 +44,25 @@ function createDiorama(engine,data,element,selection,zoom,readout){
   }
   function tree(x,y,r=2.1){const p=P(x,y,0),a=P(x,y,3);line(land,[x,y,0],[x,y,3.5],"#74674e",Math.max(1,scale*.2));land.append(svg("ellipse",{cx:p[0]+scale*.9,cy:p[1]+scale*.1,rx:r*scale,ry:r*scale*.32,fill:"#64755b",opacity:.25}),svg("ellipse",{cx:a[0],cy:a[1],rx:r*scale,ry:r*scale*.83,fill:"#647f60",stroke:"#51694c","stroke-width":.6}),svg("ellipse",{cx:a[0]-r*scale*.27,cy:a[1]-r*scale*.25,rx:r*scale*.7,ry:r*scale*.62,fill:"#849873"}))}
   if(!yard){
-   ground(land,x0+1,-28,x1-1,-16,-.22,"#c2c1b1");ground(land,x0+1,17,x1-1,24,-.21,"#b5b3a5");
-   for(let i=0;i<5;i++)house(center-81+i*35,-27,12+(i%2)*3,8,4.1,i%2?"#767f7f":"#8e7567");
-   for(let i=0;i<12;i++)tree(center-94+i*17,28,(i%3)*.35+1.5);
+   ground(land,x0+1,-28,x1-1,-16,-.22,colors[1]);ground(land,x0+1,17,x1-1,24,-.21,"#b5b3a5");
+   // Different model scenery for the urban, rural and coastal stations.
+   const urban=["0A","71","74"].includes(code),coastal=["72","73"].includes(code);
+   for(let i=0;i<(urban?6:4);i++){const n=urban?29:44,x=center-89+i*n;if(coastal&&i===0)continue;house(x,-27,urban?14+i%3*2:12+i%2*3,8,urban?5.5+i%3*1.8:3.7,i%2?"#767f7f":"#8e7567")}
+   for(let i=0;i<(coastal?7:12);i++)tree(center-94+i*(coastal?29:17),28,(i%3)*.35+1.5);
    for(let i=0;i<7;i++)tree(center-90+i*29,-13,1.45);
-   ground(land,center-50,9,center+50,15,-.19,"#cfcec3");house(center-12,10,24,6,3.7,"#79877d");
+   if(coastal){ground(land,x0+1,25,x0+35,30,-.22,"#879fa2");for(let j=0;j<4;j++)line(land,[x0+3,26+j,-.20],[x0+32,26+j,-.20],"#a7bbba",.6)}
+   const roadY=20.5;for(let x=x0+5;x<x1-5;x+=12)line(land,[x,roadY,-.18],[x+5,roadY,-.18],"#e5dfc9",.8);
+   ground(land,center-50,9,center+50,15,-.19,"#cfcec3");
+   house(center-(urban?20:12),10,urban?40:24,6,urban?4.8:3.7,"#79877d");
+   for(let i=0;i<4;i++){const x=center-35+i*21;ground(land,x,17,x+5,19.2,-.17,"#d5d4ca");box(land,x+.25,17.25,4.4,1.7,1.35,["#808d89","#c5c4b8","#ae9d88","#71858a"][i],"#687574","#a5aba3",-0.15)}
+   for(let i=0;i<8;i++){const x=center-88+i*24;line(land,[x,24.7,-.2],[x,24.7,1],"#7f8479",.7);if(i<7)line(land,[x,24.7,.7],[x+24,24.7,.7],"#92968a",.6)}
   }else{
    ground(land,x0+3,y0+2,x1-3,y0+9,-.2,"#b8b9ad");
    for(let i=0;i<10;i++)tree(x0+12+i*(x1-x0-24)/9,y1-4,2.5);
    house(x0+18,y0+2,22,7,4,"#75827e");
   }
   const segments=[];
-  for(const e of engine.edges.values()){const ps=edgePoints(e.a,e.b,coords,yard);if(!ps)continue;for(let i=1;i<ps.length;i++){const c=clip(ps[i-1],ps[i],range);if(c)segments.push({a:c[0],b:c[1],id:e.id})}}
+  for(const e of engine.edges.values()){const ps=edgePoints(e.a,e.b,coords,yard);if(!ps)continue;for(let i=1;i<ps.length;i++){const c=clip(ps[i-1],ps[i],range);if(c)segments.push({a:c[0],b:c[1],id:e.id,e})}}
   // Ballast, sleepers and both rails share exactly the same centreline.
   function segment(g,a,b){const L=dist(a,b),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],off=(p,d,z=0)=>[p[0]+n[0]*d,p[1]+n[1]*d,z];
    polygon(g,[off(a,-1.7,-.16),off(b,-1.7,-.16),off(b,1.7,-.16),off(a,1.7,-.16)],"#8c8d82");
@@ -59,30 +70,58 @@ function createDiorama(engine,data,element,selection,zoom,readout){
    for(const d of [-railGauge/2,railGauge/2]){line(g,off(a,d,0),off(b,d,0),"#424b49",Math.max(.8,scale*.16));line(g,off(a,d,0),off(b,d,0),"#b9bcb5",Math.max(.35,scale*.045))}
   }
   for(const {a,b} of segments)segment(rails,a,b);
+  const contact=car.design_contact_wire_height_mm/1000,seenPoles=new Set();
+  function wire(a,b){
+   const L=dist(a,b);if(L<.01)return;
+   line(wires,[...a,contact],[...b,contact],"#626c66",.65);
+   line(wires,[...a,contact+.65],[...b,contact+.65],"#8a9288",.55);
+   const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]];
+   for(let d=4;d<L;d+=8){const p=mix(a,b,d/L);line(wires,[...p,contact],[...p,contact+.65],"#92988f",.42)}
+   for(let d=5;d<L;d+=35){const p=mix(a,b,d/L),side=[p[0]-n[0]*3.3,p[1]-n[1]*3.3],key=side.map(x=>Math.round(x*2)).join("|");if(seenPoles.has(key))continue;seenPoles.add(key);
+    line(wires,[...side,-.12],[...side,contact+1.0],"#65736c",Math.max(.85,scale*.13));line(wires,[...side,contact+.85],[...p,contact+.35],"#65736c",.85);line(wires,[...side,contact+.2],[...p,contact+.65],"#87938b",.6);
+   }
+  }
+  if(!yard)for(const {a,b,e} of segments){
+   if(e.electrified)wire(a,b);
+   else if(st.tracks.some(t=>data.line.power.charge_islands.includes(t.id))){
+    const tr=st.tracks.find(t=>data.line.power.charge_islands.includes(t.id)&&(e.a===t.id||e.b===t.id));
+    if(tr){const halfWire=data.line.power.isolated_island_wire_length_m/2,c=clip(a,b,[center-halfWire,center+halfWire,range[2],range[3]]);if(c)wire(c[0],c[1])}
+   }
+  }
   if(!yard){
    for(let i=0;i<st.tracks.length;i++){
     const tr=st.tracks[i],y=coords.get(tr.id)[1],sign=st.tracks.length===1?1:i===0?-1:1,edge=y+sign*st.platform_edge_from_track_center_mm/1000,outer=edge+sign*4.2,h=st.platform_height_mm/1000,a=center-tr.platform_effective_length_m/2,b=center+tr.platform_effective_length_m/2;
-    box(furniture,a,Math.min(edge,outer),b-a,Math.abs(outer-edge),h,"#b1b0a4","#a3a296","#dad9ce");
-    ground(furniture,a,Math.min(edge,edge+sign*.26),b,Math.max(edge,edge+sign*.26),h+.015,"#d3ad55");
-    for(let x=a+3;x<b;x+=6)line(furniture,[x,edge+sign*.45,h+.018],[x,edge+sign*.85,h+.018],"#b6b4a6",.55);
-    for(const x of [a+9,b-9]){line(furniture,[x,outer-sign*.6,h],[x,outer-sign*.6,h+3],"#58615b",Math.max(.65,scale*.12));line(furniture,[x,outer-sign*.6,h+3],[x,outer-sign*1.6,h+3],"#58615b",.8)}
-    if(tr.charging){for(const x of [a-3,b+3])line(furniture,[x,outer+sign*.5,0],[x,outer+sign*.5,5.2],"#6a746e",Math.max(.65,scale*.12));}
+    const pgroup=group();pgroup.setAttribute("data-platform",tr.id);pgroup.setAttribute("data-edge-m",String(edge));pgroup.setAttribute("data-track-y",String(y));pgroup.setAttribute("data-length-m",String(b-a));pgroup.setAttribute("data-height-m",String(h));(sign>0?fore:furniture).append(pgroup);
+    box(pgroup,a,Math.min(edge,outer),b-a,Math.abs(outer-edge),h,"#b1b0a4","#a3a296","#dad9ce");
+    ground(pgroup,a,Math.min(edge,edge+sign*.26),b,Math.max(edge,edge+sign*.26),h+.015,"#d3ad55");
+    for(let x=a+3;x<b;x+=6)line(pgroup,[x,edge+sign*.45,h+.018],[x,edge+sign*.85,h+.018],"#b6b4a6",.55);
+    for(const x of [a+9,b-9]){line(pgroup,[x,outer-sign*.6,h],[x,outer-sign*.6,h+3],"#58615b",Math.max(.65,scale*.12));line(pgroup,[x,outer-sign*.6,h+3],[x,outer-sign*1.6,h+3],"#58615b",.8)}
+    for(const x of [center-28,center+22]){box(pgroup,x,Math.min(outer-sign*.7,outer-sign*1.2),2.2,.5,.42,"#886f53","#756956","#a68a67",h);line(pgroup,[x+.3,outer-sign*.95,h],[x+.3,outer-sign*.95,h+.6],"#6d7469",.7)}
+    if(sign<0||st.tracks.length===1){
+     const canopyLength=["0A","71","74"].includes(code)?42:24,c0=center-canopyLength/2,c1=center+canopyLength/2;
+     for(let x=c0+2;x<c1;x+=10)line(pgroup,[x,outer-sign*.75,h],[x,outer-sign*.75,h+2.9],"#65756b",Math.max(.7,scale*.13));
+     const canopy=group();ground(canopy,c0,Math.min(outer-sign*.15,outer-sign*2.4),c1,Math.max(outer-sign*.15,outer-sign*2.4),h+3.0,"#8c9b91","#69776d");canopy.setAttribute("opacity",sign>0?".38":".92");pgroup.append(canopy);
+    }
    }
   }else{
    const site=data.operations.sites[code];
    for(const t of site.tracks){const [x,y]=coords.get(t.id);if(t.role==="inspection"||t.role==="wash"){
      const a=x-50,b=x+50;ground(furniture,a,y-2.6,b,y+2.6,.02,"#b8b9b0");for(let j=a;j<=b;j+=12){line(furniture,[j,y-2.65,0],[j,y-2.65,5],"#64726d",Math.max(.8,scale*.20));line(furniture,[j,y+2.65,0],[j,y+2.65,5],"#64726d",Math.max(.8,scale*.20));line(furniture,[j,y-2.65,5],[j,y+2.65,5],"#64726d",.8)}
      // Open-frame sheds preserve visibility of vehicles undergoing inspection.
-     ground(roofLayer,a,y-2.8,b,y+2.8,5.05,t.role==="inspection"?"#7e8c84":"#94a6a5");
-     roofLayer.setAttribute("opacity",".28");
+     ground(shedRoofs,a,y-2.8,b,y+2.8,5.05,t.role==="inspection"?"#7e8c84":"#94a6a5");
+     shedRoofs.setAttribute("opacity",".28");
     }
    }
   }
   for(const [id,p] of coords){if(nodes.get(id)?.kind==="buffer"&&p[0]>=x0&&p[0]<=x1)line(furniture,[p[0],p[1]-.85,.7],[p[0],p[1]+.85,.7],"#9b5e3b",Math.max(1,scale*.32))}
-  scene={code,yard,coords,range,P,scale,rolling,roofLayer,center,carGroups:new Map(),order:"",edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
+  if(!yard)for(const sig of data.line.signals.filter(s=>s.kind==="departure"&&st.tracks.some(t=>t.id===s.track))){
+   const y=coords.get(sig.track)[1],x=sig.km*1000,sign=y<0?-1:1,side=y+sign*2.25,p=P(x,side,3.4),g=group();g.setAttribute("data-signal",sig.id);
+   line(g,[x,side,0],[x,side,3.4],"#646c64",Math.max(.85,scale*.14));g.append(svg("rect",{x:p[0]-2.5,y:p[1]-5,width:5,height:9,rx:1.1,fill:"#38443e"}));const lamp=svg("circle",{cx:p[0],cy:p[1]-1,r:1.65,fill:"#b54c3f"});g.append(lamp);lamps.append(g);sceneSignals.set(sig.id,lamp);
+  }
+  scene={code,yard,coords,range,P,scale,zScale,rolling,roofLayer,center,sceneSignals,carGroups:new Map(),order:"",edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
   applyZoom();dirty=false;
  }
- function applyZoom(){const z=Number(zoom.value)||1,w=960/z,h=350/z;element.setAttribute("viewBox",[(960-w)/2,(350-h)/2,w,h].join(" "))}
+ function applyZoom(reset=false){const z=Number(zoom.value)||1,w=960/z,h=350/z;if(reset)pan=[480,175];pan=[Math.max(w/2,Math.min(960-w/2,pan[0])),Math.max(h/2,Math.min(350-h/2,pan[1]))];element.setAttribute("viewBox",[pan[0]-w/2,pan[1]-h/2,w,h].join(" "));element.setAttribute("data-zoom",String(z))}
  function modelPath(s,sc,offset,day,time){
   if(s.node&&sc.coords.has(s.node)){const p=sc.coords.get(s.node);return {p:[p[0]+offset,p[1]],u:[1,0]}}
   if(!s.a||!s.b||!Number.isFinite(s.f))return null;
@@ -98,7 +137,7 @@ function createDiorama(engine,data,element,selection,zoom,readout){
  function attributes(el,attrs){for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v))}
  function part(g,index,tag,attrs){if(!g.parts)g.parts=[];let e=g.parts[index];if(!e){e=svg(tag);g.parts[index]=e;g.append(e)}attributes(e,attrs);return e}
  function image(g,index,href,x,y,w,h,matrix){part(g,index,"image",{href,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+matrix.map(n=>n.toFixed(6)).join(" ")+")"})}
- function drawCar(g,p,u,flip,sc){
+ function drawCar(g,p,u,flip,sc,panUp){
   // Orthographic projection of the extracted side and roof artwork. The side
   // artwork has its wheel tread datum at y=0, placed on the near rail.
   if(u[0]<0)u=[-u[0],-u[1]];
@@ -107,26 +146,45 @@ function createDiorama(engine,data,element,selection,zoom,readout){
   const at=(x,y,z)=>P(p[0]+u[0]*x+n[0]*y,p[1]+u[1]*x+n[1]*y,z),w=car.width_mm/1000,L=car.length_over_couplers_mm/1000,H=car.roof_height_mm/1000;
   part(g,0,"polygon",{points:[at(-L/2,-w/2,.01),at(L/2,-w/2,.01),at(L/2,w/2,.01),at(-L/2,w/2,.01)].map(fmt).join(" "),fill:"#39483d",opacity:.19});
   const rail=at(0,railGauge/2,0),dx=flip?-axis[0]:axis[0],dy=flip?-axis[1]:axis[1];
-  image(g,1,"assets/railway/klv-ev1-underframe.svg",-L/2,-1.035,L,1.035,[dx,dy,0,sc.scale,rail[0],rail[1]]);
-  const body=at(0,w/2,0);image(g,2,"assets/railway/klv-ev1-body.svg",-L/2,-5,L,3.965,[dx,dy,0,sc.scale,body[0],body[1]]);
+  image(g,1,"assets/railway/klv-ev1-underframe.svg",-L/2,-1.035,L,1.035,[dx,dy,0,sc.zScale,rail[0],rail[1]]);
+  const body=at(0,w/2,0);image(g,2,panUp?"assets/railway/klv-ev1-body.svg":"assets/railway/klv-ev1-body-lowered.svg",-L/2,-5,L,3.965,[dx,dy,0,sc.zScale,body[0],body[1]]);
+  // The nearer end is the negative longitudinal end in this projection.
+  const end=at(-car.body_length_mm/2000,0,0);image(g,3,flip?"assets/railway/klv-ev1-rear.svg":"assets/railway/klv-ev1-front.svg",-w/2,-H,w,H,[normal[0],normal[1],0,sc.zScale,end[0],end[1]]);
   const top=at(0,0,H);
-  image(g,3,"assets/railway/klv-ev1-roof.svg",-L/2,-w/2,L,w,[dx,dy,normal[0],normal[1],top[0],top[1]]);
+  image(g,4,"assets/railway/klv-ev1-roof.svg",-L/2,-w/2,L,w,[dx,dy,normal[0],normal[1],top[0],top[1]]);
+  g.setAttribute("data-pantograph",panUp?"up":"down");
  }
  function render(day,time,states){
   if(dirty||!scene||scene.code!==selection.value)rebuild();
   const sc=scene,visible=[],cars=[],[x0,x1,y0,y1]=sc.range;
   for(const s of states){const a=modelPath(s,sc,0,day,time);if(!a)continue;const f=engine.formations.get(s.unit),L=car.length_over_couplers_mm/1000;
-   let seen=false;for(let i=0;i<f.carIds.length;i++){const offset=(i-(f.carIds.length-1)/2)*L*(a.u[0]<0?-1:1),q=modelPath(s,sc,offset,day,time);if(!q||q.p[0]<x0-L/2||q.p[0]>x1+L/2||q.p[1]<y0||q.p[1]>y1)continue;cars.push({id:f.carIds[i],p:q.p,u:q.u,flip:i===f.carIds.length-1,depth:sc.P(...q.p)[1]});seen=true}
+   const electrifiedRun=s.kind==="run"&&Math.min(engine.stations.get(s.stationFrom).km,engine.stations.get(s.stationTo).km)>=80.2;
+   const wiredStop=s.kind!=="run"&&s.kind!=="shunt"&&s.station&&engine.stations.get(s.station).km>=80.2;
+   let panUp=!sc.yard&&(electrifiedRun||wiredStop||s.charging&&!!s.station);
+   if(s.station==="72"&&s.kind==="dwell"){const elapsed=time-s.actualStart;panUp=s.direction==="down"?elapsed>=60:elapsed<60}
+   let seen=false;for(let i=0;i<f.carIds.length;i++){
+    const offset=(i-(f.carIds.length-1)/2)*L*(a.u[0]<0?-1:1),q=modelPath(s,sc,offset,day,time);if(!q||q.p[0]<x0-L/2||q.p[0]>x1+L/2||q.p[1]<y0||q.p[1]>y1)continue;
+    const halfBogie=(car.bogie_centres_mm[1]-car.bogie_centres_mm[0])/2000,b1=modelPath(s,sc,offset-halfBogie,day,time),b2=modelPath(s,sc,offset+halfBogie,day,time);
+    if(b1&&b2){const d=dist(b1.p,b2.p);if(d>.1){q.p=mix(b1.p,b2.p,.5);q.u=[(b2.p[0]-b1.p[0])/d,(b2.p[1]-b1.p[1])/d]}}
+    cars.push({id:f.carIds[i],p:q.p,u:q.u,flip:i===f.carIds.length-1,panUp,depth:sc.P(...q.p)[1]});seen=true
+   }
    if(seen)visible.push(s.unit+" "+(s.speed<.1?(s.charging?"充電中":"停車中"):s.speed.toFixed(0)+" km/h"));
   }
   cars.sort((a,b)=>a.depth-b.depth);
-  const gs=cars.map(c=>{let g=sc.carGroups.get(c.id);if(!g){g=group();sc.carGroups.set(c.id,g)}drawCar(g,c.p,c.u,c.flip,sc);return g});
+  const gs=cars.map(c=>{let g=sc.carGroups.get(c.id);if(!g){g=group();sc.carGroups.set(c.id,g)}drawCar(g,c.p,c.u,c.flip,sc,c.panUp);return g});
   const order=cars.map(c=>c.id).join("|");if(order!==sc.order){sc.rolling.replaceChildren(...gs);sc.order=order}
+  if(sc.sceneSignals.size)for(const sig of engine.signals(day,time)){const lamp=sc.sceneSignals.get(sig.id);if(lamp)lamp.setAttribute("fill",sig.aspect==="proceed"?"#42a46b":"#c24c41")}
   const label=visible.length?visible.join("　／　"):"表示範囲に車両はありません";if(readout.textContent!==label)readout.textContent=label;
   previous={day,time,states};
  }
- selection.addEventListener("change",()=>{dirty=true;if(previous)render(previous.day,previous.time,previous.states)});
- zoom.addEventListener("change",applyZoom);
+ selection.addEventListener("change",()=>{dirty=true;pan=[480,175];if(previous)render(previous.day,previous.time,previous.states)});
+ camera?.addEventListener("change",()=>{dirty=true;pan=[480,175];if(previous)render(previous.day,previous.time,previous.states)});
+ zoom.addEventListener("change",()=>applyZoom(true));
+ element.addEventListener("pointerdown",e=>{if(Number(zoom.value)<=1||e.button!==0)return;const r=element.getBoundingClientRect(),z=Number(zoom.value);drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:[...pan],factor:960/z/r.width};element.setPointerCapture?.(e.pointerId)});
+ element.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;pan=[drag.pan[0]-(e.clientX-drag.x)*drag.factor,drag.pan[1]-(e.clientY-drag.y)*drag.factor];applyZoom()});
+ const endDrag=e=>{if(drag?.id===e.pointerId){drag=null;element.releasePointerCapture?.(e.pointerId)}};
+ element.addEventListener("pointerup",endDrag);element.addEventListener("pointercancel",endDrag);
+ element.addEventListener("keydown",e=>{const delta={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowUp:[0,-25],ArrowDown:[0,25]}[e.key];if(!delta||Number(zoom.value)<=1)return;e.preventDefault();pan=[pan[0]+delta[0],pan[1]+delta[1]];applyZoom()});
  function animate(now){raf=null;if(!anchor||anchor.rate<=0)return;if(now-lastPaint>=30){const t=Math.min(86399.999,anchor.time+Math.min(.55,Math.max(0,(now-anchor.now)/1000))*anchor.rate);render(anchor.day,t,engine.frame(anchor.day,t));lastPaint=now}raf=requestAnimationFrame(animate)}
  function stop(){anchor=null;if(raf!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null}
  function sync(day,time,rate=0){render(day,time,engine.frame(day,time));if(typeof requestAnimationFrame!=="function"||rate<=0){stop();return}anchor={day,time,rate,now:performance.now()};if(raf===null)raf=requestAnimationFrame(animate)}
