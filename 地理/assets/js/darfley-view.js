@@ -1,0 +1,1 @@
+const DarfleyView={mount(model,fleet,els){return LocalRailScene.mount(model,fleet,els,{name:"ダーフレイ駅",km:model.spec.chainageKm,west:[-850,4.2],westName:"ハヴァレイキ",east:[850,4.2],eastName:"ビライタン",lead:[430,24]})}};if(typeof module!=="undefined")module.exports=DarfleyView;
