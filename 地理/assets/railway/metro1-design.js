@@ -5153,7 +5153,7 @@ const Metro1Design = {
     "locomotive_length_m": 80,
     "headshunt_length_m": 260,
     "connection": "ハヴァレイキ線下り側から分岐、上下渡り線、車庫内受渡・留置・検修へ接続。搬入出線分岐と同一線路モデル上に配置。",
-    "operation_status": "L16-02単機回送およびKLV9-MD01の構内受入・牽引・検修・洗浄・留置・出庫準備を選択式で実装。営業配車・車庫から本線への実出庫・動的連動は別工程。",
+    "operation_status": "朝夕営業編成の出入庫、夜間留置、既存単機回送・検修運用を実装。日中の折返し・動的連動は別工程。",
     "locomotive_charger": {
       "track": "MD-L1",
       "dc_output_kw": 60,
@@ -5190,7 +5190,7 @@ const Metro1Design = {
       "coupled_mass_t": 272,
       "inspection_track": "MD-I1",
       "washing_track": "MD-W1",
-      "storage_track": "MD-S1",
+      "storage_track": "MD-S4",
       "arrival_track": "MD-R1",
       "departure_track": "MD-R2",
       "traction_mode": "構内L16-02蓄電池牽引、検修後KLV-9自走。充放電・検修装置動作は未計算。",
@@ -5216,7 +5216,21 @@ const Metro1Design = {
           "unit": "KLV9-MD01"
         }
       ],
-      "status": "留置計画。営業編成の本線出入庫は未実装。検修運用MD-X01は予備編成を使用する独立シナリオ。"
+      "status": "営業用2編成のS1・S2夜間留置・朝夕本線出入庫を実装。S3は検修予備の計画配分。"
+    },
+    "east_access": {
+      "id": "MD-EAST",
+      "tracks": [
+        "MD-S1-east",
+        "MD-S2-east",
+        "MD-east-lead",
+        "MD-east-down",
+        "MD-east-up"
+      ],
+      "speed_kmh": 25,
+      "run_seconds": 300,
+      "approach_clearance_s": 30,
+      "operation": "営業用2編成の朝出庫・終業帰区。終着・始発の前後30秒表示と同じ車両IDで接続。共用連絡線を排他的に使用し、駅手前650mの両本線を回送接近時に事前確認。東側連絡線新設、S4を検修待機用へ変更。日中の全折返し・動的信号連動・地理測量は未実装。"
     }
   },
   "mainland_corridor": {
