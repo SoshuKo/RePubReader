@@ -29,9 +29,11 @@
 <script defer src="assets/js/metro2-transfer.js?v=3"></script>
 <script defer src="assets/js/metro2-view.js?v=5"></script>
 <script defer src="assets/railway/metro1-design.js?v=1"></script>
-<script defer src="assets/js/metro1-operation.js?v=1"></script>
-<script defer src="assets/js/metro1-view.js?v=1"></script>
-<script defer src="assets/js/transport.js?v=operation9"></script>
+<script defer src="assets/js/metro1-operation.js?v=2"></script>
+<script defer src="assets/railway/klv-9-design.js?v=1"></script>
+<script defer src="assets/js/metro1-mainline.js?v=1"></script>
+<script defer src="assets/js/metro1-view.js?v=2"></script>
+<script defer src="assets/js/transport.js?v=operation10"></script>
 </head>
 <body>
 <header class="mast"><div class="shell"><a class="brand" href="../index.html">RePubS</a><div class="mast-title"><span>カラベイ教導国</span><h1>地理・交通案内</h1></div><a class="home" href="../index.html">本編へ戻る</a></div></header>
@@ -60,7 +62,7 @@
 </section>
 <section id="metro1Panel" hidden aria-labelledby="metro1Title">
 <div class="op-heading"><h3 id="metro1Title">地下鉄1号線　運行詳細</h3><div class="op-controls"><label>編成運用日<select id="metro1Day"></select></label></div></div>
-<p id="metro1Status" class="fine"></p>
+<p id="metro1Status" class="fine"></p><div class="fine"><strong>幹線区間運転整理</strong><p id="metro1Mainline"></p></div>
 <section class="op-diorama">
 <div class="op-diorama-toolbar"><h4>鉄道情景</h4><div class="op-controls"><label>移動先<select id="metro1Place"><option value="">位置指定</option><option value="M1-0">タネイ・トライポート駅</option><option value="TP">トライポート留置所</option><option value="bridge">タネイ連絡鉄道橋</option><option value="portal">地下トンネル入口</option><option value="M1-1">ナラター駅</option><option value="M1-2">カラー駅</option><option value="M1-3">アマレイ駅</option><option value="M1-4">サレイ駅</option><option value="M1-5">タネイ・バン・ティラダ駅</option><option value="M1-6">ダレイ駅</option><option value="DL">ダレイ車両基地</option><option value="reception">車輌受渡設備</option><option value="transfer">車輌搬入出線</option><option value="junction">ハヴァレイキ線分岐点</option></select></label><label>倍率<select id="metro1Zoom"><option value="1">全景</option><option value="1.5">1.5倍</option><option value="2.5">2.5倍</option></select></label></div></div>
 <div class="op-diorama-position"><label id="metro1Location" for="metro1Position"></label><input type="range" id="metro1Position" step="1" value="0"><label class="op-km-entry">km <input type="number" id="metro1Km" step=".001" inputmode="decimal"></label><div class="op-follow"><label>追跡編成<select id="metro1Follow"><option value="">自由移動</option></select></label></div></div>
