@@ -4,7 +4,7 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario){
  const d=engine.data,L=d.vehicle.length_over_couplers_mm/1000,w=d.vehicle.width_mm/1000,H=d.vehicle.roof_height_mm/1000,gauge=d.line.gauge_mm/1000;
  const NS="http://www.w3.org/2000/svg",svg=(tag,attrs={},txt)=>{const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(txt!==undefined)el.textContent=txt;return el};
  const group=()=>svg("g"),fmt=p=>p.map(x=>x.toFixed(2)).join(","),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),all=engine.tracks.flatMap(t=>[t.points[0][0],t.points.at(-1)[0]]),min=Math.floor(Math.min(...all)),max=Math.ceil(Math.max(...all)),stationById=new Map(d.line.stations.map(s=>[s.id,s])),siteById=new Map(d.sites.map(s=>[s.id,s]));
- const statusName={run:"走行",dwell:"停車",turn:"折返し",shunt:"入換",storage:"留置",reserve:"予備",transfer:"搬入出"};const stateName=s=>s.transferStatus||statusName[s.kind];const getStates=(day,t)=>transfer&&els.scenario?.value==="transfer"?transfer.frame(day,t):engine.frame(day,t);
+ const statusName={run:"走行",dwell:"停車",turn:"折返し",shunt:"入換",storage:"留置",reserve:"予備",transfer:"搬入出"};const stateName=s=>s.transferStatus||statusName[s.kind];const scenarioActive=()=>transfer&&els.scenario?.value.startsWith("transfer");const selectedTransfer=()=>els.scenario?.value==="transferHold"?transfer.delayed:transfer;const getStates=(day,t)=>scenarioActive()?selectedTransfer().frame(day,t):engine.frame(day,t);
  let x=0,y=0,scene=null,previous=null,follow="",raf=null,anchor=null,lastPaint=0,drag=null,carGroups=new Map();
  const branchJ=engine.nodes.get("HV-MZ-J"),branchEnd=engine.nodes.get("MZ-TL-J"),branchY=branchEnd[1];
  function railZ(x,y){if(y>40&&x<=branchEnd[0]){const p=d.transfer_link.vertical_profile,s=clamp(x-branchJ[0],0,d.transfer_link.length_m);let i=0;while(i<p.length-2&&s>p[i+1][0])i++;let z=p[i][1]+(p[i+1][1]-p[i][1])*(s-p[i][0])/(p[i+1][0]-p[i][0]),h=d.transfer_link.vertical_curve_length_m/2;for(let j=Math.max(1,i);j<=Math.min(p.length-2,i+1);j++){const q=s-p[j][0];if(Math.abs(q)<h){const g0=(p[j][1]-p[j-1][1])/(p[j][0]-p[j-1][0]),g1=(p[j+1][1]-p[j][1])/(p[j+1][0]-p[j][0]);z+=(g1-g0)*(Math.max(0,q+h)**2/(4*h)-Math.max(q,0))}}return z}return engine.elevation(x)}
@@ -62,7 +62,9 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario){
   // Actual catenary is aligned to the centre of each track. On the running
   // tunnel it uses the rigid-conductor height from the design.
   for(const [a,b,t] of trackPieces){if(t.kind==="external")continue;const h=t.id.startsWith("M2-TL")&&a[0]<branchJ[0]+d.transfer_link.portal_chainage_m?4.9:d.line.structure.overhead_contact_height_m;poly(front,[[a[0],a[1],a[2]+h],[b[0],b[1],b[2]+h]],"#858e86",.65)}
-  scene={cx,cy,cz,P,rolling,scale,order:""};applyView();
+  const rx=engine.nodes.get("MZ-T1"),sx=rx[0]-84,sy=rx[1]-2.5,sz=rx[2],lamps=[];
+  if(Math.abs(sx-cx)<250){const foot=P([sx,sy,sz]),top=P([sx,sy,sz+2.8]),g=group();g.setAttribute("data-transfer-signal","MZ-T1");front.append(g);g.append(svg("line",{x1:foot[0],y1:foot[1],x2:top[0],y2:top[1],stroke:"#4e5e55","stroke-width":1.6}));g.append(svg("rect",{x:top[0]-3.5,y:top[1]-4.5,width:7,height:9,rx:1,fill:"#35453e"}));const lamp=svg("circle",{cx:top[0],cy:top[1],r:2.4,fill:"#b74c40"});g.append(lamp);lamps.push(lamp)}
+  scene={cx,cy,cz,P,rolling,scale,order:"",lamps};applyView();
  }
  function applyView(){if(!scene)return;const c=scene.P([x,y,railZ(x,y)]),z=Number(els.zoom.value)||1,ww=960/z,hh=360/z;els.root.setAttribute("viewBox",[c[0]-ww/2,c[1]-hh/2,ww,hh].map(n=>n.toFixed(3)).join(" "))}
  function image(g,index,src,x,y,w,h,m){let el=g.parts[index];if(!el){el=svg("image");g.parts[index]=el;g.append(el)}for(const [k,v] of Object.entries({href:"assets/railway/"+src,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+m.map(n=>n.toFixed(6)).join(" ")+")"}))el.setAttribute(k,String(v))}
@@ -74,7 +76,7 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario){
   image(g,3,isLoco?"klv-l16-roof.svg":"klv-m2-"+type+"-roof.svg",-L/2,-w/2,L,w,[ax[0]*sgn,ax[1]*sgn,ay[0],ay[1],...at(0,0,H)]);
   return g;
  }
- function paint(day,t,states){if(follow){const s=states.find(s=>s.unit===follow);if(s)setCamera(s.p[0],s.p[1])}if(!scene||Math.abs(x-scene.cx)>20||Math.abs(y-scene.cy)>10)rebuild();applyView();updateControls();
+ function paint(day,t,states){if(follow){const s=states.find(s=>s.unit===follow);if(s)setCamera(s.p[0],s.p[1])}if(!scene||Math.abs(x-scene.cx)>20||Math.abs(y-scene.cy)>10)rebuild();applyView();updateControls();const authority=scenarioActive()?selectedTransfer().authority(t):null;for(const lamp of scene.lamps)lamp.setAttribute("fill",authority?.departureAspect==="proceed"?"#34885b":"#b74c40");
   const cars=states.flatMap(s=>s.cars).filter(c=>Math.abs(c.p[0]-x)<150&&Math.abs(c.p[1]-y)<55).sort((a,b)=>scene.P(a.p)[1]-scene.P(b.p)[1]);const nodes=cars.map(drawCar),order=cars.map(c=>c.id).join("|");if(scene.order!==order){scene.rolling.replaceChildren(...nodes);scene.order=order}
   els.caption.textContent=states.filter(s=>Math.abs(s.p[0]-x)<135&&Math.abs(s.p[1]-y)<45).map(s=>s.unit+" "+stateName(s)+(s.speed>.1?" "+s.speed.toFixed(1)+" km/h":"")).join("　／　")||"表示範囲に車両はありません";previous={day,t,states};
  }
@@ -83,6 +85,7 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario){
  for(const s of d.line.stations)els.blocks.append(svg("text",{x:60+s.chainage_m/8000*816,y:83,"text-anchor":s.chainage_m===0?"start":s.chainage_m===8000?"end":"middle",fill:"#53615a","font-size":10},s.name));
  function updateTable(day,t,states){const rows=states.slice().sort((a,b)=>a.unit.localeCompare(b.unit)).map(s=>{const tr=document.createElement("tr"),values=[s.unit,stateName(s),loc(s.p),s.speed.toFixed(1)+" km/h"];for(const v of values){const td=document.createElement("td");td.textContent=v;tr.append(td)}tr.addEventListener("click",()=>startFollow(s.unit));return tr});els.rows.replaceChildren(...rows);
   for(const b of engine.blockStates(states)){const p=blockNodes.get(b.dir+":"+b.index);p.r.setAttribute("fill",b.unit?"#b78b52":"#cbd0c9");p.lamp.setAttribute("fill",({stop:"#b74c40",caution:"#d9ae3c",proceed:"#34885b"})[b.aspect]);p.title.textContent=b.start/1000+"–"+b.end/1000+" km "+(b.unit||"空き")}
+  if(els.authority){const a=scenarioActive()?selectedTransfer().authority(t):null;els.authority.hidden=!a;if(a){els.authority.textContent=(a.aspect==="proceed"?"● 進行":"● 停止")+"　"+(a.owner==="指令閉鎖"?"進路閉鎖":a.resource==="transfer"?"搬入出線":a.resource==="yard"?"構内進路":"進路なし")+(a.owner==="M2-X01"?"　鎖錠中":"")+(a.delaySeconds?"　遅れ "+Math.floor(a.delaySeconds/60)+"分":"");els.authority.style.color=a.aspect==="proceed"?"#276b49":"#9a4036"}}
   els.status.textContent="営業中 "+states.filter(s=>s.tripId).length+"編成　入換 "+states.filter(s=>s.kind==="shunt").length+"編成　保有 11編成"+(states.some(s=>s.unit==="L16-01")?"・機関車1両":"");
  }
  function stop(){anchor=null;if(raf!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null}
@@ -94,7 +97,7 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario){
  for(let i=0;i<engine.cycleDays;i++)els.day.append(svgOption(String(i),"第"+(i+1)+"日"));
  function svgOption(value,label){const o=document.createElement("option");o.value=value;o.textContent=label;return o}
  for(const u of [...engine.dayMaps[0].values()].sort())els.follow.append(svgOption(u,u));
- if(transfer&&els.scenario){const opt=svgOption("L16-01","L16-01");opt.disabled=true;els.follow.append(opt);els.scenario.addEventListener("change",()=>{const enabled=els.scenario.value==="transfer";opt.disabled=!enabled;if(enabled){follow="L16-01";els.follow.value=follow}else if(follow==="L16-01"){follow="";els.follow.value=""}onScenario?.(enabled);if(previous)sync(previous.day,previous.t,true,0)})}
+ if(transfer&&els.scenario){const opt=svgOption("L16-01","L16-01");opt.disabled=true;els.follow.append(opt);els.scenario.addEventListener("change",()=>{const enabled=!!scenarioActive();opt.disabled=!enabled;if(enabled){follow="L16-01";els.follow.value=follow}else if(follow==="L16-01"){follow="";els.follow.value=""}if(onScenario)onScenario(enabled);else if(previous)sync(previous.day,previous.t,true,0)})}
  const shortcuts=new Map(d.line.stations.map(s=>[s.id,[s.chainage_m,0]]));for(const yard of engine.yardInfo)shortcuts.set(yard.id,yard.center.slice(0,2));shortcuts.set("transfer",[branchEnd[0]-1300,branchY]);shortcuts.set("junction",branchJ.slice(0,2));shortcuts.set("reception",engine.nodes.get("MZ-T1").slice(0,2));
  els.place.addEventListener("change",()=>{const p=shortcuts.get(els.place.value);if(p)manual(...p);els.place.value=""});
  els.day.addEventListener("change",()=>onDay(Number(els.day.value)));els.open.addEventListener("click",onOpen);
