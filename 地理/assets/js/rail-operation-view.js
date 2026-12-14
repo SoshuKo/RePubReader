@@ -31,7 +31,7 @@ const RailOperationView = {
    const a=coords.get(aId),b=coords.get(bId);if(!a||!b)return null;
    const dx=b[0]-a[0],d=Math.abs(dx),sign=Math.sign(dx);
    if(!d||a[1]===b[1])return [a,b];
-   const pts=[a],stub=Math.min(26,d*.42);
+   const pts=[a],both=engine.tracks.has(aId)&&engine.tracks.has(bId),stub=Math.min(27,d*(both?.42:.78));
    if(engine.tracks.has(aId))pts.push([a[0]+sign*stub,a[1]]);
    if(engine.tracks.has(bId))pts.push([b[0]-sign*stub,b[1]]);
    pts.push(b);return pts;
