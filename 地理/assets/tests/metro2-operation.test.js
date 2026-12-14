@@ -15,3 +15,10 @@ function test(e,trips,assert){
  assert(runs===776&&shunts===18,"Run and shunt counts");return {trips:trainTrips.length,runs,shunts,boundaries,samples:86400,carClearanceChecks:checks,minimumLateralM:closest,maxSpeed,cycleDays:e.cycleDays,blocks:32,tracks:e.tracks.length};
 }
 console.log(test(e,trips,assert.ok));
+for(const seconds of [180,300]){
+ const delayed=require("../js/metro2-operation.js").create(d,trips,{incident:{tripId:"metro2-down-420",station:"M2-0",seconds}});
+ const actual=trips.map(delayed.actualTrip);
+ assert.equal(delayed.actualTrip(trips.find(t=>t.id==="metro2-down-420")).events[0].dep,420+seconds/60);
+ for(let t=25200;t<25200+seconds;t++){const s=delayed.frame(0,t).find(s=>s.role==="M2-08");assert.equal(s.speed,0);assert.equal(s.waitReason,"車両点検")}
+ console.log({seconds,...delayed.dispatchReport,...test(delayed,actual,assert.ok)});
+}
