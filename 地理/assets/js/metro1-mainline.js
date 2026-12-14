@@ -59,7 +59,8 @@ function createCorridor(engine,design,trips){
  }
  // Conservative fixed order, preserving all original station dwell and run times.
  const free=new Map();
- for(const g of groups.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id))){
+ const yila=g=>g.resources.find(r=>r.key==="platform:05:"+g.dir).start;
+ for(const g of groups.sort((a,b)=>a.dir.localeCompare(b.dir)||(a.dir==="up"?yila(a)-yila(b):a.start-b.start)||a.id.localeCompare(b.id))){
   g.delaySeconds=Math.max(0,...g.resources.map(r=>(free.get(r.key)||0)-r.start));
   g.start+=g.delaySeconds;g.end+=g.delaySeconds;
   for(const r of g.resources){const start=r.start+g.delaySeconds,end=r.end+g.delaySeconds;free.set(r.key,end);reservations.push({key:r.key,id:g.id,start,end})}
