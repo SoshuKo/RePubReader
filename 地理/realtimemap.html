@@ -10,7 +10,7 @@
 <meta property="og:description" content="カラベイ教導国の地理と鉄道・地下鉄の交通案内。">
 <meta property="og:image" content="https://soshuko.github.io/RePubReader/assets/images/アイコン.png">
 <link rel="stylesheet" href="assets/css/transport.css">
-<link rel="stylesheet" href="assets/css/rail-operation.css?v=8">
+<link rel="stylesheet" href="assets/css/rail-operation.css?v=9">
 <link rel="stylesheet" href="assets/css/rail-lcd.css?v=5">
 <script defer src="../assets/reader/analytics.js?v=f57db07b2392"></script>
 <script defer src="assets/js/rail-network.js"></script>
@@ -28,7 +28,10 @@
 <script defer src="assets/railway/klv-l16-design.js?v=2"></script>
 <script defer src="assets/js/metro2-transfer.js?v=3"></script>
 <script defer src="assets/js/metro2-view.js?v=5"></script>
-<script defer src="assets/js/transport.js?v=operation8"></script>
+<script defer src="assets/railway/metro1-design.js?v=1"></script>
+<script defer src="assets/js/metro1-operation.js?v=1"></script>
+<script defer src="assets/js/metro1-view.js?v=1"></script>
+<script defer src="assets/js/transport.js?v=operation9"></script>
 </head>
 <body>
 <header class="mast"><div class="shell"><a class="brand" href="../index.html">RePubS</a><div class="mast-title"><span>カラベイ教導国</span><h1>地理・交通案内</h1></div><a class="home" href="../index.html">本編へ戻る</a></div></header>
@@ -36,7 +39,7 @@
 <main class="shell">
 <section id="operation" aria-labelledby="mapTitle">
 <div class="section-heading"><h2 id="mapTitle">鉄道運行マップ</h2><div class="clock"><span id="clockMode">現在時刻</span><time id="clock">--:--</time></div></div>
-<div class="tools"><label>路線<select id="line"></select></label><label>時刻<select id="mode"><option value="live">現在時刻</option><option value="manual">指定時刻</option></select></label><label>指定時刻<input type="time" id="manual" value="10:00" disabled></label><label>再生速度<select id="speed"><option value="1">1倍</option><option value="2">2倍</option><option value="4">4倍</option><option value="10">10倍</option></select></label><button id="pause" type="button">一時停止</button><button id="railOperationOpen" type="button" hidden>ツァパ線の詳細運行</button><button id="metro2Open" type="button" hidden>地下鉄2号線の詳細運行</button><label class="check"><input id="names" type="checkbox" checked>駅名</label></div>
+<div class="tools"><label>路線<select id="line"></select></label><label>時刻<select id="mode"><option value="live">現在時刻</option><option value="manual">指定時刻</option></select></label><label>指定時刻<input type="time" id="manual" value="10:00" disabled></label><label>再生速度<select id="speed"><option value="1">1倍</option><option value="2">2倍</option><option value="4">4倍</option><option value="10">10倍</option></select></label><button id="pause" type="button">一時停止</button><button id="railOperationOpen" type="button" hidden>ツァパ線の詳細運行</button><button id="metro1Open" type="button" hidden>地下鉄1号線の詳細運行</button><button id="metro2Open" type="button" hidden>地下鉄2号線の詳細運行</button><label class="check"><input id="names" type="checkbox" checked>駅名</label></div>
 <div class="map-layout"><div class="map-column"><div class="map-bar"><strong id="count" aria-live="off"></strong><div class="zoom"><button id="minus" aria-label="縮小">−</button><button id="fit">全体</button><button id="plus" aria-label="拡大">＋</button></div></div><svg id="map" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="運行路線図" tabindex="0"></svg><div id="legend" class="legend"></div></div><aside class="side"><h3>駅・列車案内</h3><div id="details"><p>地図上の駅または列車を選択してください。</p></div><div id="followTools" hidden><button id="follow">列車を追跡</button><button id="lcdOpen" type="button">車内案内LCD</button><label class="check"><input type="checkbox" id="announce">車内放送</label><p id="announcement" hidden></p></div><h3>路線別時刻表</h3><label>路線<select id="tableLine"></select></label><div id="lineTimes"></div><a class="doclink" href="assets/docs/カラベイ_鉄道ダイヤ.txt">全系統の時刻表</a></aside></div>
 <section id="railOperation" hidden aria-labelledby="railOperationTitle">
 <div class="op-heading"><h3 id="railOperationTitle">ツァパ線　運行詳細</h3><div class="op-controls"><label>運行条件<select id="railOperationDelay"><option value="0">通常運行</option><option value="5">下り始発＋5分</option><option value="10">下り始発＋10分</option><option value="20">下り始発＋20分</option><option value="120">駅間信号停止（2分）</option></select></label><label>編成運用日<select id="railOperationDay"><option value="0">第1日</option><option value="1">第2日</option><option value="2">第3日</option><option value="3">第4日</option></select></label></div></div>
@@ -54,6 +57,17 @@
 <div class="op-table-wrap"><table class="op-table"><thead><tr><th scope="col">編成</th><th scope="col">状態</th><th scope="col">位置・行先</th><th scope="col">速度</th><th scope="col">SOC</th><th scope="col">遅れ・充電</th></tr></thead><tbody id="railOperationRows"></tbody></table></div>
 <div class="op-yard-grid"><section><h4>ダリギナセイ車両基地</h4><div class="op-scroll"><svg id="railOperationYardD" viewBox="0 0 510 222" role="img" aria-label="ダリギナセイ車両基地の配線"></svg></div></section><section><h4>ノゴー留置所</h4><div class="op-scroll"><svg id="railOperationYardN" viewBox="0 0 510 113" role="img" aria-label="ノゴー留置所の配線"></svg></div></section></div>
 <p class="fine">橙：車両占有、緑破線：確保進路、青緑破線：架線・充電設備。乗換案内・時刻表は所定ダイヤ。</p>
+</section>
+<section id="metro1Panel" hidden aria-labelledby="metro1Title">
+<div class="op-heading"><h3 id="metro1Title">地下鉄1号線　運行詳細</h3><div class="op-controls"><label>編成運用日<select id="metro1Day"></select></label></div></div>
+<p id="metro1Status" class="fine"></p>
+<section class="op-diorama">
+<div class="op-diorama-toolbar"><h4>鉄道情景</h4><div class="op-controls"><label>移動先<select id="metro1Place"><option value="">位置指定</option><option value="M1-0">タネイ・トライポート駅</option><option value="TP">トライポート留置所</option><option value="bridge">タネイ連絡鉄道橋</option><option value="portal">地下トンネル入口</option><option value="M1-1">ナラター駅</option><option value="M1-2">カラー駅</option><option value="M1-3">アマレイ駅</option><option value="M1-4">サレイ駅</option><option value="M1-5">タネイ・バン・ティラダ駅</option><option value="M1-6">ダレイ駅</option><option value="DL">ダレイ車両基地</option><option value="reception">車輌受渡設備</option><option value="transfer">車輌搬入出線</option><option value="junction">ハヴァレイキ線分岐点</option></select></label><label>倍率<select id="metro1Zoom"><option value="1">全景</option><option value="1.5">1.5倍</option><option value="2.5">2.5倍</option></select></label></div></div>
+<div class="op-diorama-position"><label id="metro1Location" for="metro1Position"></label><input type="range" id="metro1Position" step="1" value="0"><label class="op-km-entry">km <input type="number" id="metro1Km" step=".001" inputmode="decimal"></label><div class="op-follow"><label>追跡編成<select id="metro1Follow"><option value="">自由移動</option></select></label></div></div>
+<div class="op-diorama-window"><svg id="metro1Root" viewBox="0 0 960 360" tabindex="0" role="img" aria-label="地下鉄1号線の鉄道情景"></svg></div><p class="op-diorama-caption" id="metro1Caption"></p>
+</section>
+<h4 class="op-diagram-title">閉塞・信号現示</h4><div class="op-scroll"><svg id="metro1Blocks" viewBox="0 0 900 90" role="img" aria-label="上下線の閉塞占有・信号現示"></svg></div><p class="fine">橙：車両占有　赤：停止　黄：注意　緑：進行</p>
+<div class="op-table-wrap"><table class="op-table"><thead><tr><th scope="col">編成</th><th scope="col">状態</th><th scope="col">位置</th><th scope="col">速度</th></tr></thead><tbody id="metro1Rows"></tbody></table></div>
 </section>
 <section id="metro2Panel" hidden aria-labelledby="metro2Title">
 <div class="op-heading"><h3 id="metro2Title">地下鉄2号線　運行詳細</h3><div class="op-controls"><label>運行内容<select id="metro2Scenario"><option value="normal">通常運行</option><option value="delay3">車両点検・3分遅れ</option><option value="delay5">車両点検・5分遅れ</option><option value="transfer">車輌搬入出・機回し</option><option value="transferHold">車輌搬入出・信号待ち</option></select></label><label>編成運用日<select id="metro2Day"></select></label></div></div>
