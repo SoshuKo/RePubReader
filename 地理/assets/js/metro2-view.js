@@ -79,7 +79,7 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario,dispatch){
   image(g,3,isLoco?"klv-l16-roof.svg":"klv-m2-"+type+"-roof.svg",-L/2,-w/2,L,w,[ax[0]*sgn,ax[1]*sgn,ay[0],ay[1],...at(0,0,H)]);
   return g;
  }
- function paint(day,t,states){if(follow){const s=states.find(s=>s.unit===follow);if(s)setCamera(s.p[0],s.p[1])}if(!scene||Math.abs(x-scene.cx)>20||Math.abs(y-scene.cy)>10)rebuild();applyView();updateControls();const authority=scenarioActive()?selectedTransfer().authority(t):null;for(const lamp of scene.lamps)lamp.setAttribute("fill",authority?.departureAspect==="proceed"?"#34885b":"#b74c40");
+ function paint(day,t,states){if(follow){const s=states.find(s=>s.unit===follow);if(s)setCamera(s.p[0],s.p[1])}if(!scene||Math.abs(x-scene.cx)>65||Math.abs(y-scene.cy)>10)rebuild();applyView();updateControls();const authority=scenarioActive()?selectedTransfer().authority(t):null;for(const lamp of scene.lamps)lamp.setAttribute("fill",authority?.departureAspect==="proceed"?"#34885b":"#b74c40");
   const en=states.find(s=>s.unit==="L16-01")?.energy;
   if(scene.chargerLamp)scene.chargerLamp.setAttribute("fill",en?.source==="地上充電"?"#34885b":en?.source==="地上給電"?"#c1a24e":"#76877d");
   if(els.energy){els.energy.hidden=!en;if(en)els.energy.textContent="L16-01　蓄電池 "+(en.soc*100).toFixed(1)+"%（"+en.kwh.toFixed(1)+" kWh）　"+en.source+"　"+(en.batteryKw<-.01?"充電 "+(-en.batteryKw).toFixed(1)+" kW":en.batteryKw>.01?"放電 "+en.batteryKw.toFixed(1)+" kW":"充放電なし")+(en.regenKw>.01?"　回生 "+en.regenKw.toFixed(1)+" kW":"")+(en.gridKw>.01?"　地上受電 "+en.gridKw.toFixed(1)+" kW":"")}
@@ -95,9 +95,9 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario,dispatch){
   els.status.textContent="営業中 "+states.filter(s=>s.tripId).length+"編成　入換 "+states.filter(s=>s.kind==="shunt").length+"編成　保有 11編成"+(states.some(s=>s.unit==="L16-01")?"・機関車1両":"");
  }
  function stop(){anchor=null;if(raf!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null}
- function animate(now){raf=null;if(!anchor)return;if(now-lastPaint>=33){const t=Math.min(86399.999,anchor.t+Math.min(.55,Math.max(0,(now-anchor.now)/1000))*anchor.rate);paint(anchor.day,t,getStates(anchor.day,t));lastPaint=now}raf=requestAnimationFrame(animate)}
+ function animate(now){raf=null;if(!anchor)return;const t=Math.min(86399.999,Math.max(previous?.day===anchor.day?previous.t:0,anchor.t+Math.max(0,(now-anchor.now)/1000)*anchor.rate));paint(anchor.day,t,getStates(anchor.day,t));raf=requestAnimationFrame(animate)}
  function render(day,t,states){paint(day,t,states||getStates(day,t))}
- function sync(day,t,visible,rate=0){els.panel.hidden=!visible;els.day.value=String(day%engine.cycleDays);if(!visible){stop();return}const states=getStates(day,t);paint(day,t,states);updateTable(day,t,states);if(rate>0&&typeof requestAnimationFrame==="function"){anchor={day,t,rate,now:performance.now()};if(raf===null)raf=requestAnimationFrame(animate)}else stop()}
+ function sync(day,t,visible,rate=0,sampledAt=performance.now(),automatic=false){els.panel.hidden=!visible;els.day.value=String(day%engine.cycleDays);if(!visible){stop();return}const states=getStates(day,t);if(rate>0&&typeof requestAnimationFrame==="function"){const continuing=automatic&&anchor&&anchor.day===day&&anchor.rate===rate;anchor={day,t,rate,now:sampledAt};if(!continuing)paint(day,t,states);if(raf===null)raf=requestAnimationFrame(animate)}else{stop();paint(day,t,states)}updateTable(day,t,states)}
  function startFollow(id){follow=id;els.follow.value=id;if(previous)paint(previous.day,previous.t,previous.states)}
  els.position.min=String(min);els.position.max=String(max);els.km.min=String(min/1000);els.km.max=String(max/1000);
  for(let i=0;i<engine.cycleDays;i++)els.day.append(svgOption(String(i),"第"+(i+1)+"日"));

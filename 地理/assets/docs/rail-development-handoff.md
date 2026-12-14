@@ -12,3 +12,6 @@ GitHub：SoshuKo/RePubReader / main。新チャットは台帳の最新履歴と
 - 作業終了ごとに台帳およびこのファイルに確定事項・変更ファイル・PR/コミット・検証・未確認事項・次工程を記録。mainの最新SHAは台帳とGitHubで確認する（コミット自身のSHAは自己参照できない）。未統合枝があればそのSHAも記録する。
 ## 第043版 — 2026-12-15
 録画で停車中HV-23の全車両が瞬間的に消える現象を確認。原因候補として0.5秒ごとのSVG再生成を除去。local-rail-scene.js の車体ノード・画像・属性をID単位で保持。ツァパ線・地下鉄にも画像属性差分更新を適用。KLV-9形の既存形式図・20m/幅2.9m/屋根高4mを使用し、両側面・前後端・台車・床面・妻面貫通部・屋根肩・機器を一体化。妻面・屋根肩の寸法は既存形式図と車体限界に基づく新規描画設計。駅選択時の自動スクロールを削除。営業ダイヤや車両性能不変。変更ファイル：local-rail-scene.js、transport.js、metro1-view.js、metro2-view.js、rail-diorama.js、realtimemap.html、rail-operation.css、stable-stock-render.test.js。試験：{"stationaryFrames":1200,"movingFrames":240,"initialImageNodes":22,"stationaryImageWrites":0,"stationaryAttributeWrites":0,"stationaryDetaches":0,"movingImageWrites":0,"checks":11}。実iPhone/Safariの再生確認は未実施。次工程：実機視覚確認、ダーフレイ駅の留置・折返し設備およびハヴァレイキ～ヤシャーン間の連続情景。ダーフレイ未着手、全線連続情景・信号連動・地形等未完。直前のmainは PR #40 / e214cfbaa9415b967f9203ec027faea3c5cb3061。
+
+## 第044版 — 2026-12-15
+ユーザー録画（ツァパ線EV01追跡、倍率3.035、約94km/h、85.8km付近海底トンネル）でカクつきを確認。秒未満切捨ての現在時刻と0.5秒同期時の巻き戻し、30/33ms描画制限、短い間隔での背景全再構築が原因候補。ミリ秒時刻・同一サンプル時刻共有・RAF毎描画と連続時刻・背景構築間隔拡大・線路/架線SVGのパス集約・車両レイヤー保持を採用。局所3駅にもRAF連続走行を実装し、非表示時停止。運行モデル・ダイヤ・視点とUIの設計は維持。実機での描画速度は別途確認。次工程は実機確認、ダーフレイ留置・折返し設備と幹線連続情景。
