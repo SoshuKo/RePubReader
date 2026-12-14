@@ -51,6 +51,57 @@ const KLV9Design={
     "policy": "最大500mの方向別閉塞・番線占有を事前予約。車体長と30秒余裕を含め、区間内の走行・停車時分を維持し運転整理する。",
     "airport_assignment": "国内KLV-9形4両基本編成を配車する新規設定。ビライツァ併結運用と全線運用は別工程。",
     "legacy_bridge_policy": "従来の橋単独検証用に駅間全進路予約モデルを保持。"
+  },
+  "fleet": {
+    "domestic_active": 36,
+    "airport_active": 5,
+    "domestic_reserve": 4,
+    "airport_reserve": 1,
+    "total_units": 46,
+    "total_cars": 184,
+    "cycle_days": 26,
+    "minimum_turnaround_s": 900,
+    "domestic_vehicles": "HV-01～HV-36、予備KLV9-MD01・HV-R02～04",
+    "airport_vehicles": "AL-01～05、予備AL-R01",
+    "scope": "GitHub現行国内137本・Á-Lĭnar16本を基にした4両基本編成の所要数。既存の38km運転整理遅延を全行程に加算して運用を計算。全線運転整理・電化条件・国際直通・KMRT分割併結・個別留置線・実出入庫は未照査。",
+    "balancing_run": {
+      "id": "HV-R01",
+      "from": "ヤシャーン",
+      "to": "ハヴァレイキ",
+      "departure": "00:30",
+      "arrival": "03:13:10.909",
+      "policy": "毎日1本の非営業回送。夜間保線との調整と全線線形・閉塞検証が必要。"
+    },
+    "parking_requirements": {
+      "11": {
+        "night": 2,
+        "peak": 2
+      },
+      "20": {
+        "night": 20,
+        "peak": 20
+      },
+      "22": {
+        "night": 3,
+        "peak": 3
+      },
+      "29": {
+        "night": 11,
+        "peak": 11
+      },
+      "30": {
+        "night": 5,
+        "peak": 6
+      },
+      "34": {
+        "night": 2,
+        "peak": 2
+      },
+      "D0": {
+        "night": 3,
+        "peak": 3
+      }
+    }
   }
 };
 if(typeof module!=='undefined')module.exports=KLV9Design;
