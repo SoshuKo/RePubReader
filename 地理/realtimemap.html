@@ -25,8 +25,10 @@
 <script defer src="assets/js/rail-operation-view.js?v=8"></script>
 <script defer src="assets/railway/metro2-design.js?v=1"></script>
 <script defer src="assets/js/metro2-operation.js?v=1"></script>
-<script defer src="assets/js/metro2-view.js?v=1"></script>
-<script defer src="assets/js/transport.js?v=operation4"></script>
+<script defer src="assets/railway/klv-l16-design.js?v=1"></script>
+<script defer src="assets/js/metro2-transfer.js?v=1"></script>
+<script defer src="assets/js/metro2-view.js?v=2"></script>
+<script defer src="assets/js/transport.js?v=operation5"></script>
 </head>
 <body>
 <header class="mast"><div class="shell"><a class="brand" href="../index.html">RePubS</a><div class="mast-title"><span>カラベイ教導国</span><h1>地理・交通案内</h1></div><a class="home" href="../index.html">本編へ戻る</a></div></header>
@@ -54,7 +56,7 @@
 <p class="fine">橙：車両占有、緑破線：確保進路、青緑破線：架線・充電設備。乗換案内・時刻表は所定ダイヤ。</p>
 </section>
 <section id="metro2Panel" hidden aria-labelledby="metro2Title">
-<div class="op-heading"><h3 id="metro2Title">地下鉄2号線　運行詳細</h3><label>編成運用日<select id="metro2Day"></select></label></div>
+<div class="op-heading"><h3 id="metro2Title">地下鉄2号線　運行詳細</h3><div class="op-controls"><label>運行内容<select id="metro2Scenario"><option value="normal">通常運行</option><option value="transfer">車輌搬入出訓練</option></select></label><label>編成運用日<select id="metro2Day"></select></label></div></div>
 <p id="metro2Status" class="fine"></p>
 <section class="op-diorama">
 <div class="op-diorama-toolbar"><h4>鉄道情景</h4><div class="op-controls"><label>移動先<select id="metro2Place"><option value="">位置指定</option><option value="M2-0">マラゼイ駅</option><option value="M2-1">ナナゼイ駅</option><option value="M2-2">ラグワー駅</option><option value="M2-3">フリカウ駅</option><option value="M2-4">イマ駅</option><option value="MZ">マラゼイ車両基地</option><option value="IM">イマ留置所</option><option value="reception">車輌受渡設備</option><option value="transfer">車輌搬入出線</option><option value="junction">ハヴァレイキ線分岐点</option></select></label><label>倍率<select id="metro2Zoom"><option value="1">全景</option><option value="1.5">1.5倍</option><option value="2.5">2.5倍</option></select></label></div></div>
