@@ -22,10 +22,10 @@ function createWorkshop(engine,vehicle,loco,trips){
  add(4,"機関車引上",train,lr(P["MD-I1"]),false,"日常検査");lSwitch(P["MD-L1"]);
  add(2,"方向変更",train,enginePos,false,"日常検査");
  add(4,"機関車帰区",train,st("MD-L1"),false,"日常検査");
- add(20,"日常検査",train,enginePos,false,"日常検査","留置・充電");
- function self(to,label,minutes=4){const from=train.p;add(minutes,label+"・引上",reversal(from),enginePos,false,label+"・引上","留置・充電");tSwitch(P[to]);add(2,"方向変更",train,enginePos,false,"方向変更","留置・充電");add(minutes,label,st(to),enginePos,false,label,"留置・充電")}
- self("MD-W1","洗浄線へ");add(10,"外板洗浄",train,enginePos,false,"外板洗浄","留置・充電");
- self("MD-S1","留置線へ");add(10,"留置・出庫点検",train,enginePos,false,"留置・出庫点検","留置・充電");
+ add(20,"日常検査",train,enginePos,false,"日常検査","留置");
+ function self(to,label,minutes=4){const from=train.p;add(minutes,label+"・引上",reversal(from),enginePos,false,label+"・引上","留置");tSwitch(P[to]);add(2,"方向変更",train,enginePos,false,"方向変更","留置");add(minutes,label,st(to),enginePos,false,label,"留置")}
+ self("MD-W1","洗浄線へ");add(10,"外板洗浄",train,enginePos,false,"外板洗浄","留置");
+ self("MD-S1","留置線へ");add(10,"留置・出庫点検",train,enginePos,false,"留置・出庫点検","留置");
  self("MD-R2","出庫線へ");const completion=t;
  if(completion>10800)throw Error("Workshop outside night window");
  const initialTrain=st("MD-R1"),initialLoco=st("MD-L1"),finalTrain=train,finalLoco=enginePos;
