@@ -5153,7 +5153,7 @@ const Metro1Design = {
     "locomotive_length_m": 80,
     "headshunt_length_m": 260,
     "connection": "ハヴァレイキ線下り側から分岐、上下渡り線、車庫内受渡・留置・検修へ接続。搬入出線分岐と同一線路モデル上に配置。",
-    "operation_status": "L16-02単機のダレイ基地往復を選択式で実装。営業列車の全区間走行、編成牽引の総合車庫発着、動的連動は別工程。",
+    "operation_status": "L16-02単機回送およびKLV9-MD01の構内受入・牽引・検修・洗浄・留置・出庫準備を選択式で実装。営業配車・車庫から本線への実出庫・動的連動は別工程。",
     "locomotive_charger": {
       "track": "MD-L1",
       "dc_output_kw": 60,
@@ -5183,8 +5183,20 @@ const Metro1Design = {
         180
       ],
       "purpose": "構内受入・牽引・検修・洗浄・留置・出庫準備。KLV9-MD01は検修運用での物理識別子。営業列車への配車は未実装。",
-      "headshunt": "MD-accessを引上線兼用とし、本線分岐から20m以上離れて折返す。全構内進路排他。"
-    }
+      "headshunt": "MD-accessを引上線兼用とし、本線分岐から20m以上離れて折返す。全構内進路排他。",
+      "completion_min": 170,
+      "train_length_m": 80,
+      "coupled_length_m": 96,
+      "coupled_mass_t": 272,
+      "inspection_track": "MD-I1",
+      "washing_track": "MD-W1",
+      "storage_track": "MD-S1",
+      "arrival_track": "MD-R1",
+      "departure_track": "MD-R2",
+      "traction_mode": "構内L16-02蓄電池牽引、検修後KLV-9自走。充放電・検修装置動作は未計算。",
+      "minimum_junction_clearance_m": 94.04
+    },
+    "headshunt_note": "独立線ではなく300mの接続引上線を兼用。有効長260m。"
   },
   "mainland_corridor": {
     "id": "HV-TP-MD",
