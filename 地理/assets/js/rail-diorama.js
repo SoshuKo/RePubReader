@@ -83,7 +83,12 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
     if(under){
      // Open-sided tunnel model: lining on far side, roof cut away over the train.
      ground(land,a,-8,b,8,-.18,"#777c79");
-     ground(land,a,-31,b,-6,6.5,"#85877e");ground(land,a,6,b,31,-.25,"#6b716b");
+     ground(land,a,-31,b,-6,6.5,"#85877e");
+     // Solid exposed terrain, not a suspended lid.
+     const cut=group();cut.setAttribute("data-tunnel-cut-face","solid");land.append(cut);
+     for(let x=a;x<b-1e-6;x+=6){const end=Math.min(b,x+6);polygon(cut,[[x,-6,-.25],[end,-6,-.25],[end,-6,6.5],[x,-6,6.5]],"#777c73","none");}
+     for(const x of [a,b])polygon(cut,[[x,-31,-.25],[x,-6,-.25],[x,-6,6.5],[x,-31,6.5]],"#747970","#656c64",.45);
+     ground(land,a,6,b,31,-.25,"#6b716b");
      const g=group();g.setAttribute("data-tunnel-lining","cutaway");land.append(g);
      for(let x=a;x<b-1e-6;x+=6){const end=Math.min(b,x+6);polygon(g,[[x,-5,0],[end,-5,0],[end,-5,5.8],[x,-5,5.8]],"#a0a49e","#7b827c",.45);polygon(g,[[x,-5,5.8],[end,-5,5.8],[end,-2.7,6.5],[x,-2.7,6.5]],"#b6b8b0","#858a81",.45);polygon(g,[[x,3.8,-.2],[end,3.8,-.2],[end,3.8,.65],[x,3.8,.65]],"#949b94","#636c65",.45)}
      ground(g,a,-5,b,-2.7,6.5,"#b3b7ae","#777e76");
