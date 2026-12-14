@@ -56,6 +56,13 @@ function createMetro1(data,trips,options){
  const surf=(a,b)=>Array.from({length:Math.ceil(Math.abs(b[0]-a[0])/3)+1},(_,i)=>{const f=i/Math.ceil(Math.abs(b[0]-a[0])/3);return [lerp(a[0],b[0],f),lerp(a[1],b[1],cosine(f)),5]});
  const mainAt=(x,off)=>[x,y+off+20*cosine((hv[0]-x)/230),5];
  for(const [id,off] of [["HV-D",0],["HV-U",4.2]])register(id,Array.from({length:147},(_,i)=>mainAt(hv[0]-230+i*5,off)),"external");
+ // The observation axis unfolds two independent routes. Mainline engineering
+ // chainage is calibrated separately, preserving 8 km from Yila to the junction.
+ const axisStart=5080,axisEnd=hv[0]-230,axisRatio=(tr.connection.chainage_from_yila_m-80-230)/(axisEnd-axisStart);
+ const mainlineX=x=>x<=axisStart?x:x<=axisEnd?axisStart+(x-axisStart)*axisRatio:axisStart+(axisEnd-axisStart)*axisRatio+x-axisEnd;
+ const mainlineAxis=x=>x<=axisStart?x:x<=mainlineX(axisEnd)?axisStart+(x-axisStart)/axisRatio:axisEnd+x-mainlineX(axisEnd);
+ for(const [i,id] of ["HV-D","HV-U"].entries()){const a=tracks.find(t=>t.id==="HV-YL-P"+(i+1)).points.at(-1),b=tracks.find(t=>t.id===id).points[0],n=Math.ceil((b[0]-a[0])/10);register("HV-YL-LINK-"+i,Array.from({length:n+1},(_,j)=>{const x=lerp(a[0],b[0],j/n);return [x,lerp(a[1],b[1],cosine((x-15440)/(b[0]-15440))),lerp(a[2],b[2],cosine((x-a[0])/(b[0]-a[0]))) ]}),"external")}
+ const mainlineSurface=x=>{if(x<5000)return null;const ids=x<=axisStart?["HV-YL-P1","HV-YL-P2"]:x<=axisEnd?["HV-YL-LINK-0","HV-YL-LINK-1"]:x<=hv[0]+500?["HV-D","HV-U"]:["MD-main-HV-D","MD-main-HV-U"];const p=tracks.find(t=>t.id===ids[0])?.points;if(!p)return null;let lo=0,hi=p.length-1;while(hi-lo>1){const k=(lo+hi)>>1;if(p[k][0]<x)lo=k;else hi=k}const a=p[lo],b=p[hi],f=clamp((x-a[0])/(b[0]-a[0]),0,1);return [x,lerp(a[1],b[1],f),lerp(a[2],b[2],f)]};
  const r0=[hv[0]+110,y-5,5],r1=[hv[0]+310,y-5,5];register("HV-DL-R",line(r0,r1),"external");nodes.set("HV-DL-R",[hv[0]+210,y-5,5]);register("HV-reception",surf(hv,r0),"external");register("HV-reception-east",surf(r1,mainAt(hv[0]+410,0)),"external");register("HV-crossover",surf(hv,mainAt(hv[0]+100,4.2)),"external");
  function profile(distance,T,a,b,max){const k=1/a+1/b,disc=T*T-2*k*distance;if(disc<0)throw Error("Insufficient time");const v=2*distance/(T+Math.sqrt(disc));if(v*3.6>max+1e-6)throw Error("Speed limit");return {distance,T,a,b,v,ta:v/a,tb:v/b}}
  function travel(p,t){t=clamp(t,0,p.T);if(t<p.ta)return [p.a*t*t/2,p.a*t];if(t>p.T-p.tb){const r=p.T-t;return [p.distance-p.b*r*r/2,p.b*r]}return [p.v*(t-p.ta/2),p.v]}
@@ -102,7 +109,7 @@ function createMetro1(data,trips,options){
   const xy=dwell?dwell.xy:a&&b?[lerp(a.xy[0],b.xy[0],s.progress),lerp(a.xy[1],b.xy[1],s.progress)]:null;if(!xy)return null;
   return {x:xy[0],y:xy[1]+(s.dir==="down"?-5:5),speed:s.speed,unit:s.unit,delaySeconds:s.delaySeconds,waitReason:s.waitReason,at:dwell?.name,from:a?.name,to:b?.name,next:b?.name}
  }
- return {data,tracks,nodes,byRole,byTrip,dayMaps,frame,blockStates,position,elevation,sample,yardInfo,cycleDays:dayMaps.length,transferZ,mainY,mainlineElevation:hz};
+ return {data,tracks,nodes,byRole,byTrip,dayMaps,frame,blockStates,position,elevation,sample,yardInfo,cycleDays:dayMaps.length,transferZ,mainY,mainlineElevation:hz,mainlineX,mainlineAxis,mainlineSurface};
 }
 const Metro1Operation={create:createMetro1};
 if(typeof module!=='undefined')module.exports=Metro1Operation;
