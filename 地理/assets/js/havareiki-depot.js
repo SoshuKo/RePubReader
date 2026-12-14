@@ -61,7 +61,8 @@ function createHavareikiDepot(trips,fleet,vehicle){
   for(const v of through)if(t>=v.start&&t<v.end)states.push({unit:unit(v.role),track:v.platform,status:"途中停車"});
   return states;
  }
- return {spec,roads,platforms,reservations,moves,visits,through,storage,returnRun:{events,segments,distance,frame:returnFrame},frame};
+ function mapFrame(t,dayIndex=0){const q=returnFrame(t,dayIndex);if(!q)return null;const i=events.findIndex(e=>e.code===q.atStation);if(i>=0){const e=template.events[i];return {...q,x:e.xy[0],y:e.xy[1],at:e.name}}const j=segments.findIndex(s=>t>=s.start&&t<s.end),s=segments[j],a=template.events[j],b=template.events[j+1],mid=template.segments[j].mid;let f=(q.position-s.distance)/s.length,u=a.xy,v=b.xy;if(mid){if(f<.5){v=mid;f*=2}else{u=mid;f=(f-.5)*2}}return {...q,x:u[0]+(v[0]-u[0])*f,y:u[1]+(v[1]-u[1])*f,from:a.name,to:b.name}}
+ return {spec,roads,platforms,reservations,moves,visits,through,storage,returnRun:{events,segments,distance,frame:returnFrame,mapFrame},frame};
 }
 const HavareikiDepot={create:createHavareikiDepot};
 if(typeof module!=="undefined")module.exports=HavareikiDepot;
