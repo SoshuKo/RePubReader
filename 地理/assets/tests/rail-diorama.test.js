@@ -5,7 +5,7 @@ const engine=require("../js/rail-dispatch.js").create(require("../js/rail-operat
 function assert(v,msg){assertNode.ok(v,msg)}
 function test(engine,data,modelSource,viewSource,assert){
  class El{constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.textContent="";this.hidden=false;this.value="";this.handlers={}}setAttribute(k,v){assert(!/NaN|Infinity/.test(String(v)),"Non-finite attribute "+k);this.attrs[k]=String(v)}append(...a){assert(a.every(v=>v!==null&&v!==undefined),"DOM child");this.children.push(...a)}replaceChildren(...a){this.children=[];this.append(...a)}addEventListener(k,f){this.handlers[k]=f}}
- const ids=["railOperation","railOperationOpen","railOperationDay","railOperationDelay","railOperationStatus","railOperationRows","railOperationRoute","railOperationYardD","railOperationYardN","railDiorama","railDioramaScene","railDioramaZoom","railDioramaReadout","railDioramaCamera"];
+ const ids=["railOperation","railOperationOpen","railOperationDay","railOperationDelay","railOperationStatus","railOperationRows","railOperationRoute","railOperationYardD","railOperationYardN","railDiorama","railDioramaScene","railDioramaZoom","railDioramaReadout","railDioramaCamera","railBlockView","railBlockSummary"];
  const els=new Map(ids.map(id=>[id,new El(id)]));els.get("railDioramaScene").value="71";els.get("railDioramaZoom").value="1";els.get("railDioramaCamera").value="oblique";
  const document={getElementById:id=>els.get(id),createElement:t=>new El(t),createElementNS:(_,t)=>new El(t)};
  let now=1000,rafId=0;const callbacks=new Map(),raf=f=>{callbacks.set(++rafId,f);return rafId},cancel=id=>callbacks.delete(id),perf={now:()=>now};
@@ -37,6 +37,13 @@ function test(engine,data,modelSource,viewSource,assert){
  els.get("railDioramaZoom").value="2.5";els.get("railDioramaZoom").handlers.change();assert(els.get("railDiorama").attrs.viewBox==="288 105 384 140","Zoom");
  els.get("railDioramaCamera").value="overhead";els.get("railDioramaCamera").handlers.change();assert(find(els.get("railDiorama"),"image").length===16,"Camera change");els.get("railDiorama").handlers.keydown({key:"ArrowRight",preventDefault(){}});assert(els.get("railDiorama").attrs.viewBox.startsWith("313 "),"Pan");
  ui.render(0,408*60+2,true,true,1);assert(callbacks.size===1,"Animation scheduled");const [key,fn]=callbacks.entries().next().value;callbacks.delete(key);now+=45;fn(now);assert(callbacks.size===1,"Animation continues");ui.render(0,408*60+2,true,true,0);assert(callbacks.size===0,"Pause stops animation");ui.render(0,408*60+2,true,true,10);assert(callbacks.size===1,"Animation resumes");ui.render(0,408*60+2,false,false,0);assert(callbacks.size===0,"Hidden stops animation");
- return {renders,locations:8,scenarios:2,platforms:platforms.length,textureImages:images.length,physicalPlatforms:physicalCount,pantographs:true,signalAspects:true,zoom:true,animation:true,stableAssets:true};
+ engine.setDelay(120);els.get("railDioramaScene").value="B01";els.get("railDioramaScene").handlers.change();ui.reset();ui.render(0,21800,true,true);
+ assert(find(els.get("railDiorama"),"image").length===8,"Stopped two-car train");
+ assert(els.get("railDioramaReadout").textContent.includes("信号停止"),"Hold caption");
+ const blockSig=()=>find(els.get("railDiorama"),"g").find(e=>e.attrs["data-signal"]==="0A-E-B01-D").children.find(e=>e.tag==="circle");
+ assert(blockSig().attrs.fill==="#c24c41","Block signal red");ui.render(0,21888,true,true);assert(blockSig().attrs.fill==="#42a46b","Block signal green");
+ const lamps=find(els.get("railBlockView"),"circle");assert(lamps.length===66,"All signals on strip");assert(new Set(lamps.map(e=>e.attrs.cx+"|"+e.attrs.cy)).size===66,"Distinct signal positions");
+ assert(els.get("railBlockSummary").textContent.includes("29"),"Block summary");
+ return {renders,locations:9,scenarios:3,blockSignals:lamps.length,platforms:platforms.length,textureImages:images.length,physicalPlatforms:physicalCount,pantographs:true,signalAspects:true,zoom:true,animation:true,stableAssets:true};
 }
 console.log(test(engine,data,fs.readFileSync(path.join(__dirname,"../js/rail-diorama.js"),"utf8"),fs.readFileSync(path.join(__dirname,"../js/rail-operation-view.js"),"utf8"),assert));
