@@ -12,7 +12,7 @@ function createDiorama(engine,data,element,selection,zoom,readout){
  function yardCoords(id){const site=data.operations.sites[id],m=new Map(),dx=Math.sqrt(50*50-site.track_spacing_m**2);m.set(site.platform,[-400,0]);m.set(site.interface,[-200,0]);m.set(id+"-J",[0,0]);m.set(id+"-H",[120,0]);m.set(id+"-H-B",[170,0]);for(let i=0;i<site.tracks.length;i++){const y=(i+1)*site.track_spacing_m,x=(i+1)*dx,t=site.tracks[i];m.set(id+"-J"+(i+1),[x,y]);m.set(t.id,[x+95,y]);m.set(t.id+"-B",[x+140,y]);}return m}
  function edgePoints(a,b,coords,yard){const p=coords.get(a),q=coords.get(b);if(!p||!q)return null;if(yard||p[1]===q[1])return [p,q];const sign=Math.sign(q[0]-p[0]),d=Math.abs(q[0]-p[0]),out=[p];if(tracks.get(a)?.station)out.push([p[0]+sign*Math.min(55,d*.4),p[1]]);if(tracks.get(b)?.station)out.push([q[0]-sign*Math.min(55,d*.4),q[1]]);out.push(q);return out}
  function clip(a,b,range){let lo=0,hi=1;for(let k=0;k<2;k++){const delta=b[k]-a[k],min=range[k*2],max=range[k*2+1];if(!delta){if(a[k]<min||a[k]>max)return null;continue}const t1=(min-a[k])/delta,t2=(max-a[k])/delta;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));if(lo>=hi)return null;}return [mix(a,b,lo),mix(a,b,hi)]}
- let scene=null,dirty=true,previous=null;
+ let scene=null,dirty=true,previous=null,anchor=null,raf=null,lastPaint=0;
  function rebuild(){
   const code=selection.value||"71",yard=code==="D"||code==="N",st=engine.stations.get(code),coords=yard?yardCoords(code):allLine,center=yard?(code==="D"?235:120):st.km*1000,half=yard?(code==="D"?295:185):106,range=[center-half,center+half,yard?-14:-31,yard?(code==="D"?59:38):31];
   const scale=840/(2*half+.42*(range[3]-range[2])),yCenter=(range[2]+range[3])/2;
@@ -79,7 +79,7 @@ function createDiorama(engine,data,element,selection,zoom,readout){
    }
   }
   for(const [id,p] of coords){if(nodes.get(id)?.kind==="buffer"&&p[0]>=x0&&p[0]<=x1)line(furniture,[p[0],p[1]-.85,.7],[p[0],p[1]+.85,.7],"#9b5e3b",Math.max(1,scale*.32))}
-  scene={code,yard,coords,range,P,scale,rolling,roofLayer,center,edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
+  scene={code,yard,coords,range,P,scale,rolling,roofLayer,center,carGroups:new Map(),order:"",edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
   applyZoom();dirty=false;
  }
  function applyZoom(){const z=Number(zoom.value)||1,w=960/z,h=350/z;element.setAttribute("viewBox",[(960-w)/2,(350-h)/2,w,h].join(" "))}
@@ -95,35 +95,42 @@ function createDiorama(engine,data,element,selection,zoom,readout){
     if(!ps)return null;return pointAt(ps,(d-target.start)/(target.end-target.start));}}
   const ps=sc.edgePoints(s.a,s.b);if(!ps)return null;const d=length(ps);if(!d)return null;return pointAt(ps,s.f+offset/d);
  }
- function image(g,href,x,y,w,h,matrix){g.append(svg("image",{href,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+matrix.map(n=>n.toFixed(6)).join(" ")+")"}))}
+ function attributes(el,attrs){for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v))}
+ function part(g,index,tag,attrs){if(!g.parts)g.parts=[];let e=g.parts[index];if(!e){e=svg(tag);g.parts[index]=e;g.append(e)}attributes(e,attrs);return e}
+ function image(g,index,href,x,y,w,h,matrix){part(g,index,"image",{href,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+matrix.map(n=>n.toFixed(6)).join(" ")+")"})}
  function drawCar(g,p,u,flip,sc){
   // Orthographic projection of the extracted side and roof artwork. The side
   // artwork has its wheel tread datum at y=0, placed on the near rail.
-  if(u[0]<0){u=[-u[0],-u[1]];flip=!flip}
+  if(u[0]<0)u=[-u[0],-u[1]];
   let n=[-u[1],u[0]];if(n[1]<0)n=[-n[0],-n[1]];
   const P=sc.P,O=P(p[0],p[1]),A=P(p[0]+u[0],p[1]+u[1]),N=P(p[0]+n[0],p[1]+n[1]),axis=[A[0]-O[0],A[1]-O[1]],normal=[N[0]-O[0],N[1]-O[1]];
   const at=(x,y,z)=>P(p[0]+u[0]*x+n[0]*y,p[1]+u[1]*x+n[1]*y,z),w=car.width_mm/1000,L=car.length_over_couplers_mm/1000,H=car.roof_height_mm/1000;
-  const shadow=svg("polygon",{points:[at(-L/2,-w/2,.01),at(L/2,-w/2,.01),at(L/2,w/2,.01),at(-L/2,w/2,.01)].map(fmt).join(" "),fill:"#39483d",opacity:.19});g.append(shadow);
+  part(g,0,"polygon",{points:[at(-L/2,-w/2,.01),at(L/2,-w/2,.01),at(L/2,w/2,.01),at(-L/2,w/2,.01)].map(fmt).join(" "),fill:"#39483d",opacity:.19});
   const rail=at(0,railGauge/2,0),dx=flip?-axis[0]:axis[0],dy=flip?-axis[1]:axis[1];
-  image(g,"assets/railway/klv-ev1-underframe.svg",-L/2,-1.035,L,1.035,[dx,dy,0,sc.scale,rail[0],rail[1]]);
-  const body=at(0,w/2,0);image(g,"assets/railway/klv-ev1-body.svg",-L/2,-5,L,3.965,[dx,dy,0,sc.scale,body[0],body[1]]);
+  image(g,1,"assets/railway/klv-ev1-underframe.svg",-L/2,-1.035,L,1.035,[dx,dy,0,sc.scale,rail[0],rail[1]]);
+  const body=at(0,w/2,0);image(g,2,"assets/railway/klv-ev1-body.svg",-L/2,-5,L,3.965,[dx,dy,0,sc.scale,body[0],body[1]]);
   const top=at(0,0,H);
-  image(g,"assets/railway/klv-ev1-roof.svg",-L/2,-w/2,L,w,[dx,dy,normal[0],normal[1],top[0],top[1]]);
+  image(g,3,"assets/railway/klv-ev1-roof.svg",-L/2,-w/2,L,w,[dx,dy,normal[0],normal[1],top[0],top[1]]);
  }
  function render(day,time,states){
   if(dirty||!scene||scene.code!==selection.value)rebuild();
   const sc=scene,visible=[],cars=[],[x0,x1,y0,y1]=sc.range;
   for(const s of states){const a=modelPath(s,sc,0,day,time);if(!a)continue;const f=engine.formations.get(s.unit),L=car.length_over_couplers_mm/1000;
-   let seen=false;for(let i=0;i<f.carIds.length;i++){const offset=(i-(f.carIds.length-1)/2)*L,q=modelPath(s,sc,offset,day,time);if(!q||q.p[0]<x0-L/2||q.p[0]>x1+L/2||q.p[1]<y0||q.p[1]>y1)continue;cars.push({p:q.p,u:q.u,flip:i===f.carIds.length-1,depth:sc.P(...q.p)[1]});seen=true}
+   let seen=false;for(let i=0;i<f.carIds.length;i++){const offset=(i-(f.carIds.length-1)/2)*L*(a.u[0]<0?-1:1),q=modelPath(s,sc,offset,day,time);if(!q||q.p[0]<x0-L/2||q.p[0]>x1+L/2||q.p[1]<y0||q.p[1]>y1)continue;cars.push({id:f.carIds[i],p:q.p,u:q.u,flip:i===f.carIds.length-1,depth:sc.P(...q.p)[1]});seen=true}
    if(seen)visible.push(s.unit+" "+(s.speed<.1?(s.charging?"充電中":"停車中"):s.speed.toFixed(0)+" km/h"));
   }
-  cars.sort((a,b)=>a.depth-b.depth);const g=group();for(const c of cars)drawCar(g,c.p,c.u,c.flip,sc);sc.rolling.replaceChildren(g);
+  cars.sort((a,b)=>a.depth-b.depth);
+  const gs=cars.map(c=>{let g=sc.carGroups.get(c.id);if(!g){g=group();sc.carGroups.set(c.id,g)}drawCar(g,c.p,c.u,c.flip,sc);return g});
+  const order=cars.map(c=>c.id).join("|");if(order!==sc.order){sc.rolling.replaceChildren(...gs);sc.order=order}
   const label=visible.length?visible.join("　／　"):"表示範囲に車両はありません";if(readout.textContent!==label)readout.textContent=label;
   previous={day,time,states};
  }
  selection.addEventListener("change",()=>{dirty=true;if(previous)render(previous.day,previous.time,previous.states)});
  zoom.addEventListener("change",applyZoom);
- return {render,rebuild,edgePoints,modelPath,getScene:()=>scene};
+ function animate(now){raf=null;if(!anchor||anchor.rate<=0)return;if(now-lastPaint>=30){const t=Math.min(86399.999,anchor.time+Math.min(.55,Math.max(0,(now-anchor.now)/1000))*anchor.rate);render(anchor.day,t,engine.frame(anchor.day,t));lastPaint=now}raf=requestAnimationFrame(animate)}
+ function stop(){anchor=null;if(raf!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null}
+ function sync(day,time,rate=0){render(day,time,engine.frame(day,time));if(typeof requestAnimationFrame!=="function"||rate<=0){stop();return}anchor={day,time,rate,now:performance.now()};if(raf===null)raf=requestAnimationFrame(animate)}
+ return {render,sync,stop,rebuild,edgePoints,modelPath,getScene:()=>scene};
 }
 const RailDiorama={create:createDiorama};
 if(typeof module!=='undefined')module.exports=RailDiorama;
