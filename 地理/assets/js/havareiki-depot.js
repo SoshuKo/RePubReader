@@ -38,8 +38,19 @@ function createHavareikiDepot(trips,fleet,vehicle){
  if(!template||Math.abs((template.events.at(-1).arr-template.events[0].dep)*60-(ret.end-ret.start))>1e-6)throw Error("Return duration");
  const events=template.events.map(e=>({code:e.code,arr:ret.start+(e.arr-template.events[0].dep)*60,dep:ret.start+(e.dep-template.events[0].dep)*60})),segments=[];let distance=0;
  for(let i=0;i<template.segments.length;i++){const length=template.segments[i].distance*1000,start=events[i].dep,end=events[i+1].arr,T=end-start,a=vehicle.accel_m_s2,b=vehicle.brake_m_s2,k=1/a+1/b,disc=T*T-2*k*length;if(disc<0)throw Error("Infeasible return run");const v=2*length/(T+Math.sqrt(disc));if(v*3.6>vehicle.max_speed_kmh)throw Error("Return overspeed");segments.push({from:events[i].code,to:events[i+1].code,start,end,length,distance,v,a,b});distance+=length}
+ // Slow terminal zones for the balancing trip, without changing the section times.
+ function terminalProfile(s,departure){
+  const cap=30/3.6,zone=departure?1300:1800,A=departure?s.a:s.b,B=departure?s.b:s.a,T=s.end-s.start,D=s.length;
+  const lowT=zone/cap+cap/(2*A);
+  function phases(v){const t1=cap/A,t2=(zone-cap*cap/(2*A))/cap,t3=(v-cap)/A,t5=v/B,t4=T-t1-t2-t3-t5;return {times:[t1,t2,t3,t4,t5],speeds:[0,cap,cap,v,v],acc:[A,0,A,0,-B],distance:zone+(cap+v)*t3/2+v*t4+v*t5/2}}
+  let lo=cap,hi=Math.min(vehicle.max_speed_kmh/3.6,(T-lowT+cap/A)/(1/A+1/B));if(phases(lo).distance>D||phases(hi).distance<D)throw Error("Terminal speed profile");
+  for(let i=0;i<60;i++){const mid=(lo+hi)/2;if(phases(mid).distance<D)lo=mid;else hi=mid}
+  const f=phases((lo+hi)/2);return {zone,cap,max:(lo+hi)/2,departure,at(elapsed){let t=departure?elapsed:T-elapsed,x=0,v=0;for(let i=0;i<5;i++){const u=Math.min(Math.max(t,0),f.times[i]);x+=f.speeds[i]*u+f.acc[i]*u*u/2;v=f.speeds[i]+f.acc[i]*u;t-=u;if(t<=1e-10)break}return {position:departure?x:D-x,speed:Math.max(0,v)}}}
+ }
+ segments[0].terminal=terminalProfile(segments[0],true);segments.at(-1).terminal=terminalProfile(segments.at(-1),false);
  function returnFrame(t,dayIndex=0){if(t<ret.start||t>=ret.end)return null;const unit=fleet.unitFor(dayIndex,ret.id),s=segments.find(s=>t>=s.start&&t<s.end);let position,speed=0,atStation=null;
-  if(s){const elapsed=t-s.start,left=s.end-t,ta=s.v/s.a,tb=s.v/s.b;if(elapsed<ta){position=s.distance+s.a*elapsed*elapsed/2;speed=s.a*elapsed}else if(left<tb){position=s.distance+s.length-s.b*left*left/2;speed=s.b*left}else{position=s.distance+s.v*(elapsed-ta/2);speed=s.v}}
+  if(s?.terminal){const q=s.terminal.at(t-s.start);position=s.distance+q.position;speed=q.speed}
+  else if(s){const elapsed=t-s.start,left=s.end-t,ta=s.v/s.a,tb=s.v/s.b;if(elapsed<ta){position=s.distance+s.a*elapsed*elapsed/2;speed=s.a*elapsed}else if(left<tb){position=s.distance+s.length-s.b*left*left/2;speed=s.b*left}else{position=s.distance+s.v*(elapsed-ta/2);speed=s.v}}
   else{const i=events.findIndex(e=>t>=e.arr&&t<e.dep);if(i<0)throw Error("Return gap");position=segments[i-1].distance+segments[i-1].length;atStation=events[i].code}
   return {unit,trip:ret.id,position,speed:speed*3.6,atStation,cars:Array.from({length:vehicle.cars_per_unit},(_,i)=>({id:unit+"-"+(i+1),position:position+(i-(vehicle.cars_per_unit-1)/2)*vehicle.length_m}))};
  }
@@ -50,7 +61,8 @@ function createHavareikiDepot(trips,fleet,vehicle){
   for(const v of through)if(t>=v.start&&t<v.end)states.push({unit:unit(v.role),track:v.platform,status:"途中停車"});
   return states;
  }
- return {spec,roads,platforms,reservations,moves,visits,through,storage,returnRun:{events,segments,distance,frame:returnFrame},frame};
+ function mapFrame(t,dayIndex=0){const q=returnFrame(t,dayIndex);if(!q)return null;const i=events.findIndex(e=>e.code===q.atStation);if(i>=0){const e=template.events[i];return {...q,x:e.xy[0],y:e.xy[1],at:e.name}}const j=segments.findIndex(s=>t>=s.start&&t<s.end),s=segments[j],a=template.events[j],b=template.events[j+1],mid=template.segments[j].mid;let f=(q.position-s.distance)/s.length,u=a.xy,v=b.xy;if(mid){if(f<.5){v=mid;f*=2}else{u=mid;f=(f-.5)*2}}return {...q,x:u[0]+(v[0]-u[0])*f,y:u[1]+(v[1]-u[1])*f,from:a.name,to:b.name}}
+ return {spec,roads,platforms,reservations,moves,visits,through,storage,returnRun:{events,segments,distance,frame:returnFrame,mapFrame},frame};
 }
 const HavareikiDepot={create:createHavareikiDepot};
 if(typeof module!=="undefined")module.exports=HavareikiDepot;
