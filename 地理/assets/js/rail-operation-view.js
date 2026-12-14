@@ -97,7 +97,7 @@ const RailOperationView = {
   open?.addEventListener("click",onOpen);
   day.addEventListener("change",()=>onDay(Number(day.value)));
   delay.addEventListener("change",()=>{try{engine.setDelay(Number(delay.value));last="";onScenario()}catch(error){delay.value=String(engine.getDelay());console.error(error);status.textContent="運行条件を変更できませんでした。"}});
-  function render(dayIndex,seconds,visible,isRail,rate=0,sampledAt=performance.now(),automatic=false){
+  function render(dayIndex,seconds,visible,isRail,rate=0,sampledAt,automatic=false){
    if(open)open.hidden=!isRail;panel.hidden=!visible;day.value=String(dayIndex);
    if(!visible){diorama.stop();return;}diorama.sync(dayIndex,seconds,rate,sampledAt,automatic);const key=dayIndex+"|"+engine.getDelay()+"|"+Math.floor(seconds*2);if(key===last)return;last=key;
    const states=engine.frame(dayIndex,seconds);updateDiagram(route,states,true);for(const d of depots)updateDiagram(d,states,false);

@@ -15,3 +15,5 @@ GitHub：SoshuKo/RePubReader / main。新チャットは台帳の最新履歴と
 
 ## 第044版 — 2026-12-15
 ユーザー録画（ツァパ線EV01追跡、倍率3.035、約94km/h、85.8km付近海底トンネル）でカクつきを確認。秒未満切捨ての現在時刻と0.5秒同期時の巻き戻し、30/33ms描画制限、短い間隔での背景全再構築が原因候補。ミリ秒時刻・同一サンプル時刻共有・RAF毎描画と連続時刻・背景構築間隔拡大・線路/架線SVGのパス集約・車両レイヤー保持を採用。局所3駅にもRAF連続走行を実装し、非表示時停止。運行モデル・ダイヤ・視点とUIの設計は維持。実機での描画速度は別途確認。次工程は実機確認、ダーフレイ留置・折返し設備と幹線連続情景。
+
+検証（同一実運行モデル・同じ60秒の海底トンネル追跡、疑似DOM比較）：{"t0":25427,"before":{"rebases":19,"maxNodes":1442,"rollingChanged":19,"maxRebaseErrorPx":1.7112135109858136e-13},"after":{"rebases":3,"maxNodes":694,"rollingChanged":0,"maxRebaseErrorPx":4.3476855298588234e-13},"results":[{"hz":30,"steps":360,"stalls":0,"backward":0,"maxErrorM":0},{"hz":60,"steps":720,"stalls":0,"backward":0,"maxErrorM":0},{"hz":120,"steps":1440,"stalls":0,"backward":0,"maxErrorM":0}]}。ツァパ線既存回帰：{"yardSteps":1230,"connected":2,"intervalRenders":56,"followSteps":300,"upSteps":152,"seenStations":["70","71","72","73"],"seenTunnel":true,"renders":224,"locations":9,"scenarios":3,"blockSignals":66,"platforms":9,"textureImages":16,"physicalPlatforms":9,"pantographs":true,"signalAspects":true,"zoom":true,"animation":true,"stableAssets":true}。fpsは端末の実測値ではない。
