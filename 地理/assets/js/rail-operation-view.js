@@ -1,9 +1,9 @@
 "use strict";
 const RailOperationView = {
- mount(engine, onDay, onOpen) {
+ mount(engine, onDay, onOpen, onScenario) {
   const byId=id=>document.getElementById(id);
   const panel=byId("railOperation"),open=byId("railOperationOpen"),day=byId("railOperationDay");
-  const status=byId("railOperationStatus"),body=byId("railOperationRows");
+  const status=byId("railOperationStatus"),body=byId("railOperationRows"),delay=byId("railOperationDelay");
   const NS="http://www.w3.org/2000/svg";
   const svg=(tag,attrs={},text="")=>{const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(text)el.textContent=text;return el;};
   const codes=["0A","70","71","72","73","74"];
@@ -29,13 +29,13 @@ const RailOperationView = {
   }
   function edgeLine(e,coords,attrs={}){const a=coords.get(e.a),b=coords.get(e.b);if(!a||!b)return null;return svg("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],...attrs});}
   function baseDiagram(element,coords,isLine,siteId){
-   const g=svg("g"),overlay=svg("g"),markers=svg("g"),shown=new Map();
-   element.replaceChildren(svg("title",{},isLine?"ツァパ線の配線と列車位置":RailOperationData.operations.sites[siteId].name+"の配線と車両位置"),g,overlay,markers);
+   const g=svg("g"),overlay=svg("g"),markers=svg("g"),signalLayer=svg("g"),shown=new Map();
+   element.replaceChildren(svg("title",{},isLine?"ツァパ線の配線と列車位置":RailOperationData.operations.sites[siteId].name+"の配線と車両位置"),g,overlay,signalLayer,markers);
    if(isLine){codes.forEach((code,i)=>{const s=engine.stations.get(code),x=xs[i];g.append(svg("text",{x,y:21,"text-anchor":"middle",class:"op-station"},s.name),svg("text",{x,y:38,"text-anchor":"middle",class:"op-small"},s.km.toFixed(1)+" km"));for(const tr of s.tracks){const [px,py]=coords.get(tr.id);const dy=s.tracks.length===1?10:tr.number===s.tracks[0].number?-16:10;g.append(svg("rect",{x:px-25,y:py+dy,width:50,height:6,class:"op-platform"}),svg("text",{x:px+30,y:py+dy+6,class:"op-small"},String(tr.number)));if(tr.charging)g.append(svg("line",{x1:px-24,x2:px+24,y1:py-4,y2:py-4,class:"op-wire"}))}});}
    else{const s=RailOperationData.operations.sites[siteId];g.append(svg("text",{x:9,y:11,class:"op-small"},"駅"),svg("text",{x:225,y:13,class:"op-small"},"引上線"));for(const tr of s.tracks){const p=coords.get(tr.id);if(tr.role==="inspection"||tr.role==="wash")g.append(svg("rect",{x:338,y:p[1]-11,width:94,height:22,class:"op-shed"}));g.append(svg("text",{x:446,y:p[1]+4,class:"op-small"},tr.id.replace(siteId+"-","")));if(tr.charger_kw)g.append(svg("line",{x1:345,x2:425,y1:p[1]-4,y2:p[1]-4,class:"op-wire"}));}}
    for(const e of engine.edges.values()){const ln=edgeLine(e,coords,{class:"op-track"});if(!ln)continue;shown.set(e.id,e);g.append(ln);if(e.electrified&&isLine){const wire=edgeLine(e,coords,{class:"op-wire",transform:"translate(0 -4)"});g.append(wire)}}
    for(const [id,p] of coords)if(engine.nodes.get(id)?.kind==="buffer"){g.append(svg("line",{x1:p[0],x2:p[0],y1:p[1]-5,y2:p[1]+5,class:"op-buffer"}))}
-   return {coords,shown,overlay,markers};
+   return {coords,shown,overlay,markers,signalLayer};
   }
   const route=baseDiagram(byId("railOperationRoute"),lineCoords(),true);
   const depots=["D","N"].map(id=>baseDiagram(byId("railOperationYard"+id),yardCoords(id),false,id));
@@ -45,7 +45,8 @@ const RailOperationView = {
    return [a[0]+(b[0]-a[0])*s.f,a[1]+(b[1]-a[1])*s.f];
   }
   function updateDiagram(diagram,states,isLine){
-   const occ=new Set(states.flatMap(s=>s.occupied));const paths=[];
+   const occ=new Set(states.flatMap(s=>s.occupied)),reserved=new Set(states.flatMap(s=>s.reserved||[]));const paths=[];
+   for(const id of reserved){const e=diagram.shown.get(id);if(e&&!occ.has(id))paths.push(edgeLine(e,diagram.coords,{class:"op-reserved"}));}
    for(const id of occ){const e=diagram.shown.get(id);if(e)paths.push(edgeLine(e,diagram.coords,{class:"op-occupied"}));}
    diagram.overlay.replaceChildren(...paths);const ms=[];
    for(const s of states){const p=markerPosition(s,diagram.coords);if(!p)continue;const [x,y]=p;const g=svg("g",{transform:"translate("+x+" "+y+")"});
@@ -53,19 +54,21 @@ const RailOperationView = {
    }diagram.markers.replaceChildren(...ms);
   }
   function trackName(id){if(!id)return "—";const tr=engine.tracks.get(id);if(tr?.station)return engine.stations.get(tr.station).name+" "+tr.number+"番線";const site=id.startsWith("D-")?"D":id.startsWith("N-")?"N":null;if(site){const suffix=id.split("-").slice(1).join("-"),role=tr?.role==="inspection"?"検修線":tr?.role==="wash"?"洗浄線":tr?.role==="storage"?"留置線":"構内";return (site==="D"?"ダリギナセイ":"ノゴー")+" "+role+" "+suffix}return id;}
-  function stateText(s){if(s.kind==="run")return "営業運転";if(s.kind==="dwell")return "停車";if(s.kind==="shunt")return s.speed>.1?"入換":"入換停止";if(s.kind==="maintenance")return s.from.endsWith("W1")?"洗浄":"検修";return s.track?"折返し・待機":"留置"}
+  function stateText(s){if(s.waitReason)return s.waitReason;if(s.kind==="run")return "営業運転";if(s.kind==="dwell")return "停車";if(s.kind==="shunt")return s.speed>.1?"入換":"入換停止";if(s.kind==="maintenance")return s.from.endsWith("W1")?"洗浄":"検修";return s.track?"折返し・待機":"留置"}
   function locText(s){if(s.kind==="run")return engine.stations.get(s.stationFrom).name+" → "+engine.stations.get(s.stationTo).name;if(s.kind==="shunt")return trackName(s.from)+" → "+trackName(s.to);return trackName(s.track||s.node||s.from)}
   const rows=new Map();
-  for(const [id] of engine.formations){const tr=document.createElement("tr"),th=document.createElement("th");th.scope="row";th.textContent=id;tr.append(th);const cells=Array.from({length:4},()=>document.createElement("td"));tr.append(...cells);body.append(tr);rows.set(id,cells);}
+  for(const [id] of engine.formations){const tr=document.createElement("tr"),th=document.createElement("th");th.scope="row";th.textContent=id;tr.append(th);const cells=Array.from({length:5},()=>document.createElement("td"));tr.append(...cells);body.append(tr);rows.set(id,cells);}
   let last="";
   open.addEventListener("click",onOpen);
   day.addEventListener("change",()=>onDay(Number(day.value)));
+  delay.addEventListener("change",()=>{try{engine.setDelay(Number(delay.value));last="";onScenario()}catch(error){delay.value=String(engine.getDelay());console.error(error);status.textContent="運行条件を変更できませんでした。"}});
   function render(dayIndex,seconds,visible,isRail){
    open.hidden=!isRail;panel.hidden=!visible;day.value=String(dayIndex);
-   if(!visible)return;const key=dayIndex+"|"+Math.floor(seconds*2);if(key===last)return;last=key;
+   if(!visible)return;const key=dayIndex+"|"+engine.getDelay()+"|"+Math.floor(seconds*2);if(key===last)return;last=key;
    const states=engine.frame(dayIndex,seconds);updateDiagram(route,states,true);for(const d of depots)updateDiagram(d,states,false);
-   for(const s of states){const values=[stateText(s),locText(s),s.speed.toFixed(1)+" km/h",s.soc===null?"—":s.soc.toFixed(1)+" %"];rows.get(s.unit).forEach((el,i)=>{if(el.textContent!==values[i])el.textContent=values[i]});}
-   const lock=key=>{const ds=[...new Set(states.filter(s=>s.locks.includes(key)).map(s=>s.direction))];return ds.length===0?"空き":ds.length===1?(ds[0]==="down"?"下り占有":"上り占有"):"方向競合"};
+   const lamps=[];for(const sig of engine.signals(dayIndex,seconds)){const p=route.coords.get(sig.track);if(!p)continue;const dir=sig.direction==="down"?1:-1,x=p[0]+dir*27,y=p[1]-9;const g=svg("g");g.append(svg("title",{},sig.id+" "+(sig.aspect==="proceed"?"進行":"停止")),svg("line",{x1:x,y1:y,x2:x,y2:y+8,class:"op-signal-mast"}),svg("circle",{cx:x,cy:y,r:4,class:"op-signal "+(sig.aspect==="proceed"?"op-proceed":"op-stop")}));lamps.push(g)}route.signalLayer.replaceChildren(...lamps);
+   for(const s of states){const values=[stateText(s),locText(s),s.speed.toFixed(1)+" km/h",s.soc===null?"—":s.soc.toFixed(1)+" %",[(s.delaySeconds>0?"+"+Math.floor(s.delaySeconds/60)+"分":""),s.charging?"充電中":""].filter(Boolean).join("　")||"—"];rows.get(s.unit).forEach((el,i)=>{if(el.textContent!==values[i])el.textContent=values[i]});}
+   const lock=key=>{const ds=[...new Set(states.filter(s=>s.locks.includes(key)).map(s=>s.direction))];return ds.length===0?"空き":ds.length===1?(ds[0]==="down"?"下り鎖錠":"上り鎖錠"):"方向競合"};
    const count=states.filter(s=>s.kind==="run"||s.kind==="dwell").length;
    status.textContent="営業列車 "+count+"本　｜　ダリギナセイ―キラゴー "+lock("A")+"　｜　キラゴー―ノゴー "+lock("B");
   }
