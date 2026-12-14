@@ -2,7 +2,7 @@
 function createWorkshop(engine,vehicle,loco,trips){
  const spec=engine.data.maridia_depot.workshop,T=new Map(engine.tracks.map(t=>[t.id,t.points])),dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i])),L=vehicle.length_m,N=vehicle.cars_per_unit,half=L*N/2,lh=loco.length_over_couplers_mm/2000,gap=half+lh;
  function path(id){const parts=[T.get("MD-access"),T.get(id+"-fan"),T.get(id)],points=[],cum=[0];for(const part of parts){if(points.length&&dist(points.at(-1),part[0])>1e-7)throw Error("Disconnected "+id);for(const p of part){if(points.length){const d=dist(points.at(-1),p);if(d<1e-9)continue;cum.push(cum.at(-1)+d)}points.push(p)}}return {id,points,cum,length:cum.at(-1),center:cum.at(-1)-dist(T.get(id)[0],T.get(id).at(-1))/2}}
- const P=Object.fromEntries(["MD-L1","MD-R1","MD-I1","MD-W1","MD-S1","MD-R2"].map(id=>[id,path(id)])),lead=150,lhLead=lead-gap,at=(p,d)=>({p,d}),st=id=>at(P[id],P[id].center),reversal=p=>at(p,lead),lr=p=>at(p,lhLead),lAt=p=>at(p,p.center-gap);
+ const P=Object.fromEntries(["MD-L1","MD-R1","MD-I1","MD-W1","MD-S4","MD-R2"].map(id=>[id,path(id)])),lead=150,lhLead=lead-gap,at=(p,d)=>({p,d}),st=id=>at(P[id],P[id].center),reversal=p=>at(p,lead),lr=p=>at(p,lhLead),lAt=p=>at(p,p.center-gap);
  let train=st("MD-R1"),enginePos=st("MD-L1"),actions=[],t=3600;
  function add(minutes,label,trainTo=train,locoTo=enginePos,coupled=false,trainLabel=label,locoLabel=label){
   const T=minutes*60,move=(a,b)=>{if(a.p!==b.p)throw Error("Path");return {p:a.p,from:a.d,to:b.d}},tm=move(train,trainTo),lm=move(enginePos,locoTo);
@@ -25,7 +25,7 @@ function createWorkshop(engine,vehicle,loco,trips){
  add(20,"日常検査",train,enginePos,false,"日常検査","留置");
  function self(to,label,minutes=4){const from=train.p;add(minutes,label+"・引上",reversal(from),enginePos,false,label+"・引上","留置");tSwitch(P[to]);add(2,"方向変更",train,enginePos,false,"方向変更","留置");add(minutes,label,st(to),enginePos,false,label,"留置")}
  self("MD-W1","洗浄線へ");add(10,"外板洗浄",train,enginePos,false,"外板洗浄","留置");
- self("MD-S1","留置線へ");add(10,"留置・出庫点検",train,enginePos,false,"留置・出庫点検","留置");
+ self("MD-S4","留置線へ");add(10,"留置・出庫点検",train,enginePos,false,"留置・出庫点検","留置");
  self("MD-R2","出庫線へ");const completion=t;
  if(completion>10800)throw Error("Workshop outside night window");
  const initialTrain=st("MD-R1"),initialLoco=st("MD-L1"),finalTrain=train,finalLoco=enginePos;
