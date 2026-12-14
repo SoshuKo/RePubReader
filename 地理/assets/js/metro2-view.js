@@ -62,7 +62,9 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario){
   // Actual catenary is aligned to the centre of each track. On the running
   // tunnel it uses the rigid-conductor height from the design.
   for(const [a,b,t] of trackPieces){if(t.kind==="external")continue;const h=t.id.startsWith("M2-TL")&&a[0]<branchJ[0]+d.transfer_link.portal_chainage_m?4.9:d.line.structure.overhead_contact_height_m;poly(front,[[a[0],a[1],a[2]+h],[b[0],b[1],b[2]+h]],"#858e86",.65)}
-  scene={cx,cy,cz,P,rolling,scale,order:""};applyView();
+  const rx=engine.nodes.get("MZ-T1"),sx=rx[0]-84,sy=rx[1]-2.5,sz=rx[2],lamps=[];
+  if(Math.abs(sx-cx)<250){const foot=P([sx,sy,sz]),top=P([sx,sy,sz+2.8]),g=group();g.setAttribute("data-transfer-signal","MZ-T1");front.append(g);g.append(svg("line",{x1:foot[0],y1:foot[1],x2:top[0],y2:top[1],stroke:"#4e5e55","stroke-width":1.6}));g.append(svg("rect",{x:top[0]-3.5,y:top[1]-4.5,width:7,height:9,rx:1,fill:"#35453e"}));const lamp=svg("circle",{cx:top[0],cy:top[1],r:2.4,fill:"#b74c40"});g.append(lamp);lamps.push(lamp)}
+  scene={cx,cy,cz,P,rolling,scale,order:"",lamps};applyView();
  }
  function applyView(){if(!scene)return;const c=scene.P([x,y,railZ(x,y)]),z=Number(els.zoom.value)||1,ww=960/z,hh=360/z;els.root.setAttribute("viewBox",[c[0]-ww/2,c[1]-hh/2,ww,hh].map(n=>n.toFixed(3)).join(" "))}
  function image(g,index,src,x,y,w,h,m){let el=g.parts[index];if(!el){el=svg("image");g.parts[index]=el;g.append(el)}for(const [k,v] of Object.entries({href:"assets/railway/"+src,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+m.map(n=>n.toFixed(6)).join(" ")+")"}))el.setAttribute(k,String(v))}
@@ -74,7 +76,7 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario){
   image(g,3,isLoco?"klv-l16-roof.svg":"klv-m2-"+type+"-roof.svg",-L/2,-w/2,L,w,[ax[0]*sgn,ax[1]*sgn,ay[0],ay[1],...at(0,0,H)]);
   return g;
  }
- function paint(day,t,states){if(follow){const s=states.find(s=>s.unit===follow);if(s)setCamera(s.p[0],s.p[1])}if(!scene||Math.abs(x-scene.cx)>20||Math.abs(y-scene.cy)>10)rebuild();applyView();updateControls();
+ function paint(day,t,states){if(follow){const s=states.find(s=>s.unit===follow);if(s)setCamera(s.p[0],s.p[1])}if(!scene||Math.abs(x-scene.cx)>20||Math.abs(y-scene.cy)>10)rebuild();applyView();updateControls();const authority=scenarioActive()?selectedTransfer().authority(t):null;for(const lamp of scene.lamps)lamp.setAttribute("fill",authority?.aspect==="proceed"&&authority.resource==="transfer"?"#34885b":"#b74c40");
   const cars=states.flatMap(s=>s.cars).filter(c=>Math.abs(c.p[0]-x)<150&&Math.abs(c.p[1]-y)<55).sort((a,b)=>scene.P(a.p)[1]-scene.P(b.p)[1]);const nodes=cars.map(drawCar),order=cars.map(c=>c.id).join("|");if(scene.order!==order){scene.rolling.replaceChildren(...nodes);scene.order=order}
   els.caption.textContent=states.filter(s=>Math.abs(s.p[0]-x)<135&&Math.abs(s.p[1]-y)<45).map(s=>s.unit+" "+stateName(s)+(s.speed>.1?" "+s.speed.toFixed(1)+" km/h":"")).join("　／　")||"表示範囲に車両はありません";previous={day,t,states};
  }
