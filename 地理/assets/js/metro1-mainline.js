@@ -39,7 +39,7 @@ function createCorridor(engine,design,trips){
   paths["05,20:"+dir]=path([dir==="down"?bridge:bridge.slice().reverse()]);
   paths["05,22:"+dir]=path(dir==="down"?parts:parts.slice().reverse().map(p=>p.slice().reverse()));
  }
- const full={};for(const dir of ["down","up"]){const a=paths[(dir==="down"?"05,20":"05,22")+":"+dir],b=paths[(dir==="down"?"05,22":"05,20")+":"+dir];full[dir]=path([a.points.map(p=>[unaxis(p[0]),p[1],p[2]]),b.points.map(p=>[unaxis(p[0]),p[1],p[2]])])}
+ const full={};for(const dir of ["down","up"]){const a=paths[(dir==="down"?"05,20":"05,22")+":"+dir],b=paths[(dir==="down"?"05,22":"05,20")+":"+dir];const parts=[a.points.map(p=>[unaxis(p[0]),p[1],p[2]]),b.points.map(p=>[unaxis(p[0]),p[1],p[2]])];if(engine.data.triport_mainline_depot){if(dir==="down")parts.unshift(T.get("HV-TP-P1"));else parts.push(T.get("HV-TP-P2").slice().reverse())}full[dir]=path(parts)}
  function profile(p,duration){const a=D.accel_m_s2,b=D.brake_m_s2,k=1/a+1/b,disc=duration*duration-2*k*p.length;if(disc<0)throw Error("Insufficient time");const v=2*p.length/(duration+Math.sqrt(disc));if(v*3.6>C.design_speed_kmh+1e-7)throw Error("Speed limit");return {p,T:duration,a,b,v,ta:v/a,tb:v/b}}
  function motion(p,t){t=clamp(t,0,p.T);if(t<p.ta)return [p.a*t*t/2,p.a*t,p.a];if(t>p.T-p.tb){const r=p.T-t;return [p.p.length-p.b*r*r/2,p.b*r,-p.b]}return [p.v*(t-p.ta/2),p.v,0]}
  function timeAt(p,d){d=clamp(d,0,p.p.length);if(d<p.v*p.ta/2)return Math.sqrt(2*d/p.a);if(p.p.length-d<p.v*p.tb/2)return p.T-Math.sqrt(2*(p.p.length-d)/p.b);return d/p.v+p.ta/2}
@@ -74,7 +74,7 @@ function createCorridor(engine,design,trips){
    let j=g.legs.find(j=>j.start<=t&&t<j.end),q,speed=0,kind="dwell",p,d;
    if(j){p=j.profile.p;[d,speed]=motion(j.profile,t-j.start);q=engine.sample(p,d);kind="run"}
    else {j=g.legs.find(j=>t<j.start)||g.legs.at(-1);p=j.profile.p;d=t<j.start?0:p.length;q=engine.sample(p,d)}
-   const footprint=full[g.dir],offset=j.seg===(g.dir==="down"?"05,20":"05,22")?0:paths[(g.dir==="down"?"05,20":"05,22")+":"+g.dir].length;q=engine.sample(footprint,d+offset);const sign=q.u[0]<0?-1:1,cars=Array.from({length:N},(_,i)=>{const k=engine.sample(footprint,d+offset+(i-(N-1)/2)*L*sign),u=k.u[0]<0?k.u.map(x=>-x):k.u;return {id:g.id+"-"+(i+1),type:i===0||i===N-1?"Mc":"M",family:"KLV-9",flip:i===N-1,p:show(k.p),u:visualU(k.p,u),physicalU:u}});
+   const footprint=full[g.dir],offset=(j.seg===(g.dir==="down"?"05,20":"05,22")?0:paths[(g.dir==="down"?"05,20":"05,22")+":"+g.dir].length)+(engine.data.triport_mainline_depot&&g.dir==="down"?80:0);q=engine.sample(footprint,d+offset);const sign=q.u[0]<0?-1:1,cars=Array.from({length:N},(_,i)=>{const k=engine.sample(footprint,d+offset+(i-(N-1)/2)*L*sign),u=k.u[0]<0?k.u.map(x=>-x):k.u;return {id:g.id+"-"+(i+1),type:i===0||i===N-1?"Mc":"M",family:"KLV-9",flip:i===N-1,p:show(k.p),u:visualU(k.p,u),physicalU:u}});
    return {unit:g.id,tripId:g.id,mainline:true,kind,typeName:g.trip.name||({local:"普通",semi:"区間特急",rapid:"急行",airport:"空港急行",limited:"特急"})[g.trip.type],p:show(q.p),cars,speed:speed*3.6,delaySeconds:g.delaySeconds,dir:g.dir,from:j.from,to:j.to,actualDeparture:j.start,actualArrival:j.end};
   });
  }
