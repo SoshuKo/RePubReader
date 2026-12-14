@@ -58,9 +58,11 @@ function test(engine,data,modelSource,viewSource,assert){
   const artwork=find(scene,"image");assert(artwork.length>=8,"Train stays visible "+t);if(previousImage)assert(artwork.includes(previousImage),"Same train SVG across rebase "+t);previousImage=artwork.find(e=>e===previousImage)||artwork[0];if(state.station)seenStations.add(state.station);if(scene.attrs["data-tunnel"]==="yes")seenTunnel=true;steps++;
  }
  assert(seenStations.has("70")&&seenStations.has("71")&&seenStations.has("72")&&seenStations.has("73")&&seenTunnel,"Through intermediate stations and tunnel");
+ let upSteps=0,upX=Infinity;follow.value="EV02";follow.handlers.change();
+ for(let t=372*60;t<448*60;t+=30){ui.render(0,t,true,true);const state=engine.frame(0,t).find(s=>s.unit==="EV02"),x=+scene.attrs["data-chainage-m"];assert(Math.abs(x-state.km*1000)<1e-5&&x<=upX+1e-5,"Up train camera continuity");upX=x;upSteps++}
  go(65900);assert(follow.value==="","Manual camera releases follow");
  const kmEntry=els.get("railDioramaKm");kmEntry.value="80.200";kmEntry.handlers.change();assert(+scene.attrs["data-chainage-m"]===80200,"Exact km input");
  place.value="D";place.handlers.change();assert(els.get("railDioramaPositionPanel").hidden,"Yard separate");place.value="71";place.handlers.change();assert(!els.get("railDioramaPositionPanel").hidden&&find(scene,"g").filter(g=>g.attrs["data-house"]==="solid").length>=5,"Station shortcut in same world");
- return {intervalRenders,followSteps:steps,seenStations:[...seenStations],seenTunnel,renders,locations:9,scenarios:3,blockSignals:lamps.length,platforms:platforms.length,textureImages:images.length,physicalPlatforms:physicalCount,pantographs:true,signalAspects:true,zoom:true,animation:true,stableAssets:true};
+ return {intervalRenders,followSteps:steps,upSteps,seenStations:[...seenStations],seenTunnel,renders,locations:9,scenarios:3,blockSignals:lamps.length,platforms:platforms.length,textureImages:images.length,physicalPlatforms:physicalCount,pantographs:true,signalAspects:true,zoom:true,animation:true,stableAssets:true};
 }
 console.log(test(engine,data,fs.readFileSync(path.join(__dirname,"../js/rail-diorama.js"),"utf8"),fs.readFileSync(path.join(__dirname,"../js/rail-operation-view.js"),"utf8"),assert));
