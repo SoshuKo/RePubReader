@@ -11,7 +11,8 @@ function test(e,trips,assert){
  for(let t=0;t<86400;t++){const ss=e.frame(0,t),blocks=e.blockStates(ss);assert(blocks.length===60&&ss.length===17,"Equipment/fleet count");for(const s of ss){assert(s.cars.length===6&&s.p.every(Number.isFinite),"Valid geometry");maxSpeed=Math.max(maxSpeed,s.speed);assert(s.speed<=(s.kind==="shunt"?20:80)+1e-6,"Speed");for(const c of s.cars)assert(c.p.every(Number.isFinite)&&c.u.every(Number.isFinite),"Car position")}
  for(let i=0;i<ss.length;i++)for(let j=i+1;j<ss.length;j++){const a=ss[i],b=ss[j];if(Math.abs(a.p[0]-b.p[0])>155||Math.abs(a.p[1]-b.p[1])>60)continue;for(const c of a.cars)for(const d of b.cars){const dx=Math.abs(c.p[0]-d.p[0]),dy=Math.abs(c.p[1]-d.p[1]);if(dx<20)closest=Math.min(closest,dy);if(dx<23&&dy<7){checks++;assert(!rectOverlap(c,d),"Car overlap "+t+" "+a.unit+" "+b.unit)}}}
  }
- assert(runs===1164&&shunts===30,"Run and shunt counts");return {trips:trainTrips.length,runs,shunts,boundaries,samples:86400,carClearanceChecks:checks,minimumLateralM:closest,maxSpeed,cycleDays:e.cycleDays,blocks:60,tracks:e.tracks.length};
+ const ids=["HV-bridge-0","HV-bridge-1","main-down","main-up"];let bridgeChecks=0;for(let x=800;x<=2600;x+=5)for(let i=0;i<4;i++){const p=e.tracks.find(t=>t.id===ids[i]).points.find(p=>Math.abs(p[0]-x)<.01);assert(p&&Math.abs(p[1]-e.data.bridge.track_offsets_m[i])<1e-6&&Math.abs(p[2]-14)<.2,"Shared deck track geometry "+x+" "+ids[i]);bridgeChecks++}
+ assert(runs===1164&&shunts===30,"Run and shunt counts");return {trips:trainTrips.length,runs,shunts,boundaries,samples:86400,carClearanceChecks:checks,minimumLateralM:closest,maxSpeed,cycleDays:e.cycleDays,blocks:60,tracks:e.tracks.length,bridgeChecks};
 }
 
 console.log(test(e,trips,assert.ok));
