@@ -5173,6 +5173,32 @@ const Metro1Design = {
       "mode": "蓄電池単機、非定期・選択式。M1-X01とは排他的。ダレイ受渡線で折返し、総合車庫MD-L1に帰区・充電。",
       "protection": "全区間の夜間占有確認。逆方向運転は指令による両方向閉鎖を前提。動的連動ではない。"
     }
+  },
+  "mainland_corridor": {
+    "id": "HV-TP-MD",
+    "station_codes": [
+      "20",
+      "05",
+      "22"
+    ],
+    "chainages_m": [
+      0,
+      5000,
+      38000
+    ],
+    "transfer_junction_m": 13000,
+    "depot_junction_m": 35500,
+    "track_count": 2,
+    "track_spacing_m": 4.2,
+    "rail_elevation_m": [
+      8,
+      4,
+      5
+    ],
+    "block_max_m": 500,
+    "clearance_s": 30,
+    "observation_axis": "地下鉄と幹線の局所座標を展開して接続。幹線の走行計算と幹線カメラは幹線距離軸を使用し、地理測量座標ではない。",
+    "operation": "126列車236駅間。下りは進入時刻、上りはイラー中央番線時刻順の固定順序。所定走行時分と停車時分は維持し区間全体を繰下げる。全線ダイヤへは未反映。"
   }
 };
 if(typeof module!=='undefined')module.exports=Metro1Design;
