@@ -12,6 +12,10 @@ const Metro1Design = {
     "bridge_speed_kmh": 60,
     "vertical_profile": [
       [
+        -1200,
+        8
+      ],
+      [
         0,
         8
       ],
@@ -97,8 +101,28 @@ const Metro1Design = {
         "platform_height_mm": 1050,
         "platform_edge_mm": 1525,
         "track_count": 5,
-        "platform_type": "terminal elevated islands",
-        "screen_doors": true
+        "platform_type": "elevated two islands and one side platform",
+        "screen_doors": true,
+        "track_offsets_m": [
+          -15.7,
+          -6.3,
+          -2.1,
+          7.3,
+          11.5
+        ],
+        "platform_islands_between_tracks": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "side_platform_track": 5,
+        "platform_width_m": 6.35,
+        "station_box_internal_width_m": 38
       },
       {
         "id": "M1-1",
@@ -110,7 +134,13 @@ const Metro1Design = {
         "platform_edge_mm": 1525,
         "track_count": 2,
         "platform_type": "underground side platforms",
-        "screen_doors": true
+        "screen_doors": true,
+        "track_offsets_m": [
+          -2.1,
+          2.1
+        ],
+        "platform_width_m": 4.5,
+        "station_box_internal_width_m": 17
       },
       {
         "id": "M1-2",
@@ -122,7 +152,13 @@ const Metro1Design = {
         "platform_edge_mm": 1525,
         "track_count": 2,
         "platform_type": "underground side platforms",
-        "screen_doors": true
+        "screen_doors": true,
+        "track_offsets_m": [
+          -2.1,
+          2.1
+        ],
+        "platform_width_m": 4.5,
+        "station_box_internal_width_m": 17
       },
       {
         "id": "M1-3",
@@ -134,7 +170,13 @@ const Metro1Design = {
         "platform_edge_mm": 1525,
         "track_count": 2,
         "platform_type": "underground side platforms",
-        "screen_doors": true
+        "screen_doors": true,
+        "track_offsets_m": [
+          -2.1,
+          2.1
+        ],
+        "platform_width_m": 4.5,
+        "station_box_internal_width_m": 17
       },
       {
         "id": "M1-4",
@@ -146,7 +188,13 @@ const Metro1Design = {
         "platform_edge_mm": 1525,
         "track_count": 2,
         "platform_type": "underground side platforms",
-        "screen_doors": true
+        "screen_doors": true,
+        "track_offsets_m": [
+          -2.1,
+          2.1
+        ],
+        "platform_width_m": 4.5,
+        "station_box_internal_width_m": 17
       },
       {
         "id": "M1-5",
@@ -158,7 +206,13 @@ const Metro1Design = {
         "platform_edge_mm": 1525,
         "track_count": 2,
         "platform_type": "underground side platforms",
-        "screen_doors": true
+        "screen_doors": true,
+        "track_offsets_m": [
+          -2.1,
+          2.1
+        ],
+        "platform_width_m": 4.5,
+        "station_box_internal_width_m": 17
       },
       {
         "id": "M1-6",
@@ -169,8 +223,28 @@ const Metro1Design = {
         "platform_height_mm": 1050,
         "platform_edge_mm": 1525,
         "track_count": 5,
-        "platform_type": "terminal underground islands",
-        "screen_doors": true
+        "platform_type": "underground two islands and one side platform",
+        "screen_doors": true,
+        "track_offsets_m": [
+          -15.7,
+          -6.3,
+          -2.1,
+          7.3,
+          11.5
+        ],
+        "platform_islands_between_tracks": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "side_platform_track": 5,
+        "platform_width_m": 6.35,
+        "station_box_internal_width_m": 38
       }
     ],
     "structure": {
@@ -230,10 +304,56 @@ const Metro1Design = {
       0,
       3350
     ],
-    "portal_chainage_m": 3350,
+    "portal_chainage_m": 3950,
     "split": "mainland approach separates toward Narata; no new station at Yila Central",
     "island_station": "metro and mainline separate terminal platforms; common concourse",
-    "opening_year": 1984
+    "opening_year": 1984,
+    "open_cut_chainage_m": [
+      3350,
+      3950
+    ],
+    "mainline": {
+      "speed_kmh": 160,
+      "vertical_profile": [
+        [
+          0,
+          8
+        ],
+        [
+          150,
+          8
+        ],
+        [
+          800,
+          14
+        ],
+        [
+          2600,
+          14
+        ],
+        [
+          3350,
+          4
+        ],
+        [
+          5000,
+          4
+        ]
+      ],
+      "separate_power_and_signaling": true,
+      "required_minimum_average_kmh": 105,
+      "fastest_scheduled_seconds": 171.42857142857142,
+      "performance_status": "existing time retained; actual acceleration and braking of high-speed types not yet verified; speed limit is not a proof of running time",
+      "track_offsets_m": [
+        -7.3,
+        -3.1
+      ]
+    },
+    "metro_track_offsets_m": [
+      3.1,
+      7.3
+    ],
+    "opening_year_basis": "new design associated with existing 1984 artificial island completion, not source-established bridge date"
   },
   "sites": [
     {
@@ -247,7 +367,10 @@ const Metro1Design = {
       "track_effective_length_m": 140,
       "headshunt_effective_length_m": 150,
       "lead_length_m": 220,
-      "reserve_storage": "TP-S9"
+      "reserve_storage": "TP-S9",
+      "yard_speed_kmh": 20,
+      "maximum_route_length_m": 1200,
+      "track_spacing_m": 6
     },
     {
       "id": "DL",
@@ -260,7 +383,10 @@ const Metro1Design = {
       "track_effective_length_m": 140,
       "headshunt_effective_length_m": 150,
       "lead_length_m": 220,
-      "reserve_storage": "DL-S8"
+      "reserve_storage": "DL-S8",
+      "yard_speed_kmh": 20,
+      "maximum_route_length_m": 1200,
+      "track_spacing_m": 6
     }
   ],
   "vehicle": {
@@ -291,7 +417,21 @@ const Metro1Design = {
       "stripe": "#95539a",
       "window": "#34454b"
     },
-    "coastal_protection": "salt-resistant coating, sealed electrical enclosures and wind monitoring"
+    "coastal_protection": "salt-resistant coating, sealed electrical enclosures and wind monitoring",
+    "assets": {
+      "Tc": {
+        "side": "klv-m1-tc-side.svg",
+        "roof": "klv-m2-tc-roof.svg",
+        "front": "klv-m1-front.svg"
+      },
+      "M": {
+        "side": "klv-m1-m-side.svg",
+        "roof": "klv-m2-m-roof.svg"
+      }
+    },
+    "design_year": 1999,
+    "delivery_year": 2000,
+    "design_note": "KLV-M2 family coastal variant; 1984 opening fleet is outside this 2000 fleet design."
   },
   "transfer_link": {
     "id": "M1-TL",
