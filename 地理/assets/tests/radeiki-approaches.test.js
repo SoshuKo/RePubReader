@@ -12,9 +12,9 @@ function verifyApproaches(x,base,fleet,assert){
 function verifyApproachView(model,fleet,source,assert){
  class El{constructor(){this.children=[];this.attrs={};this.handlers={};this.value="";this.open=true;this.textContent=""}setAttribute(k,v){this.attrs[k]=String(v)}append(...a){this.children.push(...a)}replaceChildren(...a){this.children=a}addEventListener(k,f){this.handlers[k]=f}}
  const document={createElement:()=>new El(),createElementNS:()=>new El()},view=new Function("document",source+";return RadeikiView")(document),els=Object.fromEntries(["panel","root","place","follow","rows","status"].map(k=>[k,new El()])),ui=view.mount(model,fleet,els);let checks=0;
- for(const r of model.runs){const id=fleet.unitFor(0,r.trip);els.follow.value=id;els.follow.handlers.change();for(const t of [r.start+.01,(r.start+r.end)/2,r.end-.01]){ui.sync(0,t,true);const s=model.frame(t).find(s=>s.unit===id);assert(s&&s.tripId===r.trip,"Approach stock");assert(els.root.attrs.viewBox.startsWith(String(s.p[0]-230)+" "),"Camera");assert(els.status.textContent.includes("営業走行"),"Approach status");const row=els.rows.children.find(r=>r.children[0].textContent===id);assert(row&&row.children[1].textContent===s.status,"Status row");checks++}}
- for(const [key,x] of [["west",-850],["east",1160]]){els.place.value=key;els.place.handlers.change();assert(els.root.attrs.viewBox.startsWith(String(x-230)+" "),"Approach shortcut")}
+ for(const r of model.runs){const id=fleet.unitFor(0,r.trip);els.follow.value=id;els.follow.handlers.change();for(const t of [r.start+.01,(r.start+r.end)/2,r.end-.01]){ui.sync(0,t,true);const s=model.frame(t).find(s=>s.unit===id);assert(s&&s.tripId===r.trip,"Approach stock");assert(+els.root.attrs["data-camera-x"]===s.p[0],"Camera");assert(els.status.textContent.includes("営業走行"),"Approach status");const row=els.rows.children.find(r=>r.children[0].textContent===id);assert(row&&row.children[1].textContent===s.status,"Status row");checks++}}
+ for(const [key,x] of [["west",-850],["east",1160]]){els.place.value=key;els.place.handlers.change();assert(+els.root.attrs["data-camera-x"]===x,"Approach shortcut")}
  return {checks,shortcuts:els.place.children.length};
 }
 console.log(verifyApproaches(x,base,fleet,assert.ok));
-console.log(verifyApproachView(x,fleet,fs.readFileSync(path.join(__dirname,'../js/radeiki-view.js'),'utf8'),assert.ok));
+console.log(verifyApproachView(x,fleet,(fs.readFileSync(path.join(__dirname,"../js/local-rail-scene.js"),"utf8")+"\n"+fs.readFileSync(path.join(__dirname,'../js/radeiki-view.js'),'utf8')),assert.ok));

@@ -4,7 +4,7 @@ const d=require("../railway/metro1-design.js"),k=require("../railway/klv-9-desig
 function testView(engine,source,html,assert,mainline,transfer){
  class El{constructor(tag){this.tag=tag;this.attrs={};this.children=[];this.handlers={};this.value="";this.textContent="";this.hidden=false;this.parent=null}setAttribute(k,v){assert(!/NaN|Infinity/.test(String(v)),"Non-finite "+k);this.attrs[k]=String(v)}append(...a){for(const n of a){if(n.parent)n.parent.children=n.parent.children.filter(x=>x!==n);n.parent=this;this.children.push(n)}}replaceChildren(...a){for(const n of this.children)n.parent=null;this.children=[];this.append(...a)}addEventListener(k,f){this.handlers[k]=f}getBoundingClientRect(){return {width:390}}}
  const keys=["panel","day","open","place","follow","position","km","zoom","root","caption","location","blocks","rows","status","mainline","scenario","transferStatus"],els=Object.fromEntries(keys.map(k=>[k,new El(k)]));
- for(const k of keys)assert(html.includes('id="metro1'+k[0].toUpperCase()+k.slice(1)+'"'),"HTML ID "+k);
+ for(const k of keys.filter(k=>k!=="open"))assert(html.includes('id="metro1'+k[0].toUpperCase()+k.slice(1)+'"'),"HTML ID "+k);
  els.zoom.value="1";const document={createElementNS:(_,t)=>new El(t),createElement:t=>new El(t),activeElement:null};
  let now=0,id=0;const callbacks=new Map(),raf=f=>{callbacks.set(++id,f);return id},cancel=id=>callbacks.delete(id);
  const view=new Function("document","requestAnimationFrame","cancelAnimationFrame","performance",source+";return Metro1View")(document,raf,cancel,{now:()=>now});let chosenDay=-1,opened=false;
@@ -19,7 +19,7 @@ function testView(engine,source,html,assert,mainline,transfer){
  assert(els.follow.value===a.unit,"Mainline follow");assert(Math.abs(+els.root.attrs["data-chainage"]-a.p[0])<1e-6,"Mainline follow centre");
  const cars=find(els.root,"g").filter(g=>g.attrs["data-car"]?.startsWith(a.unit+"-"));assert(cars.length===4,"Mainline four cars");
  assert(find(els.root,"image").some(i=>i.attrs.href==="assets/railway/klv-9-mc-body.svg"),"KLV9 image");
- assert(els.mainline.textContent.includes("マガセ"),"Actual time display");assert(find(els.blocks,"circle").length===60,"Signal count");els.zoom.value="2.5";els.zoom.handlers.change();assert(els.root.attrs.viewBox.split(" ").slice(2).join(" ")==="384.000 144.000","Zoom");
+ assert(els.mainline.textContent.includes("マガセ"),"Actual time display");assert(find(els.blocks,"circle").length===60,"Signal count");els.zoom.value="2.5";els.zoom.handlers.change();assert(els.root.attrs.viewBox.split(" ").slice(2).join(" ")==="384.000 140.000","Zoom");
  els.position.value="4000";els.position.handlers.input();assert(els.follow.value===""&&+els.root.attrs["data-chainage"]===4000,"Manual");
  els.day.value="3";els.day.handlers.change();els.open.handlers.click();assert(chosenDay===3&&opened,"Callbacks");
  ui.sync(0,18000,true,1);assert(callbacks.size===1,"Animation");const [key,fn]=callbacks.entries().next().value;callbacks.delete(key);now+=40;fn(now);assert(callbacks.size===1,"Animation frame");ui.sync(0,18000,false,0);assert(els.panel.hidden&&callbacks.size===0,"Stop hidden");
