@@ -5258,6 +5258,26 @@ const Metro1Design = {
     "clearance_s": 30,
     "observation_axis": "地下鉄と幹線の局所座標を展開して接続。幹線の走行計算と幹線カメラは幹線距離軸を使用し、地理測量座標ではない。",
     "operation": "126列車236駅間。下りは進入時刻、上りはイラー中央番線時刻順の固定順序。所定走行時分と停車時分は維持し区間全体を繰下げる。全線ダイヤへは未反映。"
+  },
+  "triport_mainline_depot": {
+    "id": "HTP",
+    "name": "トライポート幹線留置所",
+    "gauge_mm": 1468.5,
+    "voltage_v": 1500,
+    "rail_elevation_m": 8,
+    "storage_tracks": 20,
+    "track_length_m": 180,
+    "track_spacing_m": 6,
+    "train_length_m": 80,
+    "speed_kmh": 25,
+    "land": {
+      "x_min": -1550,
+      "x_max": 100,
+      "y_min": -205,
+      "y_max": -35
+    },
+    "source": "1984年竣工のタネイ・トライポート人工島、既存地下鉄留置所と幹線駅、現行GitHubダイヤの留置需要。南側区画・寸法・配線は新規設計。空港制限表面・港湾用地との地理照合は未実施。",
+    "operation": "営業18編成・予備2編成。独立した単線連絡線と順次分岐の梯子線。駅方面上下線に接続。個別入出庫ダイヤと動的連動は別工程。"
   }
 };
 if(typeof module!=='undefined')module.exports=Metro1Design;
