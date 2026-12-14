@@ -95,6 +95,26 @@ const KLVL16Design = {
     "adhesion_limit_kn": 155.3904,
     "train_length_m": 136,
     "scope": "上限質量での静的計算。実車受入時は連続ブレーキ・電力・粘着試験を要求。電池のみの全行程走行は保証しない。"
+  },
+  "energy": {
+    "soc_min": 0.1,
+    "soc_max": 0.9,
+    "initial_soc": 0.9,
+    "traction_efficiency": 0.9,
+    "regen_efficiency": 0.65,
+    "regen_wheel_limit_kw": 250,
+    "regen_force_limit_kn": 80,
+    "active_aux_kw": 8,
+    "standby_aux_kw": 1,
+    "charger": {
+      "track": "HV-MZ-R",
+      "dc_output_kw": 60,
+      "efficiency": 0.92,
+      "stationary_only": true,
+      "uncoupled_only": true
+    },
+    "power_policy": "搬入出訓練は蓄電池走行。待機線所定位置で停車・非連結時のみ地上充電設備を使用。",
+    "step_s": 1
   }
 };
 if(typeof module!=='undefined')module.exports=KLVL16Design;
