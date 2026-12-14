@@ -42,10 +42,41 @@ function createTransfer(engine,design,trips,options={}){
  }
  function motion(m,T,t,acc,brake){const D=Math.abs(m.to-m.from),sgn=Math.sign(m.to-m.from);if(!D)return {d:m.from,speed:0};const k=1/acc+1/brake,disc=T*T-2*k*D;if(disc<0)throw Error("insufficient time");const v=2*D/(T+Math.sqrt(disc)),ta=v/acc,tb=v/brake;if(v*3.6>20+1e-7)throw Error("speed");let q,s;if(t<ta){q=acc*t*t/2;s=acc*t}else if(t>T-tb){const r=T-t;q=D-brake*r*r/2;s=brake*r}else{q=v*(t-ta/2);s=v}return {d:m.from+sgn*q,speed:s*3.6}}
  function car(m,d,offset,id,type,flip=false){const k=sample(m.p,d),sign=k.u[0]<0?-1:1,q=sample(m.p,d+offset*sign);return {id,type,flip,p:q.p,u:q.u[0]<0?q.u.map(v=>-v):q.u}}
+ // Integrate the locomotive's mechanical work and battery balance once per scenario.
+ // The timetable is unchanged: an infeasible energy balance rejects the scenario.
+ const E=design.energy,capacity=design.battery_kwh,lower=capacity*E.soc_min,upper=capacity*E.soc_max,g=9.81,rr=design.transfer.rolling_resistance_permille/1000;
+ const energy=new Float64Array(86401),power=new Float64Array(86400),grid=new Float64Array(86400),regenerated=new Float64Array(86400),wheel=new Float64Array(86400),mode=new Uint8Array(86400);
+ energy[0]=capacity*E.initial_soc;
+ let peakDischarge=0,peakCharge=0,peakWheel=0,peakForce=0,minEnergy=energy[0],drawKwh=0,regenKwh=0,chargeKwh=0,gridKwh=0,firstFullAfterReturn=null,hasReturned=false;
+ const waitingPoint=sample(route,locWait).p;
+ function potential(a,l,m){let z=design.mass_t*sample(a.loco.p,l.d).p[2];if(a.coupled){const carMass=(design.transfer.maximum_mass_t-design.mass_t)/6,sign=sample(a.metro.p,m.d).u[0]<0?-1:1;for(let i=0;i<6;i++)z+=carMass*sample(a.metro.p,m.d+(i-2.5)*20*sign).p[2]}return z*1000*g}
+ for(const a of actions){const T=a.end-a.start,moving=a.loco.from!==a.loco.to,shore=!moving&&!a.coupled&&dist(sample(a.loco.p,a.loco.from).p,waitingPoint)<.001,mass=(a.coupled?design.transfer.maximum_mass_t:design.mass_t)*1000;
+  if(shore&&a.start>=7200)hasReturned=true;
+  for(let t=a.start;t<a.end;t++){
+   let p=0,external=0,recovered=0,mechanical=0;
+   if(shore){mode[t]=2;const charging=Math.min(E.charger.dc_output_kw,Math.max(0,(upper-energy[t])*3600));p=-charging;external=charging/E.charger.efficiency+E.standby_aux_kw;chargeKwh+=charging/3600}
+   else {mode[t]=1;p=E.active_aux_kw;
+    if(moving){const i=t-a.start,acc=a.coupled?design.transfer.accel_m_s2:.3,br=a.coupled?design.transfer.service_brake_m_s2:.4,l0=motion(a.loco,T,i,acc,br),l1=motion(a.loco,T,i+1,acc,br),m0=motion(a.metro,T,i,acc,br),m1=motion(a.metro,T,i+1,acc,br),distance=Math.abs(l1.d-l0.d),v0=l0.speed/3.6,v1=l1.speed/3.6;
+     // J over a one-second interval, then convert to kW.
+     mechanical=(.5*mass*(v1*v1-v0*v0)+potential(a,l1,m1)-potential(a,l0,m0)+mass*g*rr*distance)/1000;
+     if(mechanical>=0){p+=mechanical/E.traction_efficiency;peakForce=Math.max(peakForce,mechanical/Math.max(distance,1e-9))}
+     else {recovered=Math.min(-mechanical,E.regen_wheel_limit_kw,E.regen_force_limit_kn*distance)*E.regen_efficiency;recovered=Math.min(recovered,E.active_aux_kw+Math.max(0,(upper-energy[t])*3600));p-=recovered;regenKwh+=recovered/3600}
+    }
+    drawKwh+=(p+recovered)/3600;
+   }
+   const next=energy[t]-p/3600;if(next<lower-1e-7||next>upper+1e-7)throw Error("Battery SOC limit "+t);
+   if(p>design.battery_continuous_kw+1e-7||peakForce>design.max_tractive_effort_kn+1e-7)throw Error("Locomotive traction limit "+t);
+   energy[t+1]=Math.min(upper,next);power[t]=p;grid[t]=external;regenerated[t]=recovered;wheel[t]=mechanical;
+   peakDischarge=Math.max(peakDischarge,p);peakCharge=Math.max(peakCharge,-p);peakWheel=Math.max(peakWheel,mechanical);minEnergy=Math.min(minEnergy,next);gridKwh+=external/3600;
+   if(hasReturned&&firstFullAfterReturn===null&&energy[t+1]>=upper-1e-7)firstFullAfterReturn=t+1;
+  }
+ }
+ function energyAt(t){t=Math.max(0,Math.min(86399.999999,t));const i=Math.floor(t),f=t-i,kwh=energy[i]+(energy[i+1]-energy[i])*f;return {soc:kwh/capacity,kwh,batteryKw:power[i],gridKw:grid[i],regenKw:regenerated[i],wheelKw:wheel[i],source:mode[i]===2?(power[i]<-1e-6?"地上充電":"地上給電"):"蓄電池"}}
+ const energySummary={minSoc:minEnergy/capacity,endSoc:energy[86400]/capacity,peakDischarge,peakCharge,peakWheel,peakForce,drawKwh,regenKwh,chargeKwh,gridKwh,firstFullAfterReturn,initialKwh:energy[0],finalKwh:energy[86400]};
  function frame(day,t){t=Math.max(0,Math.min(86399.999,t));const a=actions.find(a=>a.start<=t&&t<a.end),T=a.end-a.start,elapsed=t-a.start,mm=motion(a.metro,T,elapsed,a.coupled?.15:.3,a.coupled?.3:.4),lm=motion(a.loco,T,elapsed,a.coupled?.15:.3,a.coupled?.3:.4),base=engine.frame(day,t),metro=base.find(s=>s.unit===design.transfer.metro_unit),unit=metro.unit,lid=design.transfer.locomotive;
- const m={...metro,kind:"transfer",transferStatus:a.kind,authority:authority(t),coupled:a.coupled,tripId:null,node:null,p:sample(a.metro.p,mm.d).p,speed:mm.speed,cars:Array.from({length:6},(_,i)=>car(a.metro,mm.d,(i-2.5)*20,unit+"-"+(i+1),i===0||i===5?"Tc":"M",i===5))},l={unit:lid,kind:"transfer",transferStatus:a.kind,authority:authority(t),coupled:a.coupled,tripId:null,node:null,p:sample(a.loco.p,lm.d).p,speed:lm.speed,cars:[car(a.loco,lm.d,0,lid,"L16")]};return base.filter(s=>s.unit!==unit).concat(m,l)}
+ const m={...metro,kind:"transfer",transferStatus:a.kind,authority:authority(t),coupled:a.coupled,tripId:null,node:null,p:sample(a.metro.p,mm.d).p,speed:mm.speed,cars:Array.from({length:6},(_,i)=>car(a.metro,mm.d,(i-2.5)*20,unit+"-"+(i+1),i===0||i===5?"Tc":"M",i===5))},l={unit:lid,energy:energyAt(t),kind:"transfer",transferStatus:a.kind,authority:authority(t),coupled:a.coupled,tripId:null,node:null,p:sample(a.loco.p,lm.d).p,speed:lm.speed,cars:[car(a.loco,lm.d,0,lid,"L16")]};return base.filter(s=>s.unit!==unit).concat(m,l)}
  const [lo,hi]=design.transfer.window_min;for(const t of trips)for(let i=1;i<t.events.length;i++){const a=t.events[i-1],b=t.events[i];if([a.code,b.code].sort().join(",")==="26,27"&&a.dep<hi&&b.arr>lo)throw Error("Mainline occupation")}for(const m of engine.data.schedule.yardMoves)if(m.site==="MZ"&&m.start<hi&&m.end>lo)throw Error("Yard occupation");
- return {frame,actions,route,wait,receive,design,authority,reservations,restrictions,completion:actions.at(-1).start};
+ return {frame,actions,route,wait,receive,design,authority,reservations,restrictions,completion:actions.at(-1).start,energyAt,energySummary};
 }
 const Metro2Transfer={create:createTransfer};
 if(typeof module!=='undefined')module.exports=Metro2Transfer;
