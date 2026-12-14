@@ -39,8 +39,9 @@
 <script defer src="assets/js/triport-depot-service.js?v=1"></script>
 <script defer src="assets/js/metro1-view.js?v=9"></script>
 <script defer src="assets/js/radeiki-depot.js?v=1"></script>
-<script defer src="assets/js/radeiki-view.js?v=1"></script>
-<script defer src="assets/js/transport.js?v=operation18"></script>
+<script defer src="assets/js/radeiki-approaches.js?v=1"></script>
+<script defer src="assets/js/radeiki-view.js?v=2"></script>
+<script defer src="assets/js/transport.js?v=operation19"></script>
 </head>
 <body>
 <header class="mast"><div class="shell"><a class="brand" href="../index.html">RePubS</a><div class="mast-title"><span>カラベイ教導国</span><h1>地理・交通案内</h1></div><a class="home" href="../index.html">本編へ戻る</a></div></header>
@@ -67,7 +68,7 @@
 <div class="op-yard-grid"><section><h4>ダリギナセイ車両基地</h4><div class="op-scroll"><svg id="railOperationYardD" viewBox="0 0 510 222" role="img" aria-label="ダリギナセイ車両基地の配線"></svg></div></section><section><h4>ノゴー留置所</h4><div class="op-scroll"><svg id="railOperationYardN" viewBox="0 0 510 113" role="img" aria-label="ノゴー留置所の配線"></svg></div></section></div>
 <p class="fine">橙：車両占有、緑破線：確保進路、青緑破線：架線・充電設備。乗換案内・時刻表は所定ダイヤ。</p>
 </section>
-<details id="radeikiPanel" hidden><summary>ラデイキ駅・車両基地</summary><div class="op-diorama-toolbar"><div class="op-controls"><label>移動先<select id="radeikiPlace"></select></label><label>編成追跡<select id="radeikiFollow"></select></label></div></div><div class="op-diorama-window"><svg id="radeikiRoot" viewBox="-1320 -36 3420 250" style="width:100%;aspect-ratio:3.6;display:block;background:#bfc6b5" role="img" aria-label="ラデイキ駅から車両基地までの連続配線と車両"></svg></div><p id="radeikiStatus" class="fine"></p><p class="fine">トライポート起点275.3km。駅停車・構内出入庫・留置を表示。駅間の走行は鉄道運行マップでご覧ください。</p><div class="op-scroll"><table class="op-table"><thead><tr><th>編成</th><th>状態</th><th>位置</th><th>速度</th></tr></thead><tbody id="radeikiRows"></tbody></table></div></details>
+<details id="radeikiPanel" hidden><summary>ラデイキ駅・車両基地</summary><div class="op-diorama-toolbar"><div class="op-controls"><label>移動先<select id="radeikiPlace"></select></label><label>編成追跡<select id="radeikiFollow"></select></label></div></div><div class="op-diorama-window"><svg id="radeikiRoot" viewBox="-1380 -52 3500 285" style="width:100%;aspect-ratio:3.6;display:block;background:#bfc6b5" role="img" aria-label="ラデイキ駅から車両基地までの連続配線と車両"></svg></div><p id="radeikiStatus" class="fine"></p><p class="fine">トライポート起点275.3km。駅前後2.8kmの営業走行・構内出入庫・留置。</p><div class="op-scroll"><table class="op-table"><thead><tr><th>編成</th><th>状態</th><th>位置</th><th>速度</th></tr></thead><tbody id="radeikiRows"></tbody></table></div></details>
 <section id="metro1Panel" hidden aria-labelledby="metro1Title">
 <div class="op-heading"><h3 id="metro1Title">地下鉄1号線　運行詳細</h3><div class="op-controls"><label>運行内容<select id="metro1Scenario"><option value="normal">通常運行</option><option value="transfer">車輌搬入出訓練</option><option value="depot">総合車庫・単機回送</option><option value="workshop">総合車庫・検修運用</option></select></label><label>編成運用日<select id="metro1Day"></select></label></div></div>
 <p id="metro1Status" class="fine"></p><p id="metro1TransferStatus" class="fine" hidden></p><div class="fine"><strong>幹線区間運転整理</strong><p id="metro1Mainline"></p></div>
