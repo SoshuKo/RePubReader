@@ -98,8 +98,9 @@ function createDiorama(engine,data,element,selection,zoom,readout){
   const at=(x,y,z)=>P(p[0]+u[0]*x+n[0]*y,p[1]+u[1]*x+n[1]*y,z),w=car.width_mm/1000,L=car.length_over_couplers_mm/1000,H=car.roof_height_mm/1000;
   const shadow=svg("polygon",{points:[at(-L/2,-w/2,.01),at(L/2,-w/2,.01),at(L/2,w/2,.01),at(-L/2,w/2,.01)].map(fmt).join(" "),fill:"#39483d",opacity:.19});g.append(shadow);
   const rail=at(0,railGauge/2,0),dx=flip?-axis[0]:axis[0],dy=flip?-axis[1]:axis[1];
-  image(g,"assets/railway/klv-ev1-side.svg",-L/2,-5,L,5,[dx,dy,0,sc.scale,rail[0],rail[1]]);
-  const top=at(0,railGauge/2-w/2,H);
+  image(g,"assets/railway/klv-ev1-underframe.svg",-L/2,-1.035,L,1.035,[dx,dy,0,sc.scale,rail[0],rail[1]]);
+  const body=at(0,w/2,0);image(g,"assets/railway/klv-ev1-body.svg",-L/2,-5,L,3.965,[dx,dy,0,sc.scale,body[0],body[1]]);
+  const top=at(0,0,H);
   image(g,"assets/railway/klv-ev1-roof.svg",-L/2,-w/2,L,w,[dx,dy,normal[0],normal[1],top[0],top[1]]);
  }
  function render(day,time,states){
