@@ -5099,6 +5099,19 @@ const Metro1Design = {
     "transfer_line_infrastructure_only": true,
     "verification": "86400 sampled seconds; collision and block checks on Line 1, not independent engineering certification",
     "geometry": "local engineering coordinate system; exact turnouts and harbor survey remain outstanding"
+  },
+  "transfer_operation": {
+    "id": "M1-X01",
+    "metro_unit": "M1-17",
+    "locomotive": "L16-02",
+    "description": "非定期の搬入出訓練。ダレイ予備編成と機関車で受渡・牽引出場・推進入場・復帰を再現。",
+    "window_min": [
+      60,
+      180
+    ],
+    "completion_min": 177,
+    "train_length_m": 136,
+    "loaded_mass_t": 360
   }
 };
 if(typeof module!=='undefined')module.exports=Metro1Design;
