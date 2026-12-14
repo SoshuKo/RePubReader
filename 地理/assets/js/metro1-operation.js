@@ -1,4 +1,4 @@
-// Metro Line 2 scheduled physical formations and continuous track geometry.
+// Metro Line 1 scheduled physical formations and continuous track geometry.
 function createMetro1(data,trips,options){
  "use strict";
  options=options||{};
@@ -44,7 +44,7 @@ function createMetro1(data,trips,options){
  }
  // Shared four-track deck, with independent mainline rails.
  const hz=x=>{const p=data.bridge.mainline.vertical_profile;let i=0;while(i<p.length-2&&x>p[i+1][0])i++;let z=lerp(p[i][1],p[i+1][1],(x-p[i][0])/(p[i+1][0]-p[i][0])),h=50;for(let j=1;j<p.length-1;j++){const q=x-p[j][0];if(Math.abs(q)<h){const g0=(p[j][1]-p[j-1][1])/(p[j][0]-p[j-1][0]),g1=(p[j+1][1]-p[j][1])/(p[j+1][0]-p[j][0]);z+=(g1-g0)*(Math.max(0,q+h)**2/(4*h)-Math.max(q,0))}}return z};
- for(const [i,y] of data.bridge.mainline.track_offsets_m.entries())register("HV-bridge-"+i,Array.from({length:1001},(_,i)=>{const x=i*5;return [x,y-42*cosine((x-3350)/1650)-(x<220?40*(1-cosine(x/220)):0),hz(x)]}),"external");
+ for(const [i,y] of data.bridge.mainline.track_offsets_m.entries()){const points=Array.from({length:1001},(_,i)=>{const x=i*5;return [x,y-42*cosine((x-3350)/1650)-40*(1-cosine(x/800)),hz(x)]});register("HV-bridge-"+i,points,"external");register("HV-TP-P"+(i+1),[[-80,points[0][1],8],points[0]],"external");register("HV-YL-P"+(i+1),[points.at(-1),[5080,points.at(-1)[1],4]],"external");}
  // Daley transfer: outward from the yard into the mainline, with independent elevation.
  const tr=data.transfer_link,dl=yardInfo[1],y=66,inner=pt(dl.fan[0]+300,y),junction=pt(inner[0]+440,y);
  nodes.set("DL-YARD",dl.fan);nodes.set("DL-TH",inner);nodes.set("DL-TL-J",junction);
