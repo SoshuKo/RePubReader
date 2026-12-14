@@ -1,0 +1,14 @@
+# カラベイ鉄道開発 — 作業再開・恒久設計方針
+正本：Google Drive 作業台帳 https://docs.google.com/document/d/1l1rumrJ4NR8n3LJIQcGqS28JJ1v-pK3qQOGWL4_GV04/edit
+車両運用設計書：https://docs.google.com/document/d/14VgmqAenBMwgdWCI2AVxLkUTCBtIrFBrFukRJ13Scic/edit
+指定資料フォルダ：https://drive.google.com/drive/folders/1YG5AFWX-WxfDmEJl7lS4tifXVrB66MmK
+GitHub：SoshuKo/RePubReader / main。新チャットは台帳の最新履歴と main を照合して再開。過去のチャットの有無に依存しない。
+## 恒久設計方針
+- 仮置き・暫定設定・ダミー禁止。既存設定と資料を根拠に、委任された範囲の新規設定は確認待ちせず確定してよい。原典・新規確定設定と根拠を区別。矛盾や根拠不足を捏造しない。
+- 技術水準は亜空世界2000年＝現実2026年相当。標準軌1468.5mm、直流1500V、複線左側通行。現行営業ダイヤ rail-timetable.js を無断変更しない。
+- ツァパ線の鉄道情景をUI・描画の基準にする。独自の簡略UIを増やさず共通処理を使う。情景内に文字を入れない。上部の詳細ボタン禁止。駅タップで詳細を開き、自動スクロール・マップ移動はしない。拡大縮小・ドラッグ・ピンチ・追跡を維持。
+- 車両は既存形式図に基づく立体表現。固定IDの描画ノードを保持して差分更新し、同じ画像を再設定しない。外部ライブラリ・画像生成AIなし。
+- 設計・製図・実装・検証・main統合・資料更新を一応答で実用単位まで進める。未確認を確認済みとしない。
+- 作業終了ごとに台帳およびこのファイルに確定事項・変更ファイル・PR/コミット・検証・未確認事項・次工程を記録。mainの最新SHAは台帳とGitHubで確認する（コミット自身のSHAは自己参照できない）。未統合枝があればそのSHAも記録する。
+## 第043版 — 2026-12-15
+録画で停車中HV-23の全車両が瞬間的に消える現象を確認。原因候補として0.5秒ごとのSVG再生成を除去。local-rail-scene.js の車体ノード・画像・属性をID単位で保持。ツァパ線・地下鉄にも画像属性差分更新を適用。KLV-9形の既存形式図・20m/幅2.9m/屋根高4mを使用し、両側面・前後端・台車・床面・妻面貫通部・屋根肩・機器を一体化。妻面・屋根肩の寸法は既存形式図と車体限界に基づく新規描画設計。駅選択時の自動スクロールを削除。営業ダイヤや車両性能不変。変更ファイル：local-rail-scene.js、transport.js、metro1-view.js、metro2-view.js、rail-diorama.js、realtimemap.html、rail-operation.css、stable-stock-render.test.js。試験：{"stationaryFrames":1200,"movingFrames":240,"initialImageNodes":22,"stationaryImageWrites":0,"stationaryAttributeWrites":0,"stationaryDetaches":0,"movingImageWrites":0,"checks":11}。実iPhone/Safariの再生確認は未実施。次工程：実機視覚確認、ダーフレイ駅の留置・折返し設備およびハヴァレイキ～ヤシャーン間の連続情景。ダーフレイ未着手、全線連続情景・信号連動・地形等未完。直前のmainは PR #40 / e214cfbaa9415b967f9203ec027faea3c5cb3061。
