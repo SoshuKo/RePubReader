@@ -16,3 +16,6 @@
 .parish-article-content table{display:block;overflow-x:auto;border-collapse:collapse;max-width:100%}
 .parish-article-content td,.parish-article-content th{border:1px solid var(--rule);padding:6px 10px}
 @media(max-width:760px){.parish-article{margin-top:18px;padding:16px}.parish-article-content{font-size:15px}.parish-article-nav{margin-bottom:14px}}
+
+/* The original map owns the visible branch line; these elements only add accessible interaction. */
+.map-branch{cursor:pointer}.map-branch text{fill:var(--ink);stroke:#fff;stroke-width:2.2;paint-order:stroke;stroke-linejoin:round;font-weight:600}.map-branch:focus-visible .branch-hit{stroke:#b66e21;stroke-width:2;outline:none}.map-branch:focus-visible circle.branch-hit{fill:none}
