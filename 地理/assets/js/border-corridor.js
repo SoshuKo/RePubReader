@@ -27,10 +27,10 @@ function createEastAlignment(stations,branch){
  function at(table,x){x=clamp(x,table.start,table.finish);const i=Math.min(table.pts.length-2,Math.floor((x-table.start)/step)),a=table.pts[i],b=table.pts[i+1],f=(x-table.start-i*step)/Math.min(step,table.finish-table.start-i*step),theta=table.heading(x);return {p:[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],theta}}
  function offset(q,y){return [q.p[0]-Math.sin(q.theta)*y,q.p[1]+Math.cos(q.theta)*y]}
  const branchOrigin=offset(at(main,branchStart),-177.9),initialHeading=mainHeading(branchStart),eastHeading=x=>mix(initialHeading,bearing(branchMap,x,2000),smooth((x-branchStart)/3500)),eastTable=integrate(branchStart,branchEnd+100,branchOrigin,eastHeading);
- function world(x,y=0){return x>=branchStart&&y< -90?offset(at(eastTable,x),y+177.9):offset(at(main,x),y)}
+ function world(x,y=0){return x>=branchStart&&x<=branchEnd+100&&y< -90?offset(at(eastTable,x),y+177.9):offset(at(main,x),y)}
  // Overview follows the source pixels exactly; the local metric scene follows
  // the same bearings with the authoritative per-section distances.
- function mapPoint(x,y=0){const b=x>=branchStart&&y< -90;const p=b?branchMap(x):mainMap(x),theta=b?bearing(branchMap,x,300):bearing(mainMap,x,300),off=(b?y+177.9:y-2.1)*mainPixels/span;return [p[0]-Math.sin(theta)*off,p[1]+Math.cos(theta)*off]}
+ function mapPoint(x,y=0){const b=x>=branchStart&&x<=branchEnd+100&&y< -90;const p=b?branchMap(x):mainMap(x),theta=b?bearing(branchMap,x,300):bearing(mainMap,x,300),off=(b?y+177.9:y-2.1)*mainPixels/span;return [p[0]-Math.sin(theta)*off,p[1]+Math.cos(theta)*off]}
  const mapScale=span/mainPixels,all=traces.flat().concat(east,south),bounds={minX:Math.min(...all.map(p=>p[0])),maxX:Math.max(...all.map(p=>p[0])),minY:Math.min(...all.map(p=>p[1])),maxY:Math.max(...all.map(p=>p[1]))};
  return {traces,east,south,marks,mainPixels,southLength,world,mapPoint,mainMap,branchMap,mainHeading,eastHeading,stationMap:Object.fromEntries(stations.map((s,i)=>[s.code,traces[Math.min(i,traces.length-1)][i===traces.length?traces.at(-1).length-1:0]])),mapScale,bounds};
 }
