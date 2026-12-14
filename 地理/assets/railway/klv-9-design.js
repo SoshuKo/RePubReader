@@ -43,12 +43,14 @@ const KLV9Design={
   "corridor": {
     "station_codes": [
       "20",
-      "05"
+      "05",
+      "22"
     ],
     "minimum_clearance_s": 30,
     "design_speed_kmh": 160,
-    "policy": "方向別駅間全進路を予約。所定順序を維持し、前列車到着後30秒まで後列車を発車させない。区間内の実時刻だけを計算し、全線の遅延伝播とは区別。",
-    "airport_assignment": "国内KLV-9形4両基本編成を配車する新規設定。ビライツァ併結運用と全線運用は別工程。"
+    "policy": "最大500mの方向別閉塞・番線占有を事前予約。車体長と30秒余裕を含め、区間内の走行・停車時分を維持し運転整理する。",
+    "airport_assignment": "国内KLV-9形4両基本編成を配車する新規設定。ビライツァ併結運用と全線運用は別工程。",
+    "legacy_bridge_policy": "従来の橋単独検証用に駅間全進路予約モデルを保持。"
   }
 };
 if(typeof module!=='undefined')module.exports=KLV9Design;
