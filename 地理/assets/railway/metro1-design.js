@@ -122,7 +122,7 @@ const Metro1Design = {
         ],
         "side_platform_track": 5,
         "platform_width_m": 6.35,
-        "station_box_internal_width_m": 38
+        "station_box_internal_width_m": 39
       },
       {
         "id": "M1-1",
@@ -244,7 +244,7 @@ const Metro1Design = {
         ],
         "side_platform_track": 5,
         "platform_width_m": 6.35,
-        "station_box_internal_width_m": 38
+        "station_box_internal_width_m": 39
       }
     ],
     "structure": {
@@ -5090,6 +5090,15 @@ const Metro1Design = {
       20.302135708813363
     ],
     "minTurn": 7
+  },
+  "implementation": {
+    "status": "scheduled operation and continuous model",
+    "line1_rolling_stock_only": true,
+    "mainline_rails_drawn": true,
+    "mainline_running_stock_not_yet_modeled": true,
+    "transfer_line_infrastructure_only": true,
+    "verification": "86400 sampled seconds; collision and block checks on Line 1, not independent engineering certification",
+    "geometry": "local engineering coordinate system; exact turnouts and harbor survey remain outstanding"
   }
 };
 if(typeof module!=='undefined')module.exports=Metro1Design;
