@@ -1,10 +1,10 @@
 // Metro line 2 continuous cutaway observation, using the existing KLV-M2 artwork.
-function mountMetro2(engine,els,onDay,onOpen){
+function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario){
  "use strict";
  const d=engine.data,L=d.vehicle.length_over_couplers_mm/1000,w=d.vehicle.width_mm/1000,H=d.vehicle.roof_height_mm/1000,gauge=d.line.gauge_mm/1000;
  const NS="http://www.w3.org/2000/svg",svg=(tag,attrs={},txt)=>{const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(txt!==undefined)el.textContent=txt;return el};
  const group=()=>svg("g"),fmt=p=>p.map(x=>x.toFixed(2)).join(","),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),all=engine.tracks.flatMap(t=>[t.points[0][0],t.points.at(-1)[0]]),min=Math.floor(Math.min(...all)),max=Math.ceil(Math.max(...all)),stationById=new Map(d.line.stations.map(s=>[s.id,s])),siteById=new Map(d.sites.map(s=>[s.id,s]));
- const statusName={run:"走行",dwell:"停車",turn:"折返し",shunt:"入換",storage:"留置",reserve:"予備"};
+ const statusName={run:"走行",dwell:"停車",turn:"折返し",shunt:"入換",storage:"留置",reserve:"予備",transfer:"搬入出"};const stateName=s=>s.transferStatus||statusName[s.kind];const getStates=(day,t)=>transfer&&els.scenario?.value==="transfer"?transfer.frame(day,t):engine.frame(day,t);
  let x=0,y=0,scene=null,previous=null,follow="",raf=null,anchor=null,lastPaint=0,drag=null,carGroups=new Map();
  const branchJ=engine.nodes.get("HV-MZ-J"),branchEnd=engine.nodes.get("MZ-TL-J"),branchY=branchEnd[1];
  function railZ(x,y){if(y>40&&x<=branchEnd[0]){const p=d.transfer_link.vertical_profile,s=clamp(x-branchJ[0],0,d.transfer_link.length_m);let i=0;while(i<p.length-2&&s>p[i+1][0])i++;let z=p[i][1]+(p[i+1][1]-p[i][1])*(s-p[i][0])/(p[i+1][0]-p[i][0]),h=d.transfer_link.vertical_curve_length_m/2;for(let j=Math.max(1,i);j<=Math.min(p.length-2,i+1);j++){const q=s-p[j][0];if(Math.abs(q)<h){const g0=(p[j][1]-p[j-1][1])/(p[j][0]-p[j-1][0]),g1=(p[j+1][1]-p[j][1])/(p[j+1][0]-p[j][0]);z+=(g1-g0)*(Math.max(0,q+h)**2/(4*h)-Math.max(q,0))}}return z}return engine.elevation(x)}
@@ -67,33 +67,34 @@ function mountMetro2(engine,els,onDay,onOpen){
  function applyView(){if(!scene)return;const c=scene.P([x,y,railZ(x,y)]),z=Number(els.zoom.value)||1,ww=960/z,hh=360/z;els.root.setAttribute("viewBox",[c[0]-ww/2,c[1]-hh/2,ww,hh].map(n=>n.toFixed(3)).join(" "))}
  function image(g,index,src,x,y,w,h,m){let el=g.parts[index];if(!el){el=svg("image");g.parts[index]=el;g.append(el)}for(const [k,v] of Object.entries({href:"assets/railway/"+src,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+m.map(n=>n.toFixed(6)).join(" ")+")"}))el.setAttribute(k,String(v))}
  function drawCar(c){let g=carGroups.get(c.id);if(!g){g=group();g.parts=[];g.setAttribute("data-car",c.id);carGroups.set(c.id,g)}
-  const P=scene.P,p=c.p,u=c.u,n=[-u[1],u[0],0],O=P(p),A=P(p.map((v,i)=>v+u[i])),B=P(p.map((v,i)=>v+n[i])),ax=[A[0]-O[0],A[1]-O[1]],ay=[B[0]-O[0],B[1]-O[1]],sgn=c.flip?-1:1,type=c.type.toLowerCase(),at=(a,b,h)=>P(p.map((v,i)=>v+a*u[i]+b*n[i]+(i===2?h:0))),m=(origin)=>[ax[0]*sgn,ax[1]*sgn,0,scene.scale,...origin];
-  image(g,0,"klv-m2-underframe.svg",-L/2,-1.1,L,1.1,m(at(0,gauge/2,0)));
-  image(g,1,"klv-m2-"+type+"-body.svg",-L/2,-4.5,L,3.4,m(at(0,w/2,0)));
-  if(c.type==="Tc"&&!c.flip)image(g,2,"klv-m2-front.svg",-w/2,-4.5,w,4.5,[ay[0],ay[1],0,scene.scale,...at(-9.75,0,0)]);
-  image(g,3,"klv-m2-"+type+"-roof.svg",-L/2,-w/2,L,w,[ax[0]*sgn,ax[1]*sgn,ay[0],ay[1],...at(0,0,H)]);
+  const isLoco=c.type==="L16",L=isLoco?16:d.vehicle.length_over_couplers_mm/1000,w=isLoco?2.8:d.vehicle.width_mm/1000,H=isLoco?3.9:d.vehicle.roof_height_mm/1000,prefix=isLoco?"klv-l16":"klv-m2",P=scene.P,p=c.p,u=c.u,n=[-u[1],u[0],0],O=P(p),A=P(p.map((v,i)=>v+u[i])),B=P(p.map((v,i)=>v+n[i])),ax=[A[0]-O[0],A[1]-O[1]],ay=[B[0]-O[0],B[1]-O[1]],sgn=c.flip?-1:1,type=c.type.toLowerCase(),at=(a,b,h)=>P(p.map((v,i)=>v+a*u[i]+b*n[i]+(i===2?h:0))),m=(origin)=>[ax[0]*sgn,ax[1]*sgn,0,scene.scale,...origin];
+  image(g,0,prefix+"-underframe.svg",-L/2,-1.1,L,1.1,m(at(0,gauge/2,0)));
+  image(g,1,isLoco?"klv-l16-body.svg":"klv-m2-"+type+"-body.svg",-L/2,-4.5,L,3.4,m(at(0,w/2,0)));
+  if(isLoco||c.type==="Tc"&&!c.flip)image(g,2,prefix+"-front.svg",-w/2,-4.5,w,4.5,[ay[0],ay[1],0,scene.scale,...at(-L/2+.2,0,0)]);
+  image(g,3,isLoco?"klv-l16-roof.svg":"klv-m2-"+type+"-roof.svg",-L/2,-w/2,L,w,[ax[0]*sgn,ax[1]*sgn,ay[0],ay[1],...at(0,0,H)]);
   return g;
  }
  function paint(day,t,states){if(follow){const s=states.find(s=>s.unit===follow);if(s)setCamera(s.p[0],s.p[1])}if(!scene||Math.abs(x-scene.cx)>20||Math.abs(y-scene.cy)>10)rebuild();applyView();updateControls();
   const cars=states.flatMap(s=>s.cars).filter(c=>Math.abs(c.p[0]-x)<150&&Math.abs(c.p[1]-y)<55).sort((a,b)=>scene.P(a.p)[1]-scene.P(b.p)[1]);const nodes=cars.map(drawCar),order=cars.map(c=>c.id).join("|");if(scene.order!==order){scene.rolling.replaceChildren(...nodes);scene.order=order}
-  els.caption.textContent=states.filter(s=>Math.abs(s.p[0]-x)<135&&Math.abs(s.p[1]-y)<45).map(s=>s.unit+" "+statusName[s.kind]+(s.speed>.1?" "+s.speed.toFixed(1)+" km/h":"")).join("　／　")||"表示範囲に車両はありません";previous={day,t,states};
+  els.caption.textContent=states.filter(s=>Math.abs(s.p[0]-x)<135&&Math.abs(s.p[1]-y)<45).map(s=>s.unit+" "+stateName(s)+(s.speed>.1?" "+s.speed.toFixed(1)+" km/h":"")).join("　／　")||"表示範囲に車両はありません";previous={day,t,states};
  }
  const blockNodes=new Map();els.blocks.replaceChildren();
  for(const [dir,row] of [["down",0],["up",1]]){els.blocks.append(svg("text",{x:12,y:25+row*30,fill:"#53615a","font-size":12},dir==="down"?"下り":"上り"));for(let i=0;i<16;i++){const bx=60+i*51,g=svg("g"),r=svg("rect",{x:bx,y:9+row*30,width:48,height:20,fill:"#cbd0c9",stroke:"#a0a8a0","stroke-width":.4}),lamp=svg("circle",{cx:bx+5,cy:13+row*30,r:2.8,fill:"#34885b"}),title=svg("title");g.append(r,lamp,title);els.blocks.append(g);blockNodes.set(dir+":"+i,{r,lamp,title})}}
  for(const s of d.line.stations)els.blocks.append(svg("text",{x:60+s.chainage_m/8000*816,y:83,"text-anchor":s.chainage_m===0?"start":s.chainage_m===8000?"end":"middle",fill:"#53615a","font-size":10},s.name));
- function updateTable(day,t,states){const rows=states.slice().sort((a,b)=>a.unit.localeCompare(b.unit)).map(s=>{const tr=document.createElement("tr"),values=[s.unit,statusName[s.kind],loc(s.p),s.speed.toFixed(1)+" km/h"];for(const v of values){const td=document.createElement("td");td.textContent=v;tr.append(td)}tr.addEventListener("click",()=>startFollow(s.unit));return tr});els.rows.replaceChildren(...rows);
+ function updateTable(day,t,states){const rows=states.slice().sort((a,b)=>a.unit.localeCompare(b.unit)).map(s=>{const tr=document.createElement("tr"),values=[s.unit,stateName(s),loc(s.p),s.speed.toFixed(1)+" km/h"];for(const v of values){const td=document.createElement("td");td.textContent=v;tr.append(td)}tr.addEventListener("click",()=>startFollow(s.unit));return tr});els.rows.replaceChildren(...rows);
   for(const b of engine.blockStates(states)){const p=blockNodes.get(b.dir+":"+b.index);p.r.setAttribute("fill",b.unit?"#b78b52":"#cbd0c9");p.lamp.setAttribute("fill",({stop:"#b74c40",caution:"#d9ae3c",proceed:"#34885b"})[b.aspect]);p.title.textContent=b.start/1000+"–"+b.end/1000+" km "+(b.unit||"空き")}
-  els.status.textContent="営業中 "+states.filter(s=>s.tripId).length+"編成　入換 "+states.filter(s=>s.kind==="shunt").length+"編成　保有 "+states.length+"編成";
+  els.status.textContent="営業中 "+states.filter(s=>s.tripId).length+"編成　入換 "+states.filter(s=>s.kind==="shunt").length+"編成　保有 11編成"+(states.some(s=>s.unit==="L16-01")?"・機関車1両":"");
  }
  function stop(){anchor=null;if(raf!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null}
- function animate(now){raf=null;if(!anchor)return;if(now-lastPaint>=33){const t=Math.min(86399.999,anchor.t+Math.min(.55,Math.max(0,(now-anchor.now)/1000))*anchor.rate);paint(anchor.day,t,engine.frame(anchor.day,t));lastPaint=now}raf=requestAnimationFrame(animate)}
- function render(day,t,states){paint(day,t,states||engine.frame(day,t))}
- function sync(day,t,visible,rate=0){els.panel.hidden=!visible;els.day.value=String(day%engine.cycleDays);if(!visible){stop();return}const states=engine.frame(day,t);paint(day,t,states);updateTable(day,t,states);if(rate>0&&typeof requestAnimationFrame==="function"){anchor={day,t,rate,now:performance.now()};if(raf===null)raf=requestAnimationFrame(animate)}else stop()}
+ function animate(now){raf=null;if(!anchor)return;if(now-lastPaint>=33){const t=Math.min(86399.999,anchor.t+Math.min(.55,Math.max(0,(now-anchor.now)/1000))*anchor.rate);paint(anchor.day,t,getStates(anchor.day,t));lastPaint=now}raf=requestAnimationFrame(animate)}
+ function render(day,t,states){paint(day,t,states||getStates(day,t))}
+ function sync(day,t,visible,rate=0){els.panel.hidden=!visible;els.day.value=String(day%engine.cycleDays);if(!visible){stop();return}const states=getStates(day,t);paint(day,t,states);updateTable(day,t,states);if(rate>0&&typeof requestAnimationFrame==="function"){anchor={day,t,rate,now:performance.now()};if(raf===null)raf=requestAnimationFrame(animate)}else stop()}
  function startFollow(id){follow=id;els.follow.value=id;if(previous)paint(previous.day,previous.t,previous.states)}
  els.position.min=String(min);els.position.max=String(max);els.km.min=String(min/1000);els.km.max=String(max/1000);
  for(let i=0;i<engine.cycleDays;i++)els.day.append(svgOption(String(i),"第"+(i+1)+"日"));
  function svgOption(value,label){const o=document.createElement("option");o.value=value;o.textContent=label;return o}
  for(const u of [...engine.dayMaps[0].values()].sort())els.follow.append(svgOption(u,u));
+ if(transfer&&els.scenario){const opt=svgOption("L16-01","L16-01");opt.disabled=true;els.follow.append(opt);els.scenario.addEventListener("change",()=>{const enabled=els.scenario.value==="transfer";opt.disabled=!enabled;if(enabled){follow="L16-01";els.follow.value=follow}else if(follow==="L16-01"){follow="";els.follow.value=""}onScenario?.(enabled);if(previous)sync(previous.day,previous.t,true,0)})}
  const shortcuts=new Map(d.line.stations.map(s=>[s.id,[s.chainage_m,0]]));for(const yard of engine.yardInfo)shortcuts.set(yard.id,yard.center.slice(0,2));shortcuts.set("transfer",[branchEnd[0]-1300,branchY]);shortcuts.set("junction",branchJ.slice(0,2));shortcuts.set("reception",engine.nodes.get("MZ-T1").slice(0,2));
  els.place.addEventListener("change",()=>{const p=shortcuts.get(els.place.value);if(p)manual(...p);els.place.value=""});
  els.day.addEventListener("change",()=>onDay(Number(els.day.value)));els.open.addEventListener("click",onOpen);
