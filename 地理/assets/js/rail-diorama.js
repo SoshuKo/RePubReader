@@ -34,7 +34,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   return .38*Math.sin(q/280+i)*smooth((q-300)/450)*smooth((end-300)/450);
  }
  function elevation(x){let i=0;while(i<grades.length-1&&x>pts[i+1][0])i++;let z=pts[i][1]+grades[i]*(x-pts[i][0]),h=profile.vertical_curve_length_m/2;for(let j=Math.max(1,i);j<=Math.min(pts.length-2,i+1);j++){const d=x-pts[j][0];if(Math.abs(d)<h)z+=(grades[j]-grades[j-1])*(Math.max(0,d+h)**2/(4*h)-Math.max(d,0))}return z}
- function setPosition(x,y){if(Number.isFinite(x)){chainage=clamp(x,minX,maxX);const area=yardAreas.find(a=>chainage>=a.min&&chainage<=a.max);cameraY=Number.isFinite(y)?y:area?area.fy:0}}
+ function setPosition(x,y){if(Number.isFinite(x)){chainage=clamp(x,minX,maxX);const area=chainage<0?yardAreas.find(a=>a.id==="D"):chainage>total?yardAreas.find(a=>a.id==="N"):null,ratio=area?clamp((chainage-(area.id==="D"?0:total))/(area.focus-(area.id==="D"?0:total)),0,1):0;cameraY=Number.isFinite(y)?y:area?area.fy*ratio*ratio*(3-2*ratio):0}}
  function controls(){if(positionPanel)positionPanel.hidden=false;
   if(position){position.min=String(minX);position.max=String(maxX);position.value=String(Math.round(chainage))}
   if(kmInput){kmInput.min=String(minX/1000);kmInput.max=String(maxX/1000)}
@@ -70,7 +70,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
    return [u[0]-Math.sin(h)*y,u[1]+Math.cos(h)*y-yCenter,z+elevation(x)-elevation(center)];
   }
   const P=(x,y,z=0)=>{const [X,Y,Z]=world(x,y,z);return [480+X*scale+oblique*Y*scale,175-X*slope*scale+depth*Y*scale-Z*zScale]};
-  element.setAttribute("data-world",yard?code:"tsapa");
+  element.setAttribute("data-world","tsapa");
   const base=group(),land=group(),rails=group(),furniture=group(),rolling=group(),roofLayer=group();
   element.replaceChildren(base,land,rails,furniture,rolling,roofLayer);
   const fore=group(),wires=group(),lamps=group(),shedRoofs=group();roofLayer.append(fore,shedRoofs,wires,lamps);
@@ -228,7 +228,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
  function applyZoom(reset=false){const z=Number(zoom.value)||1,w=960/z,h=350/z;if(reset)pan=[480,175];pan=[Math.max(w/2,Math.min(960-w/2,pan[0])),Math.max(h/2,Math.min(350-h/2,pan[1]))];
   const c=scene&&!scene.yard?scene.P(chainage,cameraY):[480,175],o=scene&&!scene.yard?scene.P(scene.center,0):[480,175];
   element.setAttribute("viewBox",[pan[0]-w/2+c[0]-o[0],pan[1]-h/2+c[1]-o[1],w,h].map(n=>+n.toFixed(6)).join(" "));
-  element.setAttribute("data-zoom",String(z));element.setAttribute("data-chainage-m",String(chainage));element.setAttribute("data-tunnel",scene&&!scene.yard&&inTunnel(chainage)?"yes":"no");
+  element.setAttribute("data-zoom",String(z));element.setAttribute("data-chainage-m",String(chainage));element.setAttribute("data-camera-y",String(cameraY));element.setAttribute("data-tunnel",scene&&!scene.yard&&inTunnel(chainage)?"yes":"no");
  }
  function modelPath(s,sc,offset,day,time){
   if(s.node&&sc.coords.has(s.node)){const p=sc.coords.get(s.node);return {p:[p[0]+offset,p[1]],u:[1,0]}}
