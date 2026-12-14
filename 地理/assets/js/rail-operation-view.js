@@ -3,7 +3,7 @@ const RailOperationView = {
  mount(engine, onDay, onOpen, onScenario) {
   const byId=id=>document.getElementById(id);
   const panel=byId("railOperation"),open=byId("railOperationOpen"),day=byId("railOperationDay");
-  const status=byId("railOperationStatus"),body=byId("railOperationRows"),delay=byId("railOperationDelay");
+  const status=byId("railOperationStatus"),body=byId("railOperationRows"),delay=byId("railOperationDelay"),blockView=byId("railBlockView"),blockSummary=byId("railBlockSummary");
   const NS="http://www.w3.org/2000/svg";
   const svg=(tag,attrs={},text="")=>{const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(text)el.textContent=text;return el;};
   const codes=["0A","70","71","72","73","74"];
@@ -63,6 +63,25 @@ const RailOperationView = {
     const width=isLine?28:29,n=engine.formations.get(s.unit).carIds.length,cw=width/n;for(let i=0;i<n;i++){g.append(svg("image",{href:"assets/railway/klv-ev1-roof.svg",x:-width/2+i*cw,y:-3.2,width:cw-.4,height:6.4,preserveAspectRatio:"none",transform:i===n-1?"rotate(180 "+(-width/2+i*cw+cw/2)+" 0)":""}));}g.append(svg("text",{x:0,y:isLine?-9:-8,"text-anchor":"middle",class:"op-unit"},s.unit));ms.push(g);
    }diagram.markers.replaceChildren(...ms);
   }
+  // A distance-proportional signal strip avoids overcrowding the station diagram.
+  const blockItems=new Map(),signalItems=new Map();
+  const aspectLabel={stop:"停止",caution:"注意",proceed:"進行"};
+  const xkm=km=>52+km/103.3*832;
+  if(blockView){
+   const background=svg("g"),blocks=svg("g"),signals=svg("g");
+   blockView.replaceChildren(svg("title",{},"ツァパ線閉塞・信号現示"),background,blocks,signals);
+   for(const [y,label] of [[44,"下り"],[97,"上り"]])background.append(svg("text",{x:8,y:y+4,class:"op-small"},label));
+   for(const st of engine.stations.values()){const x=xkm(st.km);background.append(svg("line",{x1:x,x2:x,y1:23,y2:112,class:"op-block-guide"}),svg("text",{x,y:15,"text-anchor":st.km===0?"start":st.km===103.3?"end":"middle",class:"op-small"},st.name))}
+   for(const b of engine.blocks(0,0)){const x=xkm(Math.min(b.km0,b.km1)),w=Math.max(.7,Math.abs(xkm(b.km1)-xkm(b.km0))),r=svg("rect",{x,y:63,width:w,height:15,class:"op-block-free"}),title=svg("title",{},b.id);r.append(title);blocks.append(r);blockItems.set(b.id,{r,title})}
+   for(const sig of engine.signals(0,0)){const dir=sig.direction==="down",y=dir?44:97,x=xkm(sig.km),g=svg("g"),lamp=svg("circle",{cx:x,cy:y,r:2.7,class:"op-signal op-stop"}),title=svg("title",{},sig.id);g.append(title,lamp);signals.append(g);signalItems.set(sig.id,{lamp,title})}
+  }
+  function updateBlocks(day,seconds,signalStates){
+   if(!blockView)return;const bs=engine.blocks(day,seconds);
+   for(const b of bs){const p=blockItems.get(b.id);p.r.setAttribute("class","op-block-"+b.state);p.title.textContent=b.km0.toFixed(3)+"–"+b.km1.toFixed(3)+" km　"+({free:"空き",reserved:"予約",occupied:"占有"}[b.state])+(b.unit?" "+b.unit:"")}
+   for(const sig of signalStates){const p=signalItems.get(sig.id);p.lamp.setAttribute("class","op-signal op-"+sig.aspect);p.title.textContent=sig.id+" "+aspectLabel[sig.aspect]+(sig.unit?" "+sig.unit:"")}
+   const counts=Object.fromEntries(["stop","caution","proceed"].map(a=>[a,signalStates.filter(s=>s.aspect===a).length]));
+   blockSummary.textContent="閉塞用線路区間 "+bs.length+"　占有 "+bs.filter(b=>b.state==="occupied").length+"　予約 "+bs.filter(b=>b.state==="reserved").length+"　｜　信号 "+signalStates.length+"（停止 "+counts.stop+"・注意 "+counts.caution+"・進行 "+counts.proceed+"）";
+  }
   function trackName(id){if(!id)return "—";const tr=engine.tracks.get(id);if(tr?.station)return engine.stations.get(tr.station).name+" "+tr.number+"番線";const site=id.startsWith("D-")?"D":id.startsWith("N-")?"N":null;if(site){const suffix=id.split("-").slice(1).join("-"),role=tr?.role==="inspection"?"検修線":tr?.role==="wash"?"洗浄線":tr?.role==="storage"?"留置線":"構内";return (site==="D"?"ダリギナセイ":"ノゴー")+" "+role+" "+suffix}return id;}
   function stateText(s){if(s.waitReason)return s.waitReason;if(s.kind==="run")return "営業運転";if(s.kind==="dwell")return "停車";if(s.kind==="shunt")return s.speed>.1?"入換":"入換停止";if(s.kind==="maintenance")return s.from.endsWith("W1")?"洗浄":"検修";return s.track?"折返し・待機":"留置"}
   function locText(s){if(s.kind==="run")return engine.stations.get(s.stationFrom).name+" → "+engine.stations.get(s.stationTo).name;if(s.kind==="shunt")return trackName(s.from)+" → "+trackName(s.to);return trackName(s.track||s.node||s.from)}
@@ -76,7 +95,8 @@ const RailOperationView = {
    open.hidden=!isRail;panel.hidden=!visible;day.value=String(dayIndex);
    if(!visible){diorama.stop();return;}diorama.sync(dayIndex,seconds,rate);const key=dayIndex+"|"+engine.getDelay()+"|"+Math.floor(seconds*2);if(key===last)return;last=key;
    const states=engine.frame(dayIndex,seconds);updateDiagram(route,states,true);for(const d of depots)updateDiagram(d,states,false);
-   const lamps=[];for(const sig of engine.signals(dayIndex,seconds)){const p=route.coords.get(sig.track);if(!p)continue;const dir=sig.direction==="down"?1:-1,x=p[0]+dir*27,y=p[1]-9;const g=svg("g");g.append(svg("title",{},sig.id+" "+(sig.aspect==="proceed"?"進行":"停止")),svg("line",{x1:x,y1:y,x2:x,y2:y+8,class:"op-signal-mast"}),svg("circle",{cx:x,cy:y,r:4,class:"op-signal "+(sig.aspect==="proceed"?"op-proceed":"op-stop")}));lamps.push(g)}route.signalLayer.replaceChildren(...lamps);
+   const signalStates=engine.signals(dayIndex,seconds);updateBlocks(dayIndex,seconds,signalStates);
+   const lamps=[];for(const sig of signalStates.filter(s=>s.kind==="departure")){const p=route.coords.get(sig.track);if(!p)continue;const dir=sig.direction==="down"?1:-1,x=p[0]+dir*27,y=p[1]-9;const g=svg("g");g.append(svg("title",{},sig.id+" "+aspectLabel[sig.aspect]),svg("line",{x1:x,y1:y,x2:x,y2:y+8,class:"op-signal-mast"}),svg("circle",{cx:x,cy:y,r:4,class:"op-signal op-"+sig.aspect}));lamps.push(g)}route.signalLayer.replaceChildren(...lamps);
    for(const s of states){const values=[stateText(s),locText(s),s.speed.toFixed(1)+" km/h",s.soc===null?"—":s.soc.toFixed(1)+" %",[(s.delaySeconds>0?"+"+Math.floor(s.delaySeconds/60)+"分":""),s.charging?"充電中":""].filter(Boolean).join("　")||"—"];rows.get(s.unit).forEach((el,i)=>{if(el.textContent!==values[i])el.textContent=values[i]});}
    const lock=key=>{const ds=[...new Set(states.filter(s=>s.locks.includes(key)).map(s=>s.direction))];return ds.length===0?"空き":ds.length===1?(ds[0]==="down"?"下り鎖錠":"上り鎖錠"):"方向競合"};
    const count=states.filter(s=>s.kind==="run"||s.kind==="dwell").length;
