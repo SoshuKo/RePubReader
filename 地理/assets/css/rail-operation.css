@@ -31,3 +31,5 @@
 #railOperationOpen{font-size:.83rem}
 #railUnitDetails{border-top:1px solid var(--rule);padding-top:6px;font-variant-numeric:tabular-nums}
 @media(max-width:760px){.op-yard-grid{grid-template-columns:1fr;gap:12px}.op-heading{align-items:baseline}.op-heading label{font-size:12px}#railOperationOpen{grid-column:1/-1}.op-table td,.op-table th{padding:7px 6px}}
+
+.op-controls{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.op-reserved{stroke:#447765;stroke-width:2.8;stroke-dasharray:5 3;fill:none}.op-signal-mast{stroke:#4d5654;stroke-width:1.1}.op-signal{stroke:#394540;stroke-width:1.1}.op-stop{fill:#b63b32}.op-proceed{fill:#2b8a55}.op-table{min-width:630px}.op-table td:nth-last-child(3){text-align:right;font-variant-numeric:tabular-nums}.op-table td:last-child{text-align:left}@media(max-width:760px){.op-controls{gap:6px 12px}.op-controls select{min-height:36px}}
