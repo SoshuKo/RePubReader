@@ -19,7 +19,7 @@ const HavareikiControl=(()=>{
   for(const [key,path] of Object.entries(mainline.paths)){
    const [pair,direction]=key.split(":"),[a,b]=pair.split(","),down=direction==="down",from=pair==="05,20"?(down?"20":"05"):(down?"05":"22"),to=from===a?b:a,n=Math.ceil(path.length/500),g=[];
    addPlatform(from,direction,"out",sampled(path,0,edgeM(from)));addPlatform(to,direction,"in",sampled(path,path.length-edgeM(to),path.length));
-   for(let i=0;i<n;i++){const l=Math.max(edgeM(from),i*path.length/n),h=Math.min(path.length-edgeM(to),(i+1)*path.length/n);if(h<=l)continue;block(g,"UR-"+key.replace(/[:,]/g,"-")+"-"+String(i+1).padStart(3,"0"),sampled(path,l,h),reservations.get(key+":"+i)||[])}
+   for(let i=0;i<n;i++){const l=Math.max(edgeM(from),i*path.length/n),h=Math.min(path.length-edgeM(to),(i+1)*path.length/n);if(h<=l)continue;block(g,"UR-"+key.replace(/[:,]/g,"-")+"-"+String(i+1).padStart(3,"0"),sampled(path,l,h),reservations.get(key+":"+i)||[],{resource:key+":"+i})}
    if(g.length)groups.push(g)
   }
   for(const [key,parts] of stationParts){const raw=parts.in&&parts.out?[...parts.in,...parts.out.slice(1)]:parts.in||parts.out,g=[];block(g,"UR-"+key.replace(/:/g,"-"),raw,reservations.get(key)||[],{platform:true});groups.push(g)}
@@ -33,7 +33,9 @@ const HavareikiControl=(()=>{
   for(const b of blocks.filter(b=>b.shared)){const k=b.id.split("-").slice(0,2).join("-")+":"+lo(b)+":"+hi(b);if(!shared.has(k))shared.set(k,[]);shared.get(k).push(b)}
   const reservationSet=new Map(blocks.map(b=>[b.id,b.reservations||[]]));
   for(const bs of shared.values()){const rs=bs.flatMap(b=>b.reservations||[]);for(const b of bs)reservationSet.set(b.id,rs)}
-  function active(b,t){return (reservationSet.get(b.id)||[]).filter(r=>t>=r.enter&&t<r.release)}
+  const exercise=mainline.exercise;
+  function active(b,t){let rs=reservationSet.get(b.id)||[];const x=exercise?.active;if(x&&b.resource){const r=x.reservations.find(r=>r.key===b.resource);if(r)rs=rs.filter(q=>q.trip!==x.trip).concat({trip:r.id,enter:r.start,release:r.end})}return rs.filter(r=>t>=r.enter&&t<r.release)}
+  const closed=(b,t)=>{const x=exercise?.active;return !!(x&&b.id===x.signal&&t>=x.signalStart&&t<x.release)};
   const project=p=>[engine.mainlineX(p[0])-base,p[1]-origin[1]],routes=[];
   for(const [name,service] of [["トライポート幹線留置所",mainline.triportService],["イラー・マリディア総合車庫",mainline.depotService]])for(const [i,m] of (service?.moves||[]).entries()){
     routes.push({id:(name.startsWith("トライ")?"HTP":"MD")+"-move-"+i,name,trip:m.trip,kind:m.kind,role:m.role,start:m.start,end:m.end,points:m.p.points.map(project)});
@@ -52,13 +54,13 @@ const HavareikiControl=(()=>{
   let lastStates=null,lastOcc=null;
   function occupancy(states){if(states===lastStates)return lastOcc;const result=new Map();for(const s of states){for(const c of s.cars?.length?s.cars:[s]){const [x,y]=c.p,half=(c.design?.length||vehicle.length_m)/2;for(const b of spatial.get(bin(x))||[]){if(x+half<=lo(b)||x-half>=hi(b))continue;const px=Math.max(lo(b),Math.min(hi(b),x));if(Math.abs(y-laneY(b,px))>=1.6)continue;if(!result.has(b.id))result.set(b.id,new Map());result.get(b.id).set(s.unit,s.tripId||null)}}}lastStates=states;lastOcc=result;return result}
   let snapshotKey="",cached=null;
-  function snapshot(day,t){const sec=Math.floor(t),key=day+":"+sec;if(key===snapshotKey)return cached;const states=model.frame(sec,day).concat(parked()),occ=occupancy(states),rows=blocks.map(b=>{const units=[...(occ.get(b.id)?.keys()||[])],rs=active(b,sec),trips=[...new Set(rs.map(r=>r.trip))],conflict=units.length>1||trips.length>1||!!(b.locked&&units.length)||trips.length>0&&[...(occ.get(b.id)?.values()||[])].some(v=>v&&!trips.includes(v));return {id:b.id,entry:b.entry,exit:b.exit,dir:b.dir,lane:b.lane||0,branch:!!b.branch,locked:!!b.locked,urban:!!b.urban,units,trips,platform:!!b.platform,state:conflict?"conflict":b.locked?"locked":units.length?"occupied":trips.length?"reserved":"free"}});const activeRoutes=routes.filter(r=>sec>=r.start&&sec<r.end).map(r=>({...r,unit:Number.isInteger(r.role)?mainline.fleet?.assignments(day).find(u=>u.index===r.role)?.unit:mainline.fleet?.unitFor(day,r.trip)}));cached={day,t:sec,states,rows,occ,activeRoutes,byId:new Map(rows.map(r=>[r.id,r]))};snapshotKey=key;return cached}
+  function snapshot(day,t){const sec=Math.floor(t),key=day+":"+sec+":"+(exercise?.revision||0);if(key===snapshotKey)return cached;const states=model.frame(sec,day).concat(parked()),occ=occupancy(states),rows=blocks.map(b=>{const units=[...(occ.get(b.id)?.keys()||[])],rs=active(b,sec),trips=[...new Set(rs.map(r=>r.trip))],conflict=units.length>1||trips.length>1||!!((b.locked||closed(b,sec))&&units.length)||trips.length>0&&[...(occ.get(b.id)?.values()||[])].some(v=>v&&!trips.includes(v));return {id:b.id,entry:b.entry,exit:b.exit,dir:b.dir,lane:b.lane||0,branch:!!b.branch,locked:!!b.locked||closed(b,sec),urban:!!b.urban,units,trips,platform:!!b.platform,state:conflict?"conflict":b.locked||closed(b,sec)?"locked":units.length?"occupied":trips.length?"reserved":"free"}});const activeRoutes=routes.filter(r=>sec>=r.start&&sec<r.end).map(r=>({...r,unit:Number.isInteger(r.role)?mainline.fleet?.assignments(day).find(u=>u.index===r.role)?.unit:mainline.fleet?.unitFor(day,r.trip)}));cached={day,t:sec,states,rows,occ,activeRoutes,byId:new Map(rows.map(r=>[r.id,r]))};snapshotKey=key;return cached}
   const brake=Math.max(.15,vehicle.brake_m_s2-9.81*(model.spec.vertical.maxGradePermille||10)/1000),reaction=2,limit=Math.min(100,vehicle.max_speed_kmh||100)/3.6,stop=v=>reaction*v+v*v/(2*brake),speed=d=>Math.max(0,-brake*reaction+Math.sqrt((brake*reaction)**2+2*brake*Math.max(0,d)));
   function indication(id,t,states,day=0){
    const b=byId.get(id);if(!b){const q=prior.liveAspect?prior.liveAspect(id,t,states):prior.aspect(id,t);if(q.trip&&stationConflict(id,t,states,day,q.trip))return red("駅進路・他編成実在線");return q}
-   const occ=occupancy(states);if(b.locked||occ.get(id)?.size||active(b,t).length>0)return red(b.locked?"進路閉鎖":"閉塞占有・予約");
+   const occ=occupancy(states);if(closed(b,t))return red("信号停止訓練");if(b.locked||occ.get(id)?.size||active(b,t).length>0)return red(b.locked?"進路閉鎖":"閉塞占有・予約");
    if(!urbanIds.has(id))return prior.liveAspect?prior.liveAspect(id,t,states):prior.aspect(id,t);
-   let distance=0;for(const q of ahead(b).slice(0,4)){if(q.locked||occ.get(q.id)?.size||active(q,t).length)break;distance+=q.length}
+   let distance=0;for(const q of ahead(b).slice(0,4)){if(q.locked||closed(q,t)||occ.get(q.id)?.size||active(q,t).length)break;distance+=q.length}
    if(!distance)return red("閉塞占有");return {aspect:distance>=stop(limit)+500?"green":"yellow",permitted:Math.min(limit,speed(distance))*3.6,reason:"都市圏固定閉塞"};
   }
   // Read-only speed supervision, shared by all four corridor control zones.
@@ -68,10 +70,10 @@ const HavareikiControl=(()=>{
    if(!b)return {...red("進路未確定"),distance:0,brake:true};
    const occ=occupancy(states),bad=new Set(faults.concat(lockedRoutes)),front=x+dir*(states.find(s=>s.unit===unit)?.cars?.length||vehicle.cars_per_unit)*vehicle.length_m/2;let distance=0,reason="区間終端";
    for(const q of ahead(b)){if(dir*(q.exit-front)<=0)continue;const other=[...(occ.get(q.id)?.keys()||[])].some(u=>u!==unit),reserved=active(q,t).some(r=>r.trip!==trip);
-    if(q.locked||bad.has(q.id)||other||reserved){reason="停止・競合進路";break}distance=Math.max(distance,dir*(q.exit-front))}
+    if(q.locked||closed(q,t)||bad.has(q.id)||other||reserved){reason="停止・競合進路";break}distance=Math.max(distance,dir*(q.exit-front))}
    const permitted=Math.min(limit,speed(distance))*3.6;return {permitted,distance,brake:velocity>permitted+1e-7,reason};
   }
-  return {...model,control:{...prior,blocks,signals:allSignals,urban:{blocks:urban,signals},snapshot,routes,liveOccupancy:occupancy,aspect:(id,t)=>indication(id,t,model.frame(t,0).concat(parked())),liveAspect:indication,movementAuthority,nearbySignals:(a,b,branch)=>prior.nearbySignals(a,b,branch).concat(branch?[]:signals.filter(s=>s.x>=a&&s.x<=b)),summary:{...prior.summary,unifiedBlocks:blocks.length,urbanBlocks:urban.length}}};
+  return {...model,control:{...prior,blocks,signals:allSignals,urban:{blocks:urban,signals},snapshot,routes,exercise,liveOccupancy:occupancy,aspect:(id,t)=>indication(id,t,model.frame(t,0).concat(parked())),liveAspect:indication,movementAuthority,nearbySignals:(a,b,branch)=>prior.nearbySignals(a,b,branch).concat(branch?[]:signals.filter(s=>s.x>=a&&s.x<=b)),summary:{...prior.summary,unifiedBlocks:blocks.length,urbanBlocks:urban.length}}};
  }
  return {extend};
 })();if(typeof module!=="undefined")module.exports=HavareikiControl;
