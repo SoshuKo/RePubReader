@@ -16,5 +16,10 @@ const HavareikiUrbanPower=(()=>{
   function audit(day,start=0,end=86400){let prev=unique(raw(Math.max(0,start-1),day)),max=Array(districts.length).fill(0);for(let t=start;t<end;t++){const curr=unique(raw(t,day)),q=supplyDemand([...curr.values()],prev);for(const [i,d] of districts.entries())max[i]=Math.max(max[i],q.get(d.id)||0);prev=curr}return max}
   return {districts,districtAt,loads,liveSupply,audit,voltageAt,electrical};
  }
- return {create};
+ function extend(model,main,engine,vehicle){
+  if(!model?.urban||!model.control)return model;
+  const old=model.control,power=create(main,engine,vehicle,model.spec.chainageKm*1000,model.urban.seam);
+  return {...model,control:{...old,urbanPower:power,districts:old.districts.concat(power.districts),districtAt:(x,y)=>x<model.urban.seam?power.districtAt(x):old.districtAt(x,y),liveSupply:(t,day,x,y)=>x<model.urban.seam?power.liveSupply(t,day,x):old.liveSupply(t,day,x,y)}};
+ }
+ return {create,extend};
 })();if(typeof module!=="undefined")module.exports=HavareikiUrbanPower;

@@ -29,7 +29,7 @@ function createMainline(engine,design,trips){
  const report={trips:jobs.length,affected:jobs.filter(j=>j.delaySeconds>1e-6).length,maxDelay:Math.max(...jobs.map(j=>j.delaySeconds)),peakForce,peakPower,peakSpeed,peakDuration,minRadius,maxLateral,lastArrival:Math.max(...jobs.map(j=>j.end))};
  return {frame,jobs,reservations,report,design};
 }
-function createCorridor(engine,design,trips){
+function createCorridor(engine,design,trips,signalExercise=typeof HavareikiSignalExercise!=="undefined"?HavareikiSignalExercise:null){
  const D=design,L=D.length_m,N=D.cars_per_unit,half=L*N/2,C=D.corridor,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),axis=engine.mainlineX,unaxis=engine.mainlineAxis,T=new Map(engine.tracks.map(t=>[t.id,t.points])),physical=p=>[axis(p[0]),p[1],p[2]],dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
  const paths={};
  function path(parts){const pts=[];for(const part of parts){if(pts.length&&dist(pts.at(-1),part[0])>1e-7)throw Error("Disconnected corridor");pts.push(...(pts.length?part.slice(1):part))}const points=pts.map(physical),cum=[0];for(let i=1;i<points.length;i++)cum.push(cum.at(-1)+dist(points[i],points[i-1]));return {points,cum,length:cum.at(-1)}}
@@ -68,7 +68,7 @@ function createCorridor(engine,design,trips){
   for(const j of g.legs){j.start=j.plannedStart+g.delaySeconds;j.end=j.plannedEnd+g.delaySeconds;j.delaySeconds=g.delaySeconds;jobs.push(j)}
  }
  if(peakForce>D.max_tractive_force_kn||peakPower>D.motors*D.peak_motor_kw||peakDuration>D.peak_duration_s||maxLateral>1)throw Error("Performance "+JSON.stringify({peakForce,peakPower,peakDuration,maxLateral}));
- const exercise=typeof HavareikiSignalExercise!=="undefined"?HavareikiSignalExercise.create({jobs,reservations},engine,D):null;
+ const exercise=signalExercise?.create({jobs,reservations},engine,D)||null;
  const show=p=>[unaxis(p[0]),p[1],p[2]],visualU=(p,u)=>[unaxis(p[0]+u[0])-unaxis(p[0]),u[1],u[2]];
  function frame(t){
   return groups.filter(g=>g.start<=t&&t<g.end).map(g=>{
