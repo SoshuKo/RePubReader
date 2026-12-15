@@ -8,7 +8,7 @@ const HavareikiYardControl=(()=>{
   const roads=tracks.filter(t=>t.points.length>=2&&t.kind!=="branch"&&(t.freight||t.maintenance||t.kind==="storage"||t.kind==="throat"||t.kind==="yard_throat"||/^(HTP-|MD-)/.test(t.id)&&!/^MD-main-/.test(t.id))).map(t=>({id:t.id,points:t.points,range:bounds(t.points),locked:!!(t.freight||t.maintenance)}));
   const byId=new Map(roads.map(r=>[r.id,r]));
   // A reserved move is matched to physical track segments, not the name of the yard.
-  // Require at least two points of the actual polyline, not just one shared turnout.
+  // Conservative proximity matching, including common turnout approaches. It is not a new route-setting interlocking.
   function routeMatches(r,move){if(move.points.length<2)return false;const b=bounds(move.points);if(b[1]<r.range[0]||b[0]>r.range[1])return false;
    for(let i=1;i<r.points.length;i++){const a=r.points[i-1],c=r.points[i],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<.1)continue;const n=Math.max(1,Math.ceil(len/12));for(let j=0;j<n;j++){const u=(j+.5)/n,p=[a[0]+(c[0]-a[0])*u,a[1]+(c[1]-a[1])*u];if(touches(p,move.points,.7))return true}}
    return false;
