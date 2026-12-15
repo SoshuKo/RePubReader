@@ -42,14 +42,20 @@ const HavareikiControl=(()=>{
     const st=model.stations?.find(s=>s.code===sig.station),run=model.models?.[sig.station]?.runs.find(q=>q.trip===r.trip&&q.kind===r.kind&&Math.abs(q.end-r.end)<1e-5),points=st&&run?.p?.points?run.p.points.map(p=>[p[0]+st.x-base,p[1]]):[];
     routes.push({id:sig.id+"-"+i,name:st?.name||sig.station,trip:r.trip,kind:r.kind,start:r.start,end:r.end,signal:sig.id,points});
   }
+  const stationRoutes=new Map();for(const r of routes.filter(r=>r.signal)){if(!stationRoutes.has(r.signal))stationRoutes.set(r.signal,[]);stationRoutes.get(r.signal).push(r)}
+  const pointDistance=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],n=dx*dx+dy*dy,u=n?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/n)):0;return Math.hypot(p[0]-a[0]-u*dx,p[1]-a[1]-u*dy)};
+  function stationConflict(id,t,states,day,trip){const route=(stationRoutes.get(id)||[]).find(r=>r.trip===trip&&t>=r.start&&t<r.end);if(!route?.points.length)return false;
+   const unit=mainline.fleet?.unitFor(day,trip)||states.find(s=>s.tripId===trip)?.unit,xs=route.points.map(p=>p[0]),min=Math.min(...xs)-30,max=Math.max(...xs)+30;
+   return states.some(s=>s.unit!==unit&&s.tripId!==trip&&s.cars?.some(c=>c.p[0]>=min&&c.p[0]<=max&&route.points.some((b,i)=>i&&pointDistance(c.p,route.points[i-1],b)<1.5)));
+  }
   const parked=()=>[...(model.freight?.stock||[]),...(model.maintenance?.stock||[])];
   let lastStates=null,lastOcc=null;
   function occupancy(states){if(states===lastStates)return lastOcc;const result=new Map();for(const s of states){for(const c of s.cars?.length?s.cars:[s]){const [x,y]=c.p,half=(c.design?.length||vehicle.length_m)/2;for(const b of spatial.get(bin(x))||[]){if(x+half<=lo(b)||x-half>=hi(b))continue;const px=Math.max(lo(b),Math.min(hi(b),x));if(Math.abs(y-laneY(b,px))>=1.6)continue;if(!result.has(b.id))result.set(b.id,new Map());result.get(b.id).set(s.unit,s.tripId||null)}}}lastStates=states;lastOcc=result;return result}
   let snapshotKey="",cached=null;
   function snapshot(day,t){const sec=Math.floor(t),key=day+":"+sec;if(key===snapshotKey)return cached;const states=model.frame(sec,day).concat(parked()),occ=occupancy(states),rows=blocks.map(b=>{const units=[...(occ.get(b.id)?.keys()||[])],rs=active(b,sec),trips=[...new Set(rs.map(r=>r.trip))],conflict=units.length>1||trips.length>1||!!(b.locked&&units.length)||trips.length>0&&[...(occ.get(b.id)?.values()||[])].some(v=>v&&!trips.includes(v));return {id:b.id,entry:b.entry,exit:b.exit,dir:b.dir,lane:b.lane||0,branch:!!b.branch,locked:!!b.locked,urban:!!b.urban,units,trips,platform:!!b.platform,state:conflict?"conflict":b.locked?"locked":units.length?"occupied":trips.length?"reserved":"free"}});const activeRoutes=routes.filter(r=>sec>=r.start&&sec<r.end).map(r=>({...r,unit:Number.isInteger(r.role)?mainline.fleet?.assignments(day).find(u=>u.index===r.role)?.unit:mainline.fleet?.unitFor(day,r.trip)}));cached={day,t:sec,states,rows,occ,activeRoutes,byId:new Map(rows.map(r=>[r.id,r]))};snapshotKey=key;return cached}
   const brake=Math.max(.15,vehicle.brake_m_s2-9.81*(model.spec.vertical.maxGradePermille||10)/1000),reaction=2,limit=Math.min(100,vehicle.max_speed_kmh||100)/3.6,stop=v=>reaction*v+v*v/(2*brake),speed=d=>Math.max(0,-brake*reaction+Math.sqrt((brake*reaction)**2+2*brake*Math.max(0,d)));
-  function indication(id,t,states){
-   const b=byId.get(id);if(!b){const q=prior.liveAspect?prior.liveAspect(id,t,states):prior.aspect(id,t),s=stationSignals.get(id);if(s&&q.trip){const p=s.y-(s.dir>0?-2.9:2.9),other=states.some(v=>v.tripId!==q.trip&&v.speed>.1&&v.cars?.some(c=>s.dir*(c.p[0]-s.x)>=0&&s.dir*(c.p[0]-s.x)<80&&Math.abs(c.p[1]-p)<1.5));if(other)return red("駅進路・実在線競合")}return q}
+  function indication(id,t,states,day=0){
+   const b=byId.get(id);if(!b){const q=prior.liveAspect?prior.liveAspect(id,t,states):prior.aspect(id,t);if(q.trip&&stationConflict(id,t,states,day,q.trip))return red("駅進路・他編成実在線");return q}
    const occ=occupancy(states);if(b.locked||occ.get(id)?.size||active(b,t).length>0)return red(b.locked?"進路閉鎖":"閉塞占有・予約");
    if(!urbanIds.has(id))return prior.liveAspect?prior.liveAspect(id,t,states):prior.aspect(id,t);
    let distance=0;for(const q of ahead(b).slice(0,4)){if(q.locked||occ.get(q.id)?.size||active(q,t).length)break;distance+=q.length}
