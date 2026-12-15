@@ -68,7 +68,7 @@ const HavareikiControl=(()=>{
    // actual reserved lane, not an arbitrary duplicate of that physical track.
    const own=b=>active(b,t).some(r=>r.trip===trip)?0:(reservationSet.get(b.id)||[]).some(r=>r.trip===trip)?1:2;
    const b=candidates.sort((a,b)=>own(a)-own(b)||Math.abs(laneY(a,x)-(y??laneY(a,x)))-Math.abs(laneY(b,x)-(y??laneY(b,x)))||dir*(b.entry-a.entry))[0];
-   if(!b)return {...red("進路未確定"),distance:0,brake:true,covered:false};
+   if(!b||own(b)===2&&!b.locked&&!faults.includes(b.id)&&!lockedRoutes.includes(b.id))return {...red("進路未確定"),distance:0,brake:true,covered:false};
    const occ=occupancy(states),bad=new Set(faults.concat(lockedRoutes)),front=x+dir*(states.find(s=>s.unit===unit)?.cars?.length||vehicle.cars_per_unit)*vehicle.length_m/2;
    let distance=0,reason="収録進路終端",permitted=limitFor(b);
    for(const q of ahead(b)){
