@@ -75,34 +75,3 @@
 
 /* Keep the current map position on station selection. */
 .station-operation{overflow-anchor:none}
-
-/* Havareiki operating boards: readable schematic on a locally scrolling surface. */
-.hv-board-shortcuts,.hv-block-nav{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
-.hv-board-shortcuts [hidden]{display:none}
-.hv-board{margin:16px 0 20px;min-width:0}
-.hv-board h4[tabindex]{scroll-margin-top:12px}
-.hv-board .fine{margin:7px 0;color:var(--muted)}
-.hv-board .hv-section-label{font-weight:650;color:var(--ink)}
-.hv-scroll{overscroll-behavior-x:contain}
-#havareikiRoutePanel,#havareikiBlockPanel{min-width:2220px}
-#havareikiBlockPanel[data-scope="segment"]{min-width:670px}
-.hv-board svg text{font:12px system-ui,sans-serif;fill:var(--ink);pointer-events:none}
-.hv-board svg .op-station{font-weight:650;font-size:13px}
-.hv-board svg .op-small{font-size:11px;fill:var(--muted)}
-.hv-board .hv-hit{cursor:pointer}
-.hv-board .hv-target{fill:transparent}
-.hv-board .hv-station-hit{fill:#fff;stroke:#dce0d6}
-.hv-board .hv-seg-tab,.hv-board .hv-facility{fill:#eef1ec;stroke:#a8b5a9}
-.hv-board .hv-selected .hv-seg-tab,.hv-board .hv-hit:hover .hv-focus,.hv-board .hv-hit:focus .hv-focus,.hv-board .hv-picked{
- stroke:#17584c;stroke-width:2}
-.hv-board .hv-points{fill:#556d61}.hv-board .hv-passing{stroke:#5c6b65}
-.hv-board .hv-car{fill:#daddd7;stroke:#536157}.hv-board .hv-car-stripe{stroke:#586960;stroke-width:.8}
-.hv-board [data-type="貨物"] .hv-car{fill:#947260}.hv-board [data-type="回送"] .hv-car{fill:#7d8278}
-.hv-board .hv-holding .hv-car{stroke:#983d32;stroke-width:2}
-.hv-board .hv-current .hv-car{stroke:#184a65;stroke-width:2}
-.hv-inspect{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px}
-.hv-readout{padding:7px 9px;border-left:2px solid #7c9486;background:#f2f4ef;overflow-wrap:anywhere;min-height:1.5em}
-.hv-block-controls,.hv-train-controls{gap:7px 14px;margin:8px 0}
-.hv-block-controls label,.hv-train-controls label{display:flex;align-items:center;gap:6px;max-width:100%}
-.hv-board select{max-width:100%;min-width:0}
-@media(max-width:760px){.hv-board-shortcuts{width:100%;margin-top:3px}.hv-block-controls label:first-child{flex-basis:100%}.hv-block-controls label:first-child select{flex:1}.hv-board select{font-size:16px}.hv-board button{min-height:36px}}

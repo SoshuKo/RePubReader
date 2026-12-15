@@ -10,11 +10,11 @@
 <meta property="og:description" content="カラベイ教導国の地理と鉄道・地下鉄の交通案内。">
 <meta property="og:image" content="https://soshuko.github.io/RePubReader/assets/images/アイコン.png">
 <link rel="stylesheet" href="assets/css/transport.css?v=2">
-<link rel="stylesheet" href="assets/css/rail-operation.css?v=3a04d7922325">
+<link rel="stylesheet" href="assets/css/rail-operation.css?v=recovery055">
 <link rel="stylesheet" href="assets/css/rail-lcd.css?v=5">
 <script defer src="../assets/reader/analytics.js?v=f57db07b2392"></script>
 <script defer src="assets/js/rail-network.js?v=2"></script>
-<script defer src="assets/js/rail-timetable.js?v=fb5a0d5db7ff"></script>
+<script defer src="assets/js/rail-timetable.js?v=recovery055"></script>
 <script defer src="assets/js/parishes.js"></script>
 <script defer src="assets/js/rail-lcd-data.js?v=2"></script>
 <script defer src="assets/js/rail-lcd.js?v=5"></script>
@@ -22,7 +22,7 @@
 <script defer src="assets/js/rail-operation.js?v=2"></script>
 <script defer src="assets/js/rail-dispatch.js?v=2"></script>
 <script defer src="assets/js/scene-gestures.js?v=1"></script>
-<script defer src="assets/js/rail-diorama.js?v=8ad97a9354fa"></script>
+<script defer src="assets/js/rail-diorama.js?v=recovery055"></script>
 <script defer src="assets/js/rail-operation-view.js?v=10"></script>
 <script defer src="assets/railway/metro2-design.js?v=1"></script>
 <script defer src="assets/js/metro2-operation.js?v=2"></script>
@@ -32,7 +32,7 @@
 <script defer src="assets/railway/metro1-design.js?v=9"></script>
 <script defer src="assets/js/metro1-operation.js?v=7"></script>
 <script defer src="assets/railway/klv-9-design.js?v=4"></script>
-<script defer src="assets/js/metro1-mainline.js?v=4892022e2de9"></script>
+<script defer src="assets/js/metro1-mainline.js?v=recovery055"></script>
 <script defer src="assets/js/metro1-transfer.js?v=2"></script>
 <script defer src="assets/js/metro1-workshop.js?v=2"></script>
 <script defer src="assets/js/havareiki-fleet.js?v=1"></script>
@@ -41,9 +41,7 @@
 <script defer src="assets/js/metro1-view.js?v=14"></script>
 <script defer src="assets/js/radeiki-depot.js?v=1"></script>
 <script defer src="assets/js/radeiki-approaches.js?v=1"></script>
-<script defer src="assets/js/triport-cargo-terminal.js?v=4a74a5b129e4"></script>
-<script defer src="assets/js/havareiki-equipment-view.js?v=05474ba55ba2"></script>
-<script defer src="assets/js/local-rail-scene.js?v=28fade35eeb3"></script>
+<script defer src="assets/js/local-rail-scene.js?v=recovery055"></script>
 <script defer src="assets/js/radeiki-view.js?v=4"></script>
 <script defer src="assets/js/havareiki-depot.js?v=2"></script>
 <script defer src="assets/js/havareiki-geometry.js?v=1"></script>
@@ -56,17 +54,8 @@
 <script defer src="assets/js/border-corridor.js?v=6"></script>
 <script defer src="assets/js/east-control.js?v=4"></script>
 <script defer src="assets/js/border-corridor-view.js?v=1"></script>
-<script defer src="assets/js/havareiki-freight.js?v=613141affae1"></script>
-<script defer src="assets/js/havareiki-maintenance.js?v=05474ba55ba1"></script>
-<script defer src="assets/js/havareiki-corridor-signals.js?v=e709e358d5c3"></script>
-<script defer src="assets/js/havareiki-corridor-scenery.js?v=bd7f7f67290f"></script>
-<script defer src="assets/js/havareiki-corridor-replay.js?v=185d337ddaf3"></script>
-<script defer src="assets/js/havareiki-revised-timetable.js?v=6cb182234777"></script>
-<script defer src="assets/js/havareiki-operation-bridge.js?v=e40bfcdb67aa"></script>
-<script defer src="assets/js/havareiki-operation-view.js?v=2f524f6e4779"></script>
-<script defer src="assets/js/havareiki-full-line.js?v=363868c97846"></script>
-<script defer src="assets/js/station-scene.js?v=1a63cba62a4e"></script>
-<script defer src="assets/js/transport.js?v=053a2e5e1bf1"></script>
+<script defer src="assets/js/station-scene.js?v=recovery055"></script>
+<script defer src="assets/js/transport.js?v=recovery055"></script>
 </head>
 <body>
 <header class="mast"><div class="shell"><a class="brand" href="../index.html">RePubS</a><div class="mast-title"><span>カラベイ教導国</span><h1>地理・交通案内</h1></div><a class="home" href="../index.html">本編へ戻る</a></div></header>
@@ -75,7 +64,7 @@
 <section id="operation" aria-labelledby="mapTitle">
 <div class="section-heading"><h2 id="mapTitle">鉄道運行マップ</h2><div class="clock"><span id="clockMode">現在時刻</span><time id="clock">--:--</time></div></div>
 <div class="tools"><label>路線<select id="line"></select></label><label>時刻<select id="mode"><option value="live">現在時刻</option><option value="manual">指定時刻</option></select></label><label>指定時刻<input type="time" id="manual" value="10:00" disabled></label><label>再生速度<select id="speed"><option value="1">1倍</option><option value="2">2倍</option><option value="4">4倍</option><option value="10">10倍</option></select></label><button id="pause" type="button">一時停止</button><label class="check"><input id="names" type="checkbox" checked>駅名</label></div>
-<div class="map-layout"><div class="map-column"><div class="map-bar"><strong id="count" aria-live="off"></strong><div class="zoom"><button id="minus" aria-label="縮小">−</button><button id="fit">全体</button><button id="plus" aria-label="拡大">＋</button></div></div><svg id="map" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="運行路線図" tabindex="0"></svg><div id="legend" class="legend"></div></div><aside class="side"><h3>駅・列車案内</h3><div id="details"><p>地図上の駅または列車を選択してください。</p></div><div id="followTools" hidden><button id="follow">列車を追跡</button><button id="lcdOpen" type="button">車内案内LCD</button><label class="check"><input type="checkbox" id="announce">車内放送</label><p id="announcement" hidden></p></div><h3>路線別時刻表</h3><label>路線<select id="tableLine"></select></label><div id="lineTimes"></div><a class="doclink" href="assets/docs/カラベイ_鉄道ダイヤ.txt">全系統の時刻表（資料版）</a></aside></div>
+<div class="map-layout"><div class="map-column"><div class="map-bar"><strong id="count" aria-live="off"></strong><div class="zoom"><button id="minus" aria-label="縮小">−</button><button id="fit">全体</button><button id="plus" aria-label="拡大">＋</button></div></div><svg id="map" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="運行路線図" tabindex="0"></svg><div id="legend" class="legend"></div></div><aside class="side"><h3>駅・列車案内</h3><div id="details"><p>地図上の駅または列車を選択してください。</p></div><div id="followTools" hidden><button id="follow">列車を追跡</button><button id="lcdOpen" type="button">車内案内LCD</button><label class="check"><input type="checkbox" id="announce">車内放送</label><p id="announcement" hidden></p></div><h3>路線別時刻表</h3><label>路線<select id="tableLine"></select></label><div id="lineTimes"></div><a class="doclink" href="assets/docs/カラベイ_鉄道ダイヤ.txt">全系統の時刻表</a></aside></div>
 <section class="station-operation" id="railOperation" hidden aria-labelledby="railOperationTitle">
 <div class="op-heading"><h3 id="railOperationTitle">ツァパ線　運行詳細</h3><div class="op-controls"><label>運行条件<select id="railOperationDelay"><option value="0">通常運行</option><option value="5">下り始発＋5分</option><option value="10">下り始発＋10分</option><option value="20">下り始発＋20分</option><option value="120">駅間信号停止（2分）</option></select></label><label>編成運用日<select id="railOperationDay"><option value="0">第1日</option><option value="1">第2日</option><option value="2">第3日</option><option value="3">第4日</option></select></label></div></div>
 <p id="railOperationStatus"></p>
@@ -97,34 +86,7 @@
 <section class="station-operation" id="havareikiPanel" hidden aria-labelledby="havareikiTitle"><div class="op-heading"><h3 id="havareikiTitle">ハヴァレイキ駅・車両基地</h3></div><p id="havareikiStatus" class="fine"></p><section class="op-diorama"><div class="op-diorama-toolbar"><h4>鉄道情景</h4><div class="op-controls"><label>移動先<select id="havareikiPlace"></select></label><label>視点<select id="havareikiCamera"><option value="oblique">斜め</option><option value="overhead">俯瞰</option></select></label><label>倍率<select id="havareikiZoom"><option value="1">全景</option><option value="1.5">1.5倍</option><option value="2.5">2.5倍</option><option value="4">4倍</option><option value="6">6倍</option><option value="8">8倍</option></select></label></div></div><div class="op-diorama-position"><label id="havareikiLocation" for="havareikiPosition">観察位置</label><input id="havareikiPosition" type="range" step="1" value="0"><label class="op-km-entry">km <input id="havareikiKm" type="number" step=".001" inputmode="decimal"></label><div class="op-follow"><label>追跡編成<select id="havareikiFollow"></select></label><button id="havareikiJump" type="button">最寄り列車を追跡</button></div></div><div class="op-diorama-window"><svg tabindex="0" id="havareikiRoot" viewBox="0 0 960 350" role="img" aria-label="ハヴァレイキ駅から車両基地までの連続配線と車両"></svg></div><p id="havareikiCaption" class="op-diorama-caption"></p><p class="fine">ドラッグで移動・ホイール／2本指で拡大縮小（＋／−キー、0キーでリセット）</p></section><h4 class="op-diagram-title">編成運用</h4><div class="op-table-wrap"><table class="op-table"><thead><tr><th scope="col">編成</th><th scope="col">状態</th><th scope="col">位置・行先</th><th scope="col">速度</th></tr></thead><tbody id="havareikiRows"></tbody></table></div></section>
 <section class="station-operation" id="yashaanPanel" hidden aria-labelledby="yashaanTitle"><div class="op-heading"><h3 id="yashaanTitle">ヤシャーン駅・留置設備</h3></div><p id="yashaanStatus" class="fine"></p><section class="op-diorama"><div class="op-diorama-toolbar"><h4>鉄道情景</h4><div class="op-controls"><label>移動先<select id="yashaanPlace"></select></label><label>視点<select id="yashaanCamera"><option value="oblique">斜め</option><option value="overhead">俯瞰</option></select></label><label>倍率<select id="yashaanZoom"><option value="1">全景</option><option value="1.5">1.5倍</option><option value="2.5">2.5倍</option><option value="4">4倍</option><option value="6">6倍</option><option value="8">8倍</option></select></label></div></div><div class="op-diorama-position"><label id="yashaanLocation" for="yashaanPosition">観察位置</label><input id="yashaanPosition" type="range" step="1" value="0"><label class="op-km-entry">km <input id="yashaanKm" type="number" step=".001" inputmode="decimal"></label><div class="op-follow"><label>追跡編成<select id="yashaanFollow"></select></label><button id="yashaanJump" type="button">最寄り列車を追跡</button></div></div><div class="op-diorama-window"><svg tabindex="0" id="yashaanRoot" viewBox="0 0 960 350" role="img" aria-label="ヤシャーン駅から留置設備までの連続配線と車両"></svg></div><p id="yashaanCaption" class="op-diorama-caption"></p><p class="fine">ドラッグで移動・ホイール／2本指で拡大縮小（＋／−キー、0キーでリセット）</p></section><h4 class="op-diagram-title">編成運用</h4><div class="op-table-wrap"><table class="op-table"><thead><tr><th scope="col">編成</th><th scope="col">状態</th><th scope="col">位置・行先</th><th scope="col">速度</th></tr></thead><tbody id="yashaanRows"></tbody></table></div></section>
 <section class="station-operation" id="darfleyPanel" hidden aria-labelledby="darfleyTitle"><div class="op-heading"><h3 id="darfleyTitle">ダーフレイ駅・留置設備</h3></div><p id="darfleyStatus" class="fine"></p><section class="op-diorama"><div class="op-diorama-toolbar"><h4>鉄道情景</h4><div class="op-controls"><label>移動先<select id="darfleyPlace"></select></label><label>視点<select id="darfleyCamera"><option value="oblique">斜め</option><option value="overhead">俯瞰</option></select></label><label>倍率<select id="darfleyZoom"><option value="1">全景</option><option value="1.5">1.5倍</option><option value="2.5">2.5倍</option><option value="4">4倍</option><option value="6">6倍</option><option value="8">8倍</option></select></label></div></div><div class="op-diorama-position"><label id="darfleyLocation" for="darfleyPosition">観察位置</label><input id="darfleyPosition" type="range" step="1" value="0"><label class="op-km-entry">km <input id="darfleyKm" type="number" step=".001" inputmode="decimal"></label><div class="op-follow"><label>追跡編成<select id="darfleyFollow"></select></label><button id="darfleyJump" type="button">最寄り列車を追跡</button></div></div><div class="op-diorama-window"><svg tabindex="0" id="darfleyRoot" viewBox="0 0 960 350" role="img" aria-label="ダーフレイ駅から留置設備までの連続配線と車両"></svg></div><p id="darfleyCaption" class="op-diorama-caption"></p><p class="fine">ドラッグで移動・ホイール／2本指で拡大縮小（＋／−キー、0キーでリセット）</p></section><h4 class="op-diagram-title">編成運用</h4><div class="op-table-wrap"><table class="op-table"><thead><tr><th scope="col">編成</th><th scope="col">状態</th><th scope="col">位置・行先</th><th scope="col">速度</th></tr></thead><tbody id="darfleyRows"></tbody></table></div></section>
-<section class="station-operation" id="borderPanel" hidden aria-labelledby="borderTitle"><div class="op-heading"><h3 id="borderTitle">ハヴァレイキ線　全線情景</h3></div><p id="borderStatus" class="fine"></p><span class="hv-board-shortcuts"><button type="button" id="havareikiOpenRoute" hidden>ハヴァレイキ線の運行配線図</button><button type="button" id="havareikiOpenBlocks" hidden>ハヴァレイキ線の閉塞・信号現示</button></span><p id="havareikiControlSummary" class="fine"></p><ul id="havareikiRouteSignals" class="fine" aria-label="観察駅の進路信号"></ul><details><summary>貨物・保線設備と作業日</summary><p class="fine">国内貨物・保線の施設と運用は、本サイトの追加設計です。</p><label>26日周期の運用日 <select id="havareikiWorkDay"></select></label><h4>貨物扱所・機関区</h4><ul id="havareikiFreightFacilities"></ul><h4>保線基地</h4><ul id="havareikiMaintenanceFacilities"></ul></details><section class="op-diorama"><div class="op-diorama-toolbar"><h4>鉄道情景</h4><div class="op-controls"><label>移動先<select id="borderPlace"></select></label><label>視点<select id="borderCamera"><option value="oblique">斜め</option><option value="overhead">俯瞰</option></select></label><label>倍率<select id="borderZoom"><option value="1">全景</option><option value="1.5">1.5倍</option><option value="2.5">2.5倍</option><option value="4">4倍</option><option value="6">6倍</option><option value="8">8倍</option></select></label></div></div><div class="op-diorama-position"><label id="borderLocation" for="borderPosition">観察位置</label><input id="borderPosition" type="range" step="1" value="0"><label class="op-km-entry">km <input id="borderKm" type="number" step=".001" inputmode="decimal"></label><div class="op-follow"><label>追跡編成<select id="borderFollow"></select></label><button id="borderJump" type="button">最寄り列車を追跡</button></div></div><div class="op-diorama-window"><svg tabindex="0" id="borderRoot" viewBox="0 0 960 350" role="img" aria-label="タネイ・トライポートからヤシャーンまでの連続鉄道情景"></svg></div><p id="borderCaption" class="op-diorama-caption"></p><p class="fine">ドラッグで移動・ホイール／2本指で拡大縮小（＋／−キー、0キーでリセット）</p></section>
-<section class="hv-board" aria-labelledby="havareikiRouteTitle">
-<h4 class="op-diagram-title" id="havareikiRouteTitle" tabindex="-1">運行配線図</h4>
-<p class="fine">上下本線・待避線・貨物／保線への分岐を表示します。駅名で観察位置、区間の距離表示で閉塞図へ移動できます。駅間の横幅は模式図です。</p>
-<div class="op-scroll hv-scroll" tabindex="0" role="region" aria-label="運行配線図（左右にスクロール）"><svg id="havareikiRoutePanel" viewBox="0 0 2556 218" role="group" aria-label="ハヴァレイキ線全22駅の配線と列車位置"></svg></div>
-<p id="havareikiRouteReadout" class="fine" role="status"></p>
-<p class="fine">灰：本線・待避線、緑破線：開通した駅進路、橙：車両占有。列車印を選ぶと情景で追跡できます。</p>
-</section>
-<section class="op-block-section hv-board" aria-labelledby="havareikiBlocksTitle">
-<h4 class="op-diagram-title" id="havareikiBlocksTitle" tabindex="-1">閉塞・信号現示</h4>
-<div class="op-controls hv-block-controls">
-<label>区間<select id="havareikiBlockRange"></select></label>
-<label>方向<select id="havareikiBlockDirection"><option value="">上下線</option><option value="down">下り</option><option value="up">上り</option></select></label>
-<div class="hv-block-nav"><button type="button" id="havareikiPrevSection" disabled>前の区間</button><button type="button" id="havareikiNextSection" disabled>次の区間</button></div>
-</div>
-<p id="havareikiSectionReadout" class="fine hv-section-label"></p>
-<div class="op-scroll hv-scroll" tabindex="0" role="region" aria-label="閉塞帯と信号（左右にスクロール）"><svg id="havareikiBlockPanel" viewBox="0 0 2556 125" role="group" aria-label="上下線別の閉塞占有と信号現示"></svg></div>
-<p id="havareikiBlockStats" class="fine"></p>
-<label class="hv-inspect">閉塞の詳細<select id="havareikiBlockInspect" disabled></select></label><p id="havareikiBlockDetail" class="fine hv-readout" aria-live="polite"></p>
-<p class="fine">全線表示の灯は各区間の入口。区間表示では閉塞ごとの灯を表示します。赤：停止、黄：注意、緑：進行。帯は灰：空き、緑：保線閉鎖、橙：占有。</p>
-<div class="op-controls hv-train-controls"><label>運行中の編成<select id="havareikiTrainInspect"></select></label><button type="button" id="havareikiFindHold">信号待ちを見る</button></div>
-<p id="havareikiDispatchStatus" class="fine"></p>
-<p id="havareikiTrainDetail" class="fine hv-readout"></p>
-</section>
-<h4 class="op-diagram-title">編成運用</h4><div class="op-table-wrap"><table class="op-table"><thead><tr><th scope="col">編成</th><th scope="col">状態</th><th scope="col">位置・行先</th><th scope="col">速度</th><th scope="col">遅れ・停止理由</th></tr></thead><tbody id="borderRows"></tbody></table></div>
-<div class="op-yard-grid"><section><h4>貨物駅・機関区</h4><div class="op-scroll"><svg id="havareikiFreightYardPlan" role="img" aria-label="貨物駅・機関区の配線"></svg></div></section><section><h4>保線基地</h4><div class="op-scroll"><svg id="havareikiMaintenanceYardPlan" role="img" aria-label="保線基地の配線"></svg></div></section></div>
-<p class="fine">運行画面は信号・進路による待ち時間を含む再現時刻。乗換案内・時刻表は所定ダイヤです。</p>
-</section>
+<section class="station-operation" id="borderPanel" hidden aria-labelledby="borderTitle"><div class="op-heading"><h3 id="borderTitle">ハヴァレイキ線　国境方面</h3></div><p id="borderStatus" class="fine"></p><section class="op-diorama"><div class="op-diorama-toolbar"><h4>鉄道情景</h4><div class="op-controls"><label>移動先<select id="borderPlace"></select></label><label>視点<select id="borderCamera"><option value="oblique">斜め</option><option value="overhead">俯瞰</option></select></label><label>倍率<select id="borderZoom"><option value="1">全景</option><option value="1.5">1.5倍</option><option value="2.5">2.5倍</option><option value="4">4倍</option><option value="6">6倍</option><option value="8">8倍</option></select></label></div></div><div class="op-diorama-position"><label id="borderLocation" for="borderPosition">観察位置</label><input id="borderPosition" type="range" step="1" value="0"><label class="op-km-entry">km <input id="borderKm" type="number" step=".001" inputmode="decimal"></label><div class="op-follow"><label>追跡編成<select id="borderFollow"></select></label><button id="borderJump" type="button">最寄り列車を追跡</button></div></div><div class="op-diorama-window"><svg tabindex="0" id="borderRoot" viewBox="0 0 960 350" role="img" aria-label="ハヴァレイキからヤシャーンまでの連続鉄道情景"></svg></div><p id="borderCaption" class="op-diorama-caption"></p><p class="fine">ドラッグで移動・ホイール／2本指で拡大縮小（＋／−キー、0キーでリセット）</p></section><h4 class="op-diagram-title">編成運用</h4><div class="op-table-wrap"><table class="op-table"><thead><tr><th scope="col">編成</th><th scope="col">状態</th><th scope="col">位置・行先</th><th scope="col">速度</th></tr></thead><tbody id="borderRows"></tbody></table></div></section>
 <section class="station-operation" id="metro1Panel" hidden aria-labelledby="metro1Title">
 <div class="op-heading"><h3 id="metro1Title">地下鉄1号線　運行詳細</h3><div class="op-controls"><label>運行内容<select id="metro1Scenario"><option value="normal">通常運行</option><option value="transfer">車輌搬入出訓練</option><option value="depot">総合車庫・単機回送</option><option value="workshop">総合車庫・検修運用</option></select></label><label>編成運用日<select id="metro1Day"></select></label></div></div>
 <p id="metro1Status" class="fine"></p><p id="metro1TransferStatus" class="fine" hidden></p><div class="fine"><strong>幹線区間運転整理</strong><p id="metro1Mainline"></p></div>
