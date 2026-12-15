@@ -5,7 +5,7 @@ const HavareikiRouteView=(()=>{
   const background=svg("g"),routeLayer=svg("g"),signalLayer=svg("g"),stockLayer=svg("g");host.replaceChildren(background,routeLayer,signalLayer,stockLayer);let key="",last="",shown=[],signalNodes=[],carNodes=new Map(),project,window,selectedTracks=[];
   const clip=(a,b,lo,hi)=>{if(a[0]===b[0])return a[0]>=lo&&a[0]<=hi?[a,b]:null;const p=(lo-a[0])/(b[0]-a[0]),q=(hi-a[0])/(b[0]-a[0]),u=Math.max(0,Math.min(p,q)),v=Math.min(1,Math.max(p,q));return v>u?[u,v].map(i=>[a[0]+i*(b[0]-a[0]),a[1]+i*(b[1]-a[1])]):null};
   function render(day,t,meters,visible){
-   if(!visible)return;const center=Math.round(meters/500)*500,cx=center-base,lo=cx-1500,hi=cx+1500,sec=Math.floor(t),k=day+":"+sec+":"+center;if(k===last)return;last=k;const snap=model.control.snapshot(day,sec);
+   if(!visible)return;const center=Math.round(meters/500)*500,cx=center-base,lo=cx-1500,hi=cx+1500,sec=Math.floor(t),k=(model.control.dispatchRevision?.()||0)+":"+day+":"+sec+":"+center;if(k===last)return;last=k;const snap=model.control.snapshot(day,sec);
    if(key!==String(center)){key=String(center);window=[lo,hi];shown=[];signalNodes=[];selectedTracks=trackBounds.filter(q=>q.hi>=lo&&q.lo<=hi).map(q=>q.t);const segs=[];
     for(const tr of selectedTracks){if(tr.kind==="branch")continue;const points=[];for(let i=1;i<tr.points.length;i++){const p=clip(tr.points[i-1],tr.points[i],lo,hi);if(p)points.push(...p)}if(points.length)segs.push({tr,points})}
     const ys=segs.flatMap(q=>q.points.map(p=>p[1])),min=Math.min(-15,...ys)-6,max=Math.max(18,...ys)+6;project=p=>[18+(p[0]-lo)/3000*884,15+(p[1]-min)/(max-min)*145];const coords=p=>project(p).join(",");
