@@ -7,7 +7,7 @@ const SharedSceneNavigation=(()=>{
    const key=line==="ハヴァレイキ線"?"border":line==="地下鉄1号線"?"metro1":"metro2";if(!views[key])continue;
    const items=(lines.find(l=>l.name===line)?.stations||[]).map(([name,,id])=>({value:"station:"+id,label:name+"駅"+(line==="ハヴァレイキ線"&&["20","05","27"].includes(id)?"（幹線）":id==="M1-0"?"（地下鉄1号線）":""),key,code:id}));groups.push({label,items});
   }
-  for(const [key,label] of [["metro1","都市圏・地下鉄1号線の施設"],["metro2","アーケイ・地下鉄2号線の施設"],["border","幹線・貨物駅・機関区・車庫・支線など"]]){
+  for(const [key,label] of [["metro1","都市圏・地下鉄1号線の施設"],["metro2","アーケイ・地下鉄2号線の施設"],["border","幹線・貨物駅・機関区・保線基地・車庫・支線など"]]){
    if(!views[key])continue;const items=[];
    for(const o of legacy[key].place.options){const id=o.value;if(!id||id==="free"||id==="overview"||id.startsWith("line:")||/^M[12]-\d+$/.test(id)||["triportMain","yila","maridia","gijeikini","arkei"].includes(id)||lines.some(l=>l.name==="ハヴァレイキ線"&&l.stations.some(s=>s[2]===id)))continue;
     if(key==="border"&&seen.has(id))continue;seen.add(id);items.push({value:key+":"+id,label:o.textContent,key,code:id});
