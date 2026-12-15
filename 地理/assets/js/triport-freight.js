@@ -16,9 +16,7 @@ function createTriportFreight(engine,designs){
  place("terminal","タネイ・トライポート貨物ターミナル",-1460,-275);place("port","タネイ国際海港・コンテナ岸壁",-1550,-350);place("depot","トライポート貨物機関区",-1620,-305);
  place("R1","トライポート貨物着発1番線",-1170,-225);place("R2","トライポート貨物着発2番線",-1300,-245);place("F1","トライポート荷役1番線",-1480,-265);place("F2","トライポート荷役2番線",-1550,-285);place("H","トライポート貨物引上線",-1615,-225);
  const rect=(kind,x,y,w,d,h)=>({kind,x,y,w,d,h});
- buildings.push(rect("warehouse",-1660,-328,110,14,7),rect("warehouse",-1460,-328,95,14,7),rect("customs",-1220,-342,60,12,5),rect("office",-1690,-204,65,10,4));
- // Office is on the terminal side of the existing yard, within the new land parcel.
- buildings.at(-1).y=-219;
+ buildings.push(rect("warehouse",-1660,-328,110,14,7),rect("warehouse",-1460,-328,95,14,7),rect("customs",-1220,-342,60,12,5),rect("office",-1200,-326,65,10,4));
  for(const [x,y] of [[-1510,-265],[-1400,-265],[-1600,-285],[-1480,-285]])equipment.push(rect("gantry",x,y-4,18,8,8.5));
  for(const x of [-1810,-1650,-1490,-1330])equipment.push(rect("quayCrane",x,-356,20,6,23));
  for(let row=0;row<2;row++)for(let i=0;i<12;i++)equipment.push(rect("container",-1840+i*17,-345+row*3,12.192,2.438,2.896));
@@ -26,6 +24,6 @@ function createTriportFreight(engine,designs){
  function parked(unit,types,start,y,track){let x=start;const cars=types.map(([id,key])=>{const design=designs[key],q=p(x+design.length/2,y);x+=design.length;return {id,design,type:design.id,p:q,u:[1,0,0]}});stock.push({unit,p:p((cars[0].p[0]+cars.at(-1).p[0])/2,y),cars,speed:0,kind:"storage",freightStock:true,transferStatus:cars.length>1?"貨物編成・留置（ダイヤ未設定）":"機関車・留置（運用未設定）",track,tripId:null})}
  for(const [i,y,start,track] of [[0,-265,-1480,f1],[1,-285,-1550,f2]]){const id="L16-"+String(9+i).padStart(2,"0");parked(id,[[id,"L16"],...Array.from({length:4},(_,j)=>["FC-"+String(13+i*4+j).padStart(3,"0"),"FC20"])],start,y,track)}
  parked("L16-11",[["L16-11","L16"]],-1630,-305,l1);
- return {tracks,signals,switches,places,stock,buildings,equipment,access,anchor,land:{x0:-1920,x1:-680,y0:-358,y1:-205,z:7.87},minX:-1920,minY:-375,locked:true,routeState:()=>({permitted:false,locked:true,reason:"貨物運行未設定"}),lengths:{R1:800,R2:680,F1:660,F2:560,L1:240,H:230}};
+ return {tracks,signals,switches,places,stock,buildings,equipment,access,anchor,road:{x0:-1920,x1:-680,y0:-215,y1:-207},land:{x0:-1920,x1:-680,y0:-358,y1:-205,z:7.87},minX:-1920,minY:-375,locked:true,routeState:()=>({permitted:false,locked:true,reason:"貨物運行未設定"}),lengths:{R1:800,R2:680,F1:660,F2:560,L1:240,H:230}};
 }
 const TriportFreight={create:createTriportFreight};if(typeof module!=="undefined")module.exports=TriportFreight;
