@@ -5,16 +5,24 @@ const HavareikiControl=(()=>{
   if(!model.urban||!model.central||!model.west||!model.control)return model;
   const prior=model.control,base=Math.round(model.spec.chainageKm*1000),origin=engine.nodes.get("MD-station"),urban=[],signals=[],groups=[],reservations=new Map();
   for(const r of mainline.reservations){if(!reservations.has(r.key))reservations.set(r.key,[]);reservations.get(r.key).push({trip:r.id,enter:r.start,release:r.end})}
-  // Use the original urban physical paths and resource reservations, not a second timetable.
-  for(const [key,path] of Object.entries(mainline.paths)){
-   const dir=path.points.at(-1)[0]>path.points[0][0]?1:-1,n=Math.ceil(path.length/500),g=[];
-   for(let i=0;i<n;i++){
-    const a=engine.sample(path,i*path.length/n).p,b=engine.sample(path,(i+1)*path.length/n).p,entry=a[0]-base,exit=b[0]-base;
-    const pts=[a,...Array.from({length:Math.ceil(path.length/n/25)-1},(_,j)=>engine.sample(path,(i+(j+1)/Math.ceil(path.length/n/25))*path.length/n).p),b].map(p=>[p[0]-base,p[1]-origin[1]]);
-    const id="UR-"+key.replace(/[:,]/g,"-")+"-"+String(i+1).padStart(3,"0"),block={id,entry,exit,dir,length:path.length/n,points:pts,group:g,index:i,reservations:reservations.get(key+":"+i)||[],urban:true};
-    g.push(block);urban.push(block);signals.push({id,x:entry,y:a[1]-origin[1]+(dir>0?-2.9:2.9),z:a[2],dir,branch:false,urban:true});
-   }groups.push(g)
+  // Separate platform protection from the line blocks. The old path reservations
+  // include the station centre and would treat a following shunt at its platform
+  // as occupying the outbound block. Actual 120 m platforms + 20 m overlap are
+  // reserved as station resources, and line blocks start outside that envelope.
+  const stationParts=new Map(),edgeM=80;
+  function sampled(path,l,h){const n=Math.max(1,Math.ceil((h-l)/25));return Array.from({length:n+1},(_,i)=>engine.sample(path,l+(h-l)*i/n).p)}
+  function block(g,id,raw,rs,extra={}){
+   const a=raw[0],b=raw.at(-1),entry=a[0]-base,exit=b[0]-base,dir=exit>entry?1:-1,length=raw.slice(1).reduce((v,p,i)=>v+Math.hypot(...p.map((x,j)=>x-raw[i][j])),0),points=raw.map(p=>[p[0]-base,p[1]-origin[1]]);
+   const q={id,entry,exit,dir,length,points,group:g,index:g.length,reservations:rs,urban:true,...extra};g.push(q);urban.push(q);signals.push({id,x:entry,y:a[1]-origin[1]+(dir>0?-2.9:2.9),z:a[2],dir,branch:false,urban:true});return q
   }
+  function addPlatform(code,dir,side,raw){const key="platform:"+code+":"+dir;if(!stationParts.has(key))stationParts.set(key,{});stationParts.get(key)[side]=raw}
+  for(const [key,path] of Object.entries(mainline.paths)){
+   const [pair,direction]=key.split(":"),[a,b]=pair.split(","),down=direction==="down",from=pair==="05,20"?(down?"20":"05"):(down?"05":"22"),to=from===a?b:a,n=Math.ceil(path.length/500),g=[];
+   addPlatform(from,direction,"out",sampled(path,0,edgeM));addPlatform(to,direction,"in",sampled(path,path.length-edgeM,path.length));
+   for(let i=0;i<n;i++){const l=Math.max(edgeM,i*path.length/n),h=Math.min(path.length-edgeM,(i+1)*path.length/n);if(h<=l)continue;block(g,"UR-"+key.replace(/[:,]/g,"-")+"-"+String(i+1).padStart(3,"0"),sampled(path,l,h),reservations.get(key+":"+i)||[])}
+   if(g.length)groups.push(g)
+  }
+  for(const [key,parts] of stationParts){const raw=parts.in&&parts.out?[...parts.in,...parts.out.slice(1)]:parts.in||parts.out,g=[];block(g,"UR-"+key.replace(/:/g,"-"),raw,reservations.get(key)||[],{platform:true});groups.push(g)}
   const blocks=[...prior.blocks,...urban],byId=new Map(blocks.map(b=>[b.id,b])),urbanIds=new Set(urban.map(b=>b.id)),allSignals=[...prior.signals,...signals],spatial=new Map(),stationSignals=new Map((prior.stationSignals||[]).map(s=>[s.id,s]));
   function laneY(b,x){if(b.urban){const ps=b.points;for(let i=1;i<ps.length;i++){const a=ps[i-1],r=ps[i];if(x>=Math.min(a[0],r[0])&&x<=Math.max(a[0],r[0])&&a[0]!==r[0])return a[1]+(r[1]-a[1])*(x-a[0])/(r[0]-a[0])}return Math.abs(x-ps[0][0])<Math.abs(x-ps.at(-1)[0])?ps[0][1]:ps.at(-1)[1]}if(b.id.startsWith("CE-"))return model.central.laneY(x,b.dir,b.lane);if(b.id.startsWith("MT-"))return model.west.laneY(x,b.dir,b.lane);return b.y}
   const nextGroup=new Map();for(const g of groups){const b=g.at(-1),candidate=groups.filter(h=>h!==g&&h[0].dir===b.dir&&Math.abs(h[0].entry-b.exit)<.05&&Math.abs(laneY(h[0],h[0].entry)-laneY(b,b.exit))<.1);if(candidate.length===1)nextGroup.set(g,candidate[0])}
@@ -35,7 +43,7 @@ const HavareikiControl=(()=>{
   let lastStates=null,lastOcc=null;
   function occupancy(states){if(states===lastStates)return lastOcc;const result=new Map();for(const s of states){for(const c of s.cars?.length?s.cars:[s]){const [x,y]=c.p,half=(c.design?.length||vehicle.length_m)/2;for(const b of spatial.get(bin(x))||[]){if(x+half<=lo(b)||x-half>=hi(b))continue;const px=Math.max(lo(b),Math.min(hi(b),x));if(Math.abs(y-laneY(b,px))>=1.6)continue;if(!result.has(b.id))result.set(b.id,new Map());result.get(b.id).set(s.unit,s.tripId||null)}}}lastStates=states;lastOcc=result;return result}
   let snapshotKey="",cached=null;
-  function snapshot(day,t){const sec=Math.floor(t),key=day+":"+sec;if(key===snapshotKey)return cached;const states=model.frame(sec,day).concat(parked()),occ=occupancy(states),rows=blocks.map(b=>{const units=[...(occ.get(b.id)?.keys()||[])],rs=active(b,sec),trips=[...new Set(rs.map(r=>r.trip))],conflict=units.length>1||trips.length>1||!!(b.locked&&units.length)||trips.length>0&&[...(occ.get(b.id)?.values()||[])].some(v=>v&&!trips.includes(v));return {id:b.id,entry:b.entry,exit:b.exit,dir:b.dir,lane:b.lane||0,branch:!!b.branch,locked:!!b.locked,urban:!!b.urban,units,trips,state:conflict?"conflict":b.locked?"locked":units.length?"occupied":trips.length?"reserved":"free"}});const activeRoutes=routes.filter(r=>sec>=r.start&&sec<r.end).map(r=>({...r,unit:Number.isInteger(r.role)?mainline.fleet?.assignments(day).find(u=>u.index===r.role)?.unit:mainline.fleet?.unitFor(day,r.trip)}));cached={day,t:sec,states,rows,occ,activeRoutes,byId:new Map(rows.map(r=>[r.id,r]))};snapshotKey=key;return cached}
+  function snapshot(day,t){const sec=Math.floor(t),key=day+":"+sec;if(key===snapshotKey)return cached;const states=model.frame(sec,day).concat(parked()),occ=occupancy(states),rows=blocks.map(b=>{const units=[...(occ.get(b.id)?.keys()||[])],rs=active(b,sec),trips=[...new Set(rs.map(r=>r.trip))],conflict=units.length>1||trips.length>1||!!(b.locked&&units.length)||trips.length>0&&[...(occ.get(b.id)?.values()||[])].some(v=>v&&!trips.includes(v));return {id:b.id,entry:b.entry,exit:b.exit,dir:b.dir,lane:b.lane||0,branch:!!b.branch,locked:!!b.locked,urban:!!b.urban,units,trips,platform:!!b.platform,state:conflict?"conflict":b.locked?"locked":units.length?"occupied":trips.length?"reserved":"free"}});const activeRoutes=routes.filter(r=>sec>=r.start&&sec<r.end).map(r=>({...r,unit:Number.isInteger(r.role)?mainline.fleet?.assignments(day).find(u=>u.index===r.role)?.unit:mainline.fleet?.unitFor(day,r.trip)}));cached={day,t:sec,states,rows,occ,activeRoutes,byId:new Map(rows.map(r=>[r.id,r]))};snapshotKey=key;return cached}
   const brake=Math.max(.15,vehicle.brake_m_s2-9.81*(model.spec.vertical.maxGradePermille||10)/1000),reaction=2,limit=Math.min(100,vehicle.max_speed_kmh||100)/3.6,stop=v=>reaction*v+v*v/(2*brake),speed=d=>Math.max(0,-brake*reaction+Math.sqrt((brake*reaction)**2+2*brake*Math.max(0,d)));
   function indication(id,t,states){
    const b=byId.get(id);if(!b){const q=prior.liveAspect?prior.liveAspect(id,t,states):prior.aspect(id,t),s=stationSignals.get(id);if(s&&q.trip){const p=s.y-(s.dir>0?-2.9:2.9),other=states.some(v=>v.tripId!==q.trip&&v.speed>.1&&v.cars?.some(c=>s.dir*(c.p[0]-s.x)>=0&&s.dir*(c.p[0]-s.x)<80&&Math.abs(c.p[1]-p)<1.5));if(other)return red("駅進路・実在線競合")}return q}
