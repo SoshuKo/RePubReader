@@ -102,7 +102,7 @@ const platform=id=>model.platforms.find(p=>p.id===id);
 ok(platform("53-D").length===300&&platform("64-D").length===220&&platform("60-D").length===160,"platform lengths");
 ok(model.tracks.some(t=>t.id==="KM-53-D-loop")&&model.tracks.some(t=>t.id==="KM-53-U-loop"),"Bilaytsa loops");
 ok(model.tracks.filter(t=>/^KM-G[1-6]$/.test(t.id)).length===6,"Goneiki depot roads");
-ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked).length===2,"Seran boundary locked");
+ok(model.tracks.filter(t=>t.kind==="boundary"&&!t.locked).length===2,"Seran connection in service");
 ok(model.observations.length===4,"places");
 
 // All-day frame: unique cars, no same-lane body overlap.

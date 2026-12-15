@@ -99,8 +99,8 @@ const KmrtCorridor=(()=>{
   // Seran-line junction boundary at Marianei (future stage; locked, no
   // Seran train or timetable is created here).
   const marianei=S.get("42").x;
-  addTrack("KM-42-SERAN-D","boundary",curve(marianei-900,marianei+900,-34,38,24),{locked:true});
-  addTrack("KM-42-SERAN-U","boundary",curve(marianei-900,marianei+900,-29.8,42.2,24),{locked:true});
+  addTrack("KM-42-SERAN-D","boundary",curve(marianei-900,marianei+900,-34,38,24));
+  addTrack("KM-42-SERAN-U","boundary",curve(marianei-900,marianei+900,-29.8,42.2,24));
   // Goneiki depot: lead, six storage roads, inspection / washing / charging.
   const depotX=span+1050,depotRoadY=[28,34,40,46,52,58];
   addTrack("KM-64-depot-lead","throat",[...curve(span+620,depotX,12.2,28),[depotX+330,28]]);
@@ -133,7 +133,7 @@ const KmrtCorridor=(()=>{
   const observations=[
    {id:"KM-goneiki-depot",label:"ゴネイキ車両基地",p:[depotX+165,43]},
    {id:"KM-bilaytsa-depot",label:"ビライツァ車両基地（KIRT共用）",p:[bilDepotX+165,37]},
-   {id:"KM-seran-boundary",label:"マリアネイ セラン線接続境界（鎖錠）",p:[marianei,2.1]},
+   {id:"KM-seran-boundary",label:"マリアネイ セラン線接続",p:[marianei,2.1]},
    {id:"KM-kirati-brt",label:"キラティ BRT接続境界",p:[S.get("63").x,-28]}
   ];
   for(const o of observations)nodes[o.id]=o.p;

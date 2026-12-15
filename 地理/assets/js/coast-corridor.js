@@ -401,8 +401,8 @@ const CoastCorridor=(()=>{
   addTrack("CB-0A-TSAPA","boundary",curve(darigi-200,darigi+1300,-8,-34,24),{locked:true});
   addTrack("CB-0E-KIRT-D","boundary",curve(seran+300,seran-1500,-8,-30,24),{locked:true});
   addTrack("CB-0E-KIRT-U","boundary",curve(seran+300,seran-1500,12.2,34,24),{locked:true});
-  addTrack("CB-0E-SERAN-D","boundary",curve(seran-200,seran+1400,-8,38,24),{locked:true});
-  addTrack("CB-0E-SERAN-U","boundary",curve(seran-200,seran+1400,-3.8,42.2,24),{locked:true});
+  addTrack("CB-0E-SERAN-D","boundary",curve(seran-200,seran+1400,-8,38,24));
+  addTrack("CB-0E-SERAN-U","boundary",curve(seran-200,seran+1400,-3.8,42.2,24));
   addTrack("CB-00-INTL","boundary",[[-2600,2.1],[-950,2.1]],{locked:true});
   addTrack("CB-11-INTL","boundary",[[span+950,2.1],[span+2600,2.1]],{locked:true});
   // Depots / stabling at the four terminals, sized from overnight demand.
@@ -455,7 +455,7 @@ const CoastCorridor=(()=>{
     p:[depotRoads[code].baseX+depotRoads[code].side*165,28+depotRoads[code].count*3]})),
    {id:"CB-ira-boundary",label:"イラー中央 ハヴァレイキ線・KIRT接続境界",p:[ira+700,2.1]},
    {id:"CB-darigi-boundary",label:"ダリギナセイ ツァパ線接続境界",p:[darigi+500,-20]},
-   {id:"CB-seran-boundary",label:"セラン中央 KIRT・セラン線接続境界（鎖錠）",p:[seran,2.1]},
+   {id:"CB-seran-boundary",label:"セラン中央 KIRT接続境界（鎖錠）・セラン線接続",p:[seran,2.1]},
    {id:"CB-myuneiki-brt",label:"ミュネイキ デュラベイBRT接続境界",p:[S.get("10").x,-28]}
   ];
   for(const o of observations)nodes[o.id]=o.p;

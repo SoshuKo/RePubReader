@@ -6,6 +6,7 @@ const StationScene={
  stationLabel(code,lines){const pair=StationScene.interchanges.find(p=>p.includes(code));if(!pair)return null;const find=id=>{const line=lines.find(l=>l.stations.some(s=>s[2]===id)),s=line?.stations.find(s=>s[2]===id);return s?{code:id,name:s[0],line:id.startsWith("M")?line.name:"幹線"}:null};const own=find(code),other=find(pair.find(id=>id!==code));return own&&other?{own,other}:null},
  select(code,mode,a){
   if(mode==="metro"){if(a.metro1&&/^M1-[0-6]$/.test(code))return {key:"metro1",place:code};if(a.metro2&&/^M2-[0-4]$/.test(code))return {key:"metro2",place:code};return null}
+  if(a.seran&&(a.seranPreferred&&["0E","42","27"].includes(code)||["40","41","43","45"].includes(code)))return {key:"seran",place:code};
   if(code==="27"&&a.arkei&&a.metro2)return {key:"metro2",place:"arkei"};
   if(a.kmrt&&(a.kmrtPreferred&&code==="53"||["60","61","42","62","63","64"].includes(code)))return {key:"kmrt",place:code};
   if(a.coast&&(a.coastPreferred&&["05","0A","0E"].includes(code)||["00","01","02","03","04","06","07","08","09","0B","0C","0D","0F","10","11"].includes(code)))return {key:"coast",place:code};

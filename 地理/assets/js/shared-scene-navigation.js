@@ -3,18 +3,18 @@ const SharedSceneNavigation=(()=>{
  const fields=["place","position","km","location","camera","zoom","follow","jump","caption","root"],cap=k=>k[0].toUpperCase()+k.slice(1);
  function catalog(lines,views,legacy){
   const groups=[],seen=new Set();
-  for(const [line,label] of [["ハヴァレイキ線","ハヴァレイキ線・旅客駅"],["湾岸線","湾岸線・旅客駅"],["KIRT貨物短絡線","KIRT旅客短絡線・旅客駅"],["KMRTゴネイキ線","KMRTゴネイキ線・旅客駅"],["地下鉄1号線","地下鉄1号線・旅客駅"],["地下鉄2号線","地下鉄2号線・旅客駅"]]){
-   const key=line==="ハヴァレイキ線"?"border":line==="湾岸線"?"coast":line==="KIRT貨物短絡線"?"kirt":line==="KMRTゴネイキ線"?"kmrt":line==="地下鉄1号線"?"metro1":"metro2";if(!views[key])continue;
-   const items=(lines.find(l=>l.name===line)?.stations||[]).map(([name,,id])=>({value:(key==="kirt"||key==="kmrt"||key==="coast"?key+":station:":"station:")+id,label:name+"駅"+(line==="ハヴァレイキ線"&&["20","05","27"].includes(id)?"（幹線）":line==="KIRT貨物短絡線"&&id==="05"?"（KIRT）":line==="KMRTゴネイキ線"&&id==="53"?"（KMRT）":line==="湾岸線"&&["05","0A","0E"].includes(id)?"（湾岸線）":id==="M1-0"?"（地下鉄1号線）":""),key,code:id}));groups.push({label,items});
+  for(const [line,label] of [["ハヴァレイキ線","ハヴァレイキ線・旅客駅"],["湾岸線","湾岸線・旅客駅"],["KIRT貨物短絡線","KIRT旅客短絡線・旅客駅"],["KMRTゴネイキ線","KMRTゴネイキ線・旅客駅"],["セラン線","セラン線・旅客駅"],["地下鉄1号線","地下鉄1号線・旅客駅"],["地下鉄2号線","地下鉄2号線・旅客駅"]]){
+   const key=line==="ハヴァレイキ線"?"border":line==="湾岸線"?"coast":line==="KIRT貨物短絡線"?"kirt":line==="KMRTゴネイキ線"?"kmrt":line==="セラン線"?"seran":line==="地下鉄1号線"?"metro1":"metro2";if(!views[key])continue;
+   const items=(lines.find(l=>l.name===line)?.stations||[]).map(([name,,id])=>({value:(key==="kirt"||key==="kmrt"||key==="coast"||key==="seran"?key+":station:":"station:")+id,label:name+"駅"+(line==="ハヴァレイキ線"&&["20","05","27"].includes(id)?"（幹線）":line==="KIRT貨物短絡線"&&id==="05"?"（KIRT）":line==="KMRTゴネイキ線"&&id==="53"?"（KMRT）":line==="湾岸線"&&["05","0A","0E"].includes(id)?"（湾岸線）":line==="セラン線"&&["0E","42","27"].includes(id)?"（セラン線）":id==="M1-0"?"（地下鉄1号線）":""),key,code:id}));groups.push({label,items});
   }
-  for(const [key,label] of [["metro1","都市圏・地下鉄1号線の施設"],["metro2","アーケイ・地下鉄2号線の施設"],["border","幹線・貨物駅・機関区・保線基地・車庫・支線など"],["kirt","KIRT・車両基地・待避線・KMRT接続など"],["kmrt","KMRT・車両基地・待避線・接続境界など"],["coast","湾岸線・車両基地・待避線・接続境界など"]]){
+  for(const [key,label] of [["metro1","都市圏・地下鉄1号線の施設"],["metro2","アーケイ・地下鉄2号線の施設"],["border","幹線・貨物駅・機関区・保線基地・車庫・支線など"],["kirt","KIRT・車両基地・待避線・KMRT接続など"],["kmrt","KMRT・車両基地・待避線・接続境界など"],["coast","湾岸線・車両基地・待避線・接続境界など"],["seran","セラン線・車両基地・信号場・接続境界など"]]){
    if(!views[key])continue;const items=[];
-   for(const o of legacy[key].place.options){const id=o.value;if(!id||id==="free"||id==="overview"||id.startsWith("line:")||/^M[12]-\d+$/.test(id)||["triportMain","yila","maridia","gijeikini","arkei"].includes(id)||lines.some(l=>["ハヴァレイキ線","湾岸線","KIRT貨物短絡線","KMRTゴネイキ線"].includes(l.name)&&l.stations.some(s=>s[2]===id)))continue;
+   for(const o of legacy[key].place.options){const id=o.value;if(!id||id==="free"||id==="overview"||id.startsWith("line:")||/^M[12]-\d+$/.test(id)||["triportMain","yila","maridia","gijeikini","arkei"].includes(id)||lines.some(l=>["ハヴァレイキ線","湾岸線","KIRT貨物短絡線","KMRTゴネイキ線","セラン線"].includes(l.name)&&l.stations.some(s=>s[2]===id)))continue;
     if(key==="border"&&seen.has(id))continue;seen.add(id);items.push({value:key+":"+id,label:o.textContent,key,code:id});
    }
    if(items.length)groups.push({label,items});
   }
-  const overview=[];if(views.border)overview.push({value:"border:overview",label:"ハヴァレイキ線 全線俯瞰",key:"border",code:"overview"});if(views.kirt)overview.push({value:"kirt:overview",label:"KIRT旅客短絡線 全線俯瞰",key:"kirt",code:"overview"});if(views.kmrt)overview.push({value:"kmrt:overview",label:"KMRTゴネイキ線 全線俯瞰",key:"kmrt",code:"overview"});if(views.coast)overview.push({value:"coast:overview",label:"湾岸線 全線俯瞰",key:"coast",code:"overview"});if(overview.length)groups.push({label:"全体表示",items:overview});
+  const overview=[];if(views.border)overview.push({value:"border:overview",label:"ハヴァレイキ線 全線俯瞰",key:"border",code:"overview"});if(views.kirt)overview.push({value:"kirt:overview",label:"KIRT旅客短絡線 全線俯瞰",key:"kirt",code:"overview"});if(views.kmrt)overview.push({value:"kmrt:overview",label:"KMRTゴネイキ線 全線俯瞰",key:"kmrt",code:"overview"});if(views.coast)overview.push({value:"coast:overview",label:"湾岸線 全線俯瞰",key:"coast",code:"overview"});if(views.seran)overview.push({value:"seran:overview",label:"セラン線 全線俯瞰",key:"seran",code:"overview"});if(overview.length)groups.push({label:"全体表示",items:overview});
   return groups;
  }
  function mount(doc,host,views,lines,callbacks,gestures){
@@ -36,7 +36,7 @@ const SharedSceneNavigation=(()=>{
    controls.camera.value=a.camera.value;
    const z=String(a.zoom.value||"1");if(!Array.from(controls.zoom.options).some(o=>o.value===z)){const el=opt(z,z+"倍");el.dataset.gesture="yes";controls.zoom.append(el)}for(const o of Array.from(controls.zoom.options))if(o.dataset.gesture==="yes"&&o.value!==z)o.remove();controls.zoom.value=z;
    const follow=Array.from(a.follow.options).map(o=>[o.value,o.textContent,o.disabled]);
-   if(main&&active!=="kirt"&&active!=="kmrt"&&active!=="coast"&&callbacks.mainlineUnits){
+   if(main&&active!=="kirt"&&active!=="kmrt"&&active!=="coast"&&active!=="seran"&&callbacks.mainlineUnits){
     const existing=new Set(follow.map(o=>o[0]));
     for(const unit of callbacks.mainlineUnits)if(!existing.has(unit))follow.push([unit,unit,false]);
    }

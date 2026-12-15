@@ -97,7 +97,8 @@ ok(platform("00-D").length===220&&platform("01-D").length===200&&platform("02-D"
 for(const st of model.stations)
  ok(model.tracks.some(t=>t.id==="CB-"+st.code+"-D-loop")&&model.tracks.some(t=>t.id==="CB-"+st.code+"-U-loop"),
   st.code+" passing loops");
-ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked).length===11,"locked boundaries");
+ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked).length===9,"locked boundaries");
+ok(model.tracks.filter(t=>t.kind==="boundary"&&!t.locked).length===2,"Seran connection in service");
 ok(model.observations.length===8,"places");
 for(const code of ["00","05","0E","11"])
  ok(model.depotRoads[code].count>=model.slotCount[code]+2,code+" depot capacity");
