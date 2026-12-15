@@ -15,6 +15,30 @@ const KirtControl=(()=>{
   const signals=blocks.map(b=>({id:b.id+"-S",block:b.id,dir:b.dir,x:b.entry,y:b.dir>0?-3.2:7.4}));
   const signalById=new Map(signals.map(s=>[s.id,s]));
   const halfLength=run=>run.family.cars*run.family.length/2;
+  const blockById=new Map(blocks.map(b=>[b.id,b]));
+  // Fast path for liveAspect: judge only the target and next block
+  // instead of rebuilding the full snapshot (all blocks x all states)
+  // on every animation frame, which at 10x speed meant a full
+  // snapshot per frame.  Results are identical to snapshot rows.
+  function occupiedIn(b,states){return states.filter(s=>s.tripId&&s.dir===b.dir&&s.trackId===(b.dir>0?"KI-D-main":"KI-U-main")&&
+      s.p[0]+halfLength(model.runById.get(s.tripId))>b.lo&&s.p[0]-halfLength(model.runById.get(s.tripId))<b.hi)}
+  function reservedIn(blockId,t,day){
+   reservations(day);
+   if(!reservationCache.byBlock){
+    reservationCache.byBlock=new Map();
+    for(const r of reservationCache.value){
+     if(!reservationCache.byBlock.has(r.block))reservationCache.byBlock.set(r.block,[]);
+     reservationCache.byBlock.get(r.block).push(r);
+    }
+   }
+   return (reservationCache.byBlock.get(blockId)||[]).filter(r=>t>=r.reservedFrom&&t<=r.reservedTo);
+  }
+  function blockState(b,t,states,day){
+   const occupied=occupiedIn(b,states),reserved=reservedIn(b.id,t,day);
+   const conflict=occupied.length>1||reserved.filter(r=>t>=r.enter&&t<=r.exit).length>1;
+   return {state:conflict?"conflict":occupied.length?"occupied":reserved.length?"reserved":"free",
+    units:[...new Set([...occupied.map(s=>s.unit),...reserved.map(r=>r.unit)])]};
+  }
 
   let reservationCache={key:"",value:null},routeCache={key:"",value:null};
   function reservations(day=0){
@@ -42,22 +66,28 @@ const KirtControl=(()=>{
      const st=model.stations.find(s=>s.code===e.code),trackId=model.trackIdAt(st.x,run.dir,run.service);
      const y=model.laneY(st.x,run.dir,run.service);
      out.push({id:run.id+"@"+e.code,name:st.name+" "+trackId,unit,trip:run.id,track:trackId,
-      start:e.arr*60+model.delayAt(run,st.x)-60,end:e.dep*60+(st.x<159110?model.delaySegment(run.id).before:model.delaySegment(run.id).after)+30,points:[[st.x-420,y],[st.x+420,y]],kind:"station"});
+      start:e.arr*60+model.delayAt(run,st.x)-60,end:e.dep*60+model.delayAt(run,st.x+run.dir*1)+30,points:[[st.x-420,y],[st.x+420,y]],kind:"station"});
     }
    }
    // Terminal throat moves between the running line and turnback slots.
    for(const unit of model.allUnits){
     const jobs=model.jobsForUnit(day,unit),role=model.roleForUnit(day,unit);
     if(!role?.slot)continue;
-    for(const {run} of jobs){
-     const st=model.stations.find(s=>s.code===role.slot.code);
-     out.push({id:unit+"-out-"+run.id,name:st.name+" 出庫進路",unit,trip:run.id,track:role.slot.code+"-throat",
-      start:model.actualStart(run)-180,end:model.actualStart(run),
-      points:[[role.slot.x,role.slot.y],[st.x,run.dir>0?0:4.2]],kind:"out"});
-     out.push({id:unit+"-in-"+run.id,name:st.name+" 入庫進路",unit,trip:run.id,track:role.slot.code+"-throat",
-      start:model.actualEnd(run),end:model.actualEnd(run)+180,
-      points:[[st.x,run.dir>0?0:4.2],[role.slot.x,role.slot.y]],kind:"in"});
-    }
+    jobs.forEach(({run},i)=>{
+     const from=model.stations.find(s=>s.code===run.events[0].code),
+      to=model.stations.find(s=>s.code===run.events.at(-1).code);
+     const loopY=dir=>dir>0?-8:12.2,off=role.slot.x-model.stations.find(s=>s.code===role.slot.code).x;
+     const prev=i?jobs[i-1].run:null,next=i+1<jobs.length?jobs[i+1].run:null;
+     // Through trains do not enter a turnback loop at the terminals.
+     if(prev?prev.events.at(-1).code===run.events[0].code:run.events[0].code===role.slot.code)
+      out.push({id:unit+"-out-"+run.id,name:from.name+" 出庫進路",unit,trip:run.id,track:from.code+"-throat-out",
+       start:model.actualStart(run)-180,end:model.actualStart(run),
+       points:[[from.x+off,loopY(run.dir)],[from.x,run.dir>0?0:4.2]],kind:"out"});
+     if(next?next.events[0].code===run.events.at(-1).code:run.events.at(-1).code===role.slot.code)
+      out.push({id:unit+"-in-"+run.id,name:to.name+" 入庫進路",unit,trip:run.id,track:to.code+"-throat-in",
+       start:model.actualEnd(run),end:model.actualEnd(run)+180,
+       points:[[to.x,run.dir>0?0:4.2],[to.x+off,loopY(run.dir)]],kind:"in"});
+    });
    }
    routeCache={key,value:out};return out;
   }
@@ -69,9 +99,24 @@ const KirtControl=(()=>{
    const resByBlock=new Map();
    for(const r of res){if(t<r.reservedFrom||t>r.reservedTo)continue;
     if(!resByBlock.has(r.block))resByBlock.set(r.block,[]);resByBlock.get(r.block).push(r)}
+   // Occupancy by inverse lookup (state -> candidate blocks)
+   // instead of blocks x states filtering; predicate is unchanged.
+   const occByBlock=new Map();
+   for(const s of states){
+    if(!s.tripId||s.trackId!==(s.dir>0?"KI-D-main":"KI-U-main"))continue;
+    const half=halfLength(model.runById.get(s.tripId));
+    const i0=Math.max(0,Math.floor((s.p[0]-half)/blockLength)-1);
+    const i1=Math.min(count-1,Math.floor((s.p[0]+half)/blockLength)+1);
+    for(let i=i0;i<=i1;i++){
+     const b=blocks[(s.dir>0?0:count)+i];
+     if(s.p[0]+half>b.lo&&s.p[0]-half<b.hi){
+      if(!occByBlock.has(b.id))occByBlock.set(b.id,[]);
+      occByBlock.get(b.id).push(s);
+     }
+    }
+   }
    const rows=blocks.map(b=>{
-    const occupied=states.filter(s=>s.tripId&&s.dir===b.dir&&s.trackId===(b.dir>0?"KI-D-main":"KI-U-main")&&
-      s.p[0]+halfLength(model.runById.get(s.tripId))>b.lo&&s.p[0]-halfLength(model.runById.get(s.tripId))<b.hi);
+    const occupied=occByBlock.get(b.id)||[];
     const reserved=resByBlock.get(b.id)||[];
     const conflict=occupied.length>1||reserved.filter(r=>t>=r.enter&&t<=r.exit).length>1;
     return {...b,state:conflict?"conflict":occupied.length?"occupied":reserved.length?"reserved":"free",
@@ -79,18 +124,54 @@ const KirtControl=(()=>{
      trips:[...new Set([...occupied.map(s=>s.tripId),...reserved.map(r=>r.trip)])]};
    });
    const activeRoutes=routes.filter(r=>t>=r.start&&t<=r.end);
-   const yardLocks=activeRoutes.filter(r=>r.kind==="in"||r.kind==="out").map(r=>({...r,conflict:false,conflicts:[]}));
-   const value={day,t,states,rows,activeRoutes,yardLocks,
-    conflicts:rows.filter(r=>r.state==="conflict").length};
+   // Route locking conflict: two different units holding the same track
+   // (station track, loop or depot throat) at the same time.
+   const byTrack=new Map();
+   for(const r of activeRoutes){
+    if(!byTrack.has(r.track))byTrack.set(r.track,[]);
+    byTrack.get(r.track).push(r);
+   }
+   let routeConflicts=0;
+   const core=r=>r.kind==="station"?[r.start+60,r.end-30]:[r.start,r.end];
+   for(const r of activeRoutes){
+    const [rs,re]=core(r);
+    r.conflicts=byTrack.get(r.track).filter(q=>{
+     if(q===r||q.unit===r.unit)return false;
+     const [qs,qe]=core(q);
+     if(Math.min(re,qe)-Math.max(rs,qs)<=0)return false;
+     const rx=r.points.map(pt=>pt[0]),qx=q.points.map(pt=>pt[0]);
+     return Math.min(Math.max(...rx),Math.max(...qx))-
+      Math.max(Math.min(...rx),Math.min(...qx))>0;
+    }).map(q=>q.id);
+    r.conflict=r.conflicts.length>0;
+    if(r.conflict)routeConflicts++;
+   }
+   const yardLocks=activeRoutes.filter(r=>r.kind==="in"||r.kind==="out")
+    .map(r=>({...r,conflict:r.conflict,conflicts:r.conflicts}));
+   const value={day,t,states,rows,activeRoutes,yardLocks,routeConflicts,
+    conflicts:rows.filter(r=>r.state==="conflict").length+routeConflicts};
    cache={key,value};return value;
   }
   function nearbySignals(x0,x1){return signals.filter(s=>s.x>=x0-600&&s.x<=x1+600)}
   function liveAspect(id,t,states,day=0){
-   const signal=signalById.get(id);if(!signal)return {aspect:"red"};
-   const snap=snapshot(day,t),row=snap.rows.find(r=>r.id===signal.block);
+   // Accept a block id as well as its signal id (block view aggregation
+   // passes block ids); signal ids are block id + "-S".
+   const signal=signalById.get(id)||signalById.get(id+"-S");
+   if(!signal)return {aspect:"red"};
+   const sts=states||model.frame(t,day),block=blockById.get(signal.block);
+   const row=block?blockState(block,t,sts,day):null;
    if(!row||row.state==="occupied"||row.state==="conflict")return {aspect:"red",block:signal.block};
-   const next=snap.rows.find(r=>r.dir===signal.dir&&r.index===row.index+signal.dir);
-   if(row.state==="reserved"||next?.state==="occupied"||next?.state==="conflict")return {aspect:"yellow",block:signal.block};
+   const nextIndex=block.index+signal.dir;
+   const nextBlock=nextIndex>=0&&nextIndex<count?blocks[(signal.dir>0?0:count)+nextIndex]:null;
+   const next=nextBlock?blockState(nextBlock,t,sts,day):null;
+   // A reservation held only by the train approaching this signal is
+   // its own route, not a reason for caution.
+   const approaching=sts
+    .filter(q=>q.tripId&&q.dir===signal.dir&&(signal.x-q.p[0])*signal.dir>=-100&&(signal.x-q.p[0])*signal.dir<=800)
+    .sort((a,b)=>Math.abs(signal.x-a.p[0])-Math.abs(signal.x-b.p[0]))[0];
+   const reservedByOther=row.state==="reserved"&&
+    row.units.some(u=>u!==approaching?.unit);
+   if(reservedByOther||next?.state==="occupied"||next?.state==="conflict")return {aspect:"yellow",block:signal.block};
    return {aspect:"green",block:signal.block};
   }
   const aspect=(id,t)=>liveAspect(id,t,model.frame(t,0),0);
@@ -104,7 +185,7 @@ const KirtControl=(()=>{
   const districtAt=x=>districts[clamp(Math.floor(x/districtLength),0,districtCount-1)];
   for(let t=0;t<86400;t+=60){
    const loads=new Array(districtCount).fill(0);
-   for(const s of model.frame(t,0))if(s.tripId)loads[districtAt(s.p[0]).index]+=Math.max(0,model.loadKw(s));
+   for(const s of (model.powerStates?model.powerStates(t):model.frame(t,0)))if(s.tripId)loads[districtAt(s.p[0]).index]+=Math.max(0,model.loadKw(s));
    districts.forEach((d,i)=>{d.peakKw=Math.max(d.peakKw,loads[i])});
   }
   for(const d of districts){

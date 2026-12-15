@@ -19,18 +19,24 @@ function createRailOperation(data){
   function pathBetween(a,b){const queue=[a],prev=new Map([[a,null]]);for(let i=0;i<queue.length;i++){const x=queue[i];if(x===b)break;for(const n of adjacency.get(x)||[]){if(prev.has(n.node))continue;prev.set(n.node,x);queue.push(n.node)}}if(!prev.has(b))throw Error("Unconnected route "+a+" "+b);const path=[];for(let x=b;x!==null;x=prev.get(x))path.push(x);return path.reverse()}
   function makePath(ids){let distance=0;const spans=[];for(let i=1;i<ids.length;i++){const a=ids[i-1],b=ids[i],edge=adjacency.get(a)?.find(x=>x.node===b)?.edge;if(!edge)throw Error("Unknown path "+a+" "+b);spans.push({a,b,edge,start:distance,end:distance+edge.length_m});distance+=edge.length_m}return {ids,spans,distance}}
   const points=line.profile.points.map(p=>[p.km*1000,p.rail_elevation_m]),gr=points.slice(1).map((p,i)=>(p[1]-points[i][1])/(p[0]-points[i][0]));
-  function elevation(x){let i=0;while(i<gr.length-1&&x>points[i+1][0])i++;let z=points[i][1]+gr[i]*(x-points[i][0]);const h=line.profile.vertical_curve_length_m/2;for(let j=Math.max(1,i);j<=Math.min(points.length-2,i+1);j++){const d=x-points[j][0];if(Math.abs(d)<h)z+=(gr[j]-gr[j-1])*(Math.max(0,d+h)**2/(4*h)-Math.max(d,0))}return z}
+  function elevation(x){let lo=0,hi=gr.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(x>points[m][0])lo=m;else hi=m-1}const i=lo;let z=points[i][1]+gr[i]*(x-points[i][0]);const h=line.profile.vertical_curve_length_m/2;for(let j=Math.max(1,i);j<=Math.min(points.length-2,i+1);j++){const d=x-points[j][0];if(Math.abs(d)<h)z+=(gr[j]-gr[j-1])*(Math.max(0,d+h)**2/(4*h)-Math.max(d,0))}return z}
   const M=perf.design_loaded_kg_per_car*perf.rotational_mass_factor,mass=perf.design_loaded_kg_per_car,r=perf.resistance_kn_per_car;
   const resistance=v=>(r.constant+r.linear_per_kmh*v*3.6+r.quadratic_per_kmh2*(v*3.6)**2)*1000;
   const runProfiles=new Map();
+  const solveGrids=new Map();
   function solve(from,to,cap,startM=stations.get(from).km*1000,endM=stations.get(to).km*1000){const x0=startM,x1=endM,D=Math.abs(x1-x0),n=Math.round(D/5),dx=D/n,dir=Math.sign(x1-x0);
-    const back=new Float64Array(n+1),speed=new Float64Array(n+1),time=new Float64Array(n+1),energy=new Float64Array(n+1),grade=new Float64Array(n);
-    for(let i=0;i<=n;i++){const x=x0+dir*dx*i;let lim=cap;for(const q of line.speed_restrictions)if(x>=q.from_km*1000-1e-6&&x<=q.to_km*1000+1e-6)lim=Math.min(lim,q.max_kmh);back[i]=lim/3.6;if(i<n)grade[i]=(elevation(x+dir*dx)-elevation(x))/dx;}
+    const back=new Float64Array(n+1),speed=new Float64Array(n+1),time=new Float64Array(n+1),energy=new Float64Array(n+1);
+    const gkey=from+"|"+to+"|"+x0+"|"+x1;let grid=solveGrids.get(gkey);
+    if(!grid){const grade=new Float64Array(n),limit=new Float64Array(n+1),wire=new Uint8Array(n);
+     for(let i=0;i<=n;i++){const x=x0+dir*dx*i;let lim=Infinity;for(const q of line.speed_restrictions)if(x>=q.from_km*1000-1e-6&&x<=q.to_km*1000+1e-6)lim=Math.min(lim,q.max_kmh);limit[i]=lim;if(i<n){grade[i]=(elevation(x+dir*dx)-elevation(x))/dx;wire[i]=(x0+dir*dx*(i+.5))>=line.physical_wire_start_km*1000?1:0}}
+     grid={grade,limit,wire};solveGrids.set(gkey,grid)}
+    const {grade,wire}=grid;
+    for(let i=0;i<=n;i++)back[i]=Math.min(cap,grid.limit[i])/3.6;
     back[n]=0;const brake=line.interlocking.ats_braking_target_m_s2;for(let i=n-1;i>=0;i--)back[i]=Math.min(back[i],Math.sqrt(back[i+1]**2+2*brake*dx));
     let peak=0;
-    for(let i=0;i<n;i++){const v=speed[i],wire=(x0+dir*dx*(i+.5))>=line.physical_wire_start_km*1000,continuous=wire?perf.continuous_motor_kw*perf.motor_count_per_car:(battery.discharge_continuous_kw_per_car-perf.aux_kw_per_car)*perf.traction_efficiency,power=peak<120?perf.peak_wheel_power_kw:continuous,force=Math.min(perf.starting_tractive_effort_kn*1000,power*1000/Math.max(v,.1)),a=Math.min(perf.starting_accel_kmh_s/3.6,(force-resistance(v)-mass*9.81*grade[i])/M);speed[i+1]=Math.min(back[i+1],Math.sqrt(Math.max(0,v*v+2*a*dx)));const dt=2*dx/(v+speed[i+1]);if(!Number.isFinite(dt))throw Error("Stalled "+from+" "+to);time[i+1]=time[i]+dt;if(force*v>continuous*1000&&speed[i+1]>v)peak+=dt;
+    for(let i=0;i<n;i++){const v=speed[i],continuous=wire[i]?perf.continuous_motor_kw*perf.motor_count_per_car:(battery.discharge_continuous_kw_per_car-perf.aux_kw_per_car)*perf.traction_efficiency,power=peak<120?perf.peak_wheel_power_kw:continuous,force=Math.min(perf.starting_tractive_effort_kn*1000,power*1000/Math.max(v,.1)),a=Math.min(perf.starting_accel_kmh_s/3.6,(force-resistance(v)-mass*9.81*grade[i])/M);speed[i+1]=Math.min(back[i+1],Math.sqrt(Math.max(0,v*v+2*a*dx)));const dt=2*dx/(v+speed[i+1]);if(!Number.isFinite(dt))throw Error("Stalled "+from+" "+to);time[i+1]=time[i]+dt;if(force*v>continuous*1000&&speed[i+1]>v)peak+=dt;
       const avg=(v+speed[i+1])/2,work=(.5*M*(speed[i+1]**2-v*v)+(resistance(avg)+mass*9.81*grade[i])*dx)/3600000;
-      energy[i+1]=energy[i]+(wire?0:Math.max(work,0)/perf.traction_efficiency-Math.min(Math.max(-work,0)*perf.regen_efficiency,battery.charge_peak_kw_per_car*dt/3600)+perf.aux_kw_per_car*dt/3600);
+      energy[i+1]=energy[i]+(wire[i]?0:Math.max(work,0)/perf.traction_efficiency-Math.min(Math.max(-work,0)*perf.regen_efficiency,battery.charge_peak_kw_per_car*dt/3600)+perf.aux_kw_per_car*dt/3600);
     }
     return {distance:D,dx,time,speed,energy,duration:time[n]};
   }

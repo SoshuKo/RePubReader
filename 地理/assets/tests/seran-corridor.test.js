@@ -79,7 +79,7 @@ for(const code of ["0E","40","42","45","27","44"])
   code+" passing loops");
 ok(!model.tracks.some(t=>t.id==="SR-41-D-loop"),"Kikaan main-line stop only");
 ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked).length===4,"locked boundaries");
-ok(model.tracks.filter(t=>t.kind==="boundary"&&!t.locked).length===4,"coast/KMRT connections in service");
+ok(model.tracks.filter(t=>t.kind==="boundary"&&!t.locked).length===6,"coast/KMRT connections in service");
 ok(model.observations.length===6,"places");
 for(const code of ["0E","27"])
  ok(model.depotRoads[code].count>=model.slotRoadsNeeded[code]+2,code+" depot capacity");

@@ -319,12 +319,14 @@ const SeranCorridor=(()=>{
   // released in this phase); the KIRT and Havareiki/metro-2 scenes keep
   // their own detailed layouts, so those boundaries stay locked here.
   const seranX=S.get("0E").x,mariaX=S.get("42").x,arkeiX=S.get("27").x;
-  addTrack("SR-0E-COAST-D","boundary",curve(seranX-200,seranX-1700,-8,38,24));
-  addTrack("SR-0E-COAST-U","boundary",curve(seranX-200,seranX-1700,-3.8,42.2,24));
+  addTrack("SR-0E-COAST-D","boundary",curve(seranX-320,seranX-1700,-16,-38,24));
+  addTrack("SR-0E-COAST-U","boundary",curve(seranX-320,seranX-1700,-11.8,-33.8,24));
   addTrack("SR-0E-KIRT-D","boundary",curve(seranX+300,seranX-1500,-8,-30,24),{locked:true});
-  addTrack("SR-0E-KIRT-U","boundary",curve(seranX+300,seranX-1500,12.2,34,24),{locked:true});
-  addTrack("SR-42-KMRT-D","boundary",curve(mariaX-900,mariaX+900,-34,38,24));
-  addTrack("SR-42-KMRT-U","boundary",curve(mariaX-900,mariaX+900,-29.8,42.2,24));
+  addTrack("SR-0E-KIRT-U","boundary",curve(seranX+300,seranX-1500,12.2,24,24),{locked:true});
+  addTrack("SR-42-KMRT-DW","boundary",curve(mariaX-1500,mariaX-400,-34,-8,24));
+  addTrack("SR-42-KMRT-UW","boundary",curve(mariaX-1500,mariaX-400,-29.8,-3.8,24));
+  addTrack("SR-42-KMRT-DE","boundary",curve(mariaX+400,mariaX+1500,12.2,38,24));
+  addTrack("SR-42-KMRT-UE","boundary",curve(mariaX+400,mariaX+1500,16.4,42.2,24));
   addTrack("SR-27-HV-D","boundary",curve(arkeiX-300,arkeiX+1500,-8,-30,24),{locked:true});
   addTrack("SR-27-HV-U","boundary",curve(arkeiX-300,arkeiX+1500,12.2,34,24),{locked:true});
   // Stabling at both terminals, sharing the existing Seran Central depot
@@ -351,7 +353,7 @@ const SeranCorridor=(()=>{
     addTrack("SR-"+code+"-ladder-"+i,"throat",curve(baseX-d.side*(160-i*12),baseX+d.side*40,ys[i-1],ys[i],18));
   }
   for(const st of stations){
-   const length=st.mark==="hub"?220:st.mark==="rapid"?200:160;
+   const length=st.mark==="hub"?220:st.mark==="rapid"?200:st.code==="42"?180:160;
    platforms.push({id:st.code+"-D",x:st.x,y:0,edgeSide:-1,length});
    platforms.push({id:st.code+"-U",x:st.x,y:4.2,edgeSide:1,length});
    if(loopStations.includes(st.code)){
@@ -491,14 +493,16 @@ const SeranCorridor=(()=>{
    }
    return run.scheduledTimeAt(x)+delayAt(run,x);
   }
-  const actualStart=run=>run.start+delayAt(run,run.nodes[0].x);
-  const actualEnd=run=>run.end+(plan?.signalStop?.tripId===run.tripId?plan.signalStop.totalDelay:delayAt(run,run.nodes.at(-1).x));
+  const actualStart=run=>run.start+delayAt(run,run.nodes[0].x+run.dir*1);
+  const actualEnd=run=>run.end+(plan?.signalStop?.tripId===run.tripId?plan.signalStop.totalDelay:delayAt(run,run.nodes.at(-1).x-run.dir*1));
   function actualTrip(trip){
    const legs=tripLegs.get(trip.id);if(!legs)return trip;
-   let shift=0;
+   let arrShift=0,depShift=0;
    return {...trip,events:trip.events.map(e=>{
-    if(S.has(e.code))shift=Math.max(shift,delayAt(legs[0],S.get(e.code).x)/60);
-    return {...e,arr:e.arr+shift,dep:e.dep+shift};
+    if(S.has(e.code)){const x=S.get(e.code).x,run=legs[0];
+     arrShift=Math.max(arrShift,delayAt(run,x-run.dir)/60);
+     depShift=Math.max(depShift,delayAt(run,x+run.dir)/60,arrShift);}
+    return {...e,arr:e.arr+arrShift,dep:e.dep+depShift};
    })};
   }
 
@@ -620,6 +624,17 @@ const SeranCorridor=(()=>{
    const p=alignment.mapPoint(clamp(s.p[0],0,span),s.p[1]);
    return {x:p[0],y:p[1],at,from,to,next:actual.events.find(e=>e.stop&&e.dep>m)?.name,unit,speed:s.speed};
   }
+  // Lightweight states for power sizing: position/speed/accel of active
+  // runs only, without building vehicle geometry for every formation.
+  function powerStates(t){
+   const out=[];
+   for(const run of runs){
+    if(t<actualStart(run)||t>actualEnd(run))continue;
+    const q=actualAt(run,t);
+    out.push({tripId:run.tripId||run.id,legId:run.id,unit:"",p:[q.x,0],speed:q.v*3.6,accel:q.a||0});
+   }
+   return out;
+  }
   function loadKw(state){
    const v=state.speed/3.6,a=state.accel||0;
    const resistance=family.mass*9.80665*(0.003+gradeAt(clamp(state.p[0],0,span)))+6.5*v*v;
@@ -628,11 +643,12 @@ const SeranCorridor=(()=>{
    return clamp(traction,-family.continuousKw*0.55,family.continuousKw)+120;
   }
 
-  return {spec,stations,signalBox,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
+    const stationProfiles={"0E":{scale:"hub",kind:"urban"},"40":{scale:"town",kind:"farmland"},"42":{scale:"town",kind:"mountain"},"45":{scale:"town",kind:"steppe"},"27":{scale:"hub",kind:"urban"}};
+  return {spec,stations,stationProfiles,signalBox,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,sectionIndex,runs,runById,tripLegs,roles,allUnits,reserves,
    family,unitCount,slotCount,slotRoadsNeeded,depotRoads,turnaround:TURNAROUND,unitCycles,
    frame,roster,mapPosition,actualTrip,actualAt,actualTimeAt,actualStart,actualEnd,
-   unitFor,roleForUnit,jobsForUnit,loadKw,setPlan,
+   unitFor,roleForUnit,jobsForUnit,loadKw,powerStates,setPlan,
    get plan(){return plan},get revision(){return revision},
    hasTrip:id=>tripLegs.has(id),delayOf,delayAt,
    delaySegment:id=>({before:delayOf(id),after:delayOf(id)})};

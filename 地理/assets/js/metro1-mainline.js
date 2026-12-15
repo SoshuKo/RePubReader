@@ -30,7 +30,7 @@ function createMainline(engine,design,trips){
  return {frame,jobs,reservations,report,design};
 }
 function createCorridor(engine,design,trips){
- const D=design,L=D.length_m,N=D.cars_per_unit,half=L*N/2,C=D.corridor,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),axis=engine.mainlineX,unaxis=engine.mainlineAxis,T=new Map(engine.tracks.map(t=>[t.id,t.points])),physical=p=>[axis(p[0]),p[1],p[2]],dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+ const D=design,L=D.length_m,N=D.cars_per_unit,half=L*N/2,C=D.corridor,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),axis=engine.mainlineX,unaxis=engine.mainlineAxis,T=new Map(engine.tracks.map(t=>[t.id,t.points])),physical=p=>[axis(p[0]),p[1],p[2]],dist=(a,b)=>{const dx=a[0]-b[0],dy=a[1]-b[1],dz=(a[2]||0)-(b[2]||0);return Math.sqrt(dx*dx+dy*dy+dz*dz)};
  const paths={};
  function path(parts){const pts=[];for(const part of parts){if(pts.length&&dist(pts.at(-1),part[0])>1e-7)throw Error("Disconnected corridor");pts.push(...(pts.length?part.slice(1):part))}const points=pts.map(physical),cum=[0];for(let i=1;i<points.length;i++)cum.push(cum.at(-1)+dist(points[i],points[i-1]));return {points,cum,length:cum.at(-1)}}
  for(const [dir,i,id] of [["down",0,"HV-D"],["up",1,"HV-U"]]){

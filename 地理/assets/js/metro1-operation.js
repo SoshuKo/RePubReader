@@ -4,14 +4,14 @@ function createMetro1(data,trips,options){
  options=options||{};
  const D=data.line,S={...data.schedule,yardMoves:data.schedule.moves,initial_reserves:Object.keys(data.schedule.reserves),reserve_tracks:data.schedule.reserves},L=data.vehicle.length_over_couplers_mm/1000,N=data.vehicle.cars_per_unit,half=N*L/2,stations=new Map(D.stations.map(s=>[s.id,s])),nodes=new Map(),tracks=[],byTrip=new Map(),roles=new Map(),stationPath=new Map(),byRole=new Map(),yardPaths=new Map(),total=D.length_m;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,f)=>a+(b-a)*f;
- function elevation(x){const p=D.vertical_profile;let i=0;while(i<p.length-2&&x>p[i+1][0])i++;let z=lerp(p[i][1],p[i+1][1],(x-p[i][0])/(p[i+1][0]-p[i][0])),h=D.vertical_curve_length_m/2;for(let j=Math.max(1,i);j<=Math.min(p.length-2,i+1);j++){const q=x-p[j][0];if(Math.abs(q)<h){const g0=(p[j][1]-p[j-1][1])/(p[j][0]-p[j-1][0]),g1=(p[j+1][1]-p[j][1])/(p[j+1][0]-p[j][0]);z+=(g1-g0)*(Math.max(0,q+h)**2/(4*h)-Math.max(q,0))}}return z}
+ const vp=D.vertical_profile,vpSlopes=vp.slice(1).map((q,i)=>(q[1]-vp[i][1])/(q[0]-vp[i][0]));function elevation(x){const p=vp;let lo=0,hi=p.length-2;while(lo<hi){const m=(lo+hi+1)>>1;if(x>p[m][0])lo=m;else hi=m-1}const i=lo;let z=lerp(p[i][1],p[i+1][1],(x-p[i][0])/(p[i+1][0]-p[i][0])),h=D.vertical_curve_length_m/2;for(let j=Math.max(1,i);j<=Math.min(p.length-2,i+1);j++){const q=x-p[j][0];if(Math.abs(q)<h)z+=(vpSlopes[j]-vpSlopes[j-1])*(Math.max(0,q+h)**2/(4*h)-Math.max(q,0))}return z}
  const pt=(x,y,z=elevation(x))=>[x,y,z],cosine=f=>(1-Math.cos(Math.PI*clamp(f,0,1)))/2;
  function line(a,b){return [a,b]}
  function curve(a,b){const n=Math.max(2,Math.ceil(Math.abs(b[0]-a[0])/3));return Array.from({length:n+1},(_,i)=>{const f=i/n,x=lerp(a[0],b[0],f);return pt(x,lerp(a[1],b[1],cosine(f)),elevation(x))})}
  function join(...parts){return parts.flatMap((p,i)=>i?p.slice(1):p)}
- function path(points){const cum=[0];for(let i=1;i<points.length;i++)cum.push(cum[i-1]+Math.hypot(...points[i].map((v,j)=>v-points[i-1][j])));return {points,cum,length:cum.at(-1)}}
+ function path(points){const cum=[0];for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];cum.push(cum[i-1]+Math.sqrt(dx*dx+dy*dy+dz*dz))}return {points,cum,length:cum.at(-1)}}
  function sample(p,d){let i=1;if(d<0)i=1;else if(d>=p.length)i=p.points.length-1;else{let lo=1,hi=p.cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(p.cum[m]<d)lo=m+1;else hi=m}i=lo}
-  const a=p.points[i-1],b=p.points[i],len=p.cum[i]-p.cum[i-1],f=(d-p.cum[i-1])/len;return {p:a.map((v,j)=>lerp(v,b[j],f)),u:b.map((v,j)=>(v-a[j])/len)}}
+  const a=p.points[i-1],b=p.points[i],len=p.cum[i]-p.cum[i-1],f=(d-p.cum[i-1])/len;return {p:[lerp(a[0],b[0],f),lerp(a[1],b[1],f),lerp(a[2],b[2],f)],u:[(b[0]-a[0])/len,(b[1]-a[1])/len,(b[2]-a[2])/len]}}
  function register(id,p,kind){tracks.push({id,kind,points:p});return p}
  for(const s of D.stations){for(let i=0;i<s.track_count;i++)nodes.set(s.id+"-P"+(i+1),pt(s.chainage_m,s.track_offsets_m[i]));}
  const trackIds=s=>Array.from({length:s.track_count},(_,i)=>s.id+"-P"+(i+1));

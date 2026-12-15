@@ -133,7 +133,7 @@ SR-A/SR-Bは2日で入替わる循環、SR-C/SR-Dは単日安定循環。
 ## 変更ファイル
 - 新規：`assets/js/seran-corridor.js`、`seran-control.js`、`seran-dispatch.js`、
   `seran-view.js`、`assets/tests/seran-corridor.test.js`、本記録。
-- 変更：`realtimemap.html`（スクリプト・パネル・閉塞/配線欄、キャッシュ版081）、
+- 変更：`realtimemap.html`（スクリプト・パネル・閉塞/配線欄、キャッシュ版は後続工程で更新（現行はHTML参照））、
   `assets/js/transport.js`、`station-scene.js`、`shared-scene-navigation.js`、
   `coast-corridor.js`・`kmrt-corridor.js`（接続境界の解錠とラベル）、
   対応する湾岸線・KMRTテストの境界期待値、`rail-development-handoff.md`。
@@ -159,3 +159,10 @@ SR-A/SR-Bは2日で入替わる循環、SR-C/SR-Dは単日安定循環。
 - 距離差異は地図監査により原典237.02kmを採用して解消した（第082版相当）。
 - 給電・ATS・閉塞は等価モデルとサンプル照合であり、運転安全認証ではない。
 - 大きな遅延時の構内喉部競合は所定時刻基準の検証範囲外。
+
+## 第083版相当の追記（別ブランチ未統合）
+
+- カスタム運転整理（任意列車の追加遅延・途中駅停車延長）を追加し、
+  停車延長では到着定刻・発車以降遅延となるよう表示を分離した。
+- 運用日は共通468日周期（4路線36日・幹線26日の最小公倍数）に統一した。
+- 閉塞図現示集計の不具合を修正した。

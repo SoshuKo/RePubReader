@@ -96,11 +96,15 @@ const KmrtCorridor=(()=>{
    addTrack("KM-"+st.code+"-XW","crossover",[[st.x-720,0],[st.x-560,4.2]],{locked:true});
    addTrack("KM-"+st.code+"-XE","crossover",[[st.x+560,4.2],[st.x+720,0]],{locked:true});
   }
-  // Seran-line junction boundary at Marianei (future stage; locked, no
+  // Seran-line junction boundary at Marianei (unlocked in the Seran stage; no
   // Seran train or timetable is created here).
   const marianei=S.get("42").x;
-  addTrack("KM-42-SERAN-D","boundary",curve(marianei-900,marianei+900,-34,38,24));
-  addTrack("KM-42-SERAN-U","boundary",curve(marianei-900,marianei+900,-29.8,42.2,24));
+  // Stubs diverge from the loop tracks outside the platform area; the
+  // shared station tracks themselves carry the Seran-line connection.
+  addTrack("KM-42-SERAN-DW","boundary",curve(marianei-1500,marianei-400,-34,-8,24));
+  addTrack("KM-42-SERAN-UW","boundary",curve(marianei-1500,marianei-400,-29.8,-3.8,24));
+  addTrack("KM-42-SERAN-DE","boundary",curve(marianei+400,marianei+1500,12.2,38,24));
+  addTrack("KM-42-SERAN-UE","boundary",curve(marianei+400,marianei+1500,16.4,42.2,24));
   // Goneiki depot: lead, six storage roads, inspection / washing / charging.
   const depotX=span+1050,depotRoadY=[28,34,40,46,52,58];
   addTrack("KM-64-depot-lead","throat",[...curve(span+620,depotX,12.2,28),[depotX+330,28]]);
@@ -116,6 +120,10 @@ const KmrtCorridor=(()=>{
    const dy=st.code==="53"?-8:0,uy=st.code==="53"?12.2:4.2;
    platforms.push({id:st.code+"-D",x:st.x,y:dy,edgeSide:-1,length});
    platforms.push({id:st.code+"-U",x:st.x,y:uy,edgeSide:1,length});
+   if(st.code==="53"){
+    platforms.push({id:"53-D-main",x:st.x,y:0,edgeSide:-1,length:300});
+    platforms.push({id:"53-U-main",x:st.x,y:4.2,edgeSide:1,length:300});
+   }
    if(["42","62","63","64"].includes(st.code)){
     platforms.push({id:st.code+"-D-loop",x:st.x,y:-8,edgeSide:1,length:180});
     platforms.push({id:st.code+"-U-loop",x:st.x,y:12.2,edgeSide:-1,length:180});
@@ -326,9 +334,18 @@ const KmrtCorridor=(()=>{
   // --- Dispatch plan hook ---------------------------------------------------
   let plan=null,revision=0;
   function setPlan(next){plan=next;revision++;frameCache.key="";}
-  const delayOf=id=>plan?.delays?.get(id)||0;
+  const sections=stations.length-1;
+  const sectionIndex=x=>{let i=0;while(i<sections-1&&x>=stations[i+1].x)i++;return i};
+  const delaySegmentsOf=run=>plan?.delaySegments?.get(run.id)||null;
+  function delayAt(run,x){
+   const seg=delaySegmentsOf(run);if(!seg)return 0;
+   return seg[sectionIndex(clamp(x,0,spec.lengthM-1))];
+  }
+  const delayOf=id=>{
+   const run=runById.get(id);if(!run)return 0;
+   const seg=delaySegmentsOf(run);return seg?Math.max(0,...seg):0;
+  };
   const delaySegment=id=>({before:delayOf(id),after:delayOf(id)});
-  const delayAt=(run,x)=>delayOf(run.id);
   function actualAt(run,t){
    const stop=plan?.signalStop;
    if(stop&&stop.tripId===run.id){
@@ -338,25 +355,46 @@ const KmrtCorridor=(()=>{
     if(t<stop.accelEnd){const tau=t-stop.stopEnd;return {x:stop.x+.5*stop.accel*tau*tau,v:stop.accel*tau,a:stop.accel,ats:true}}
     return run.scheduledAt(t-stop.totalDelay);
    }
-   return run.scheduledAt(t-delayOf(run.id));
+   const seg=delaySegmentsOf(run);
+   if(!seg)return run.scheduledAt(t);
+   for(let i=1;i<run.nodes.length;i++){
+    const node=run.nodes[i];
+    const secBefore=sectionIndex(clamp(node.x-run.dir*1,0,spec.lengthM-1));
+    const secAfter=sectionIndex(clamp(node.x+run.dir*1,0,spec.lengthM-1));
+    const hold=seg[secAfter]-seg[secBefore];
+    if(hold>0){
+     const holdStart=node.arr+seg[secBefore],holdEnd=node.dep+seg[secBefore]+hold;
+     if(t>=holdStart&&t<holdEnd)return {x:node.x,v:0,a:0,station:node.code,held:true};
+    }
+   }
+   let tau=t-seg[sectionIndex(clamp(run.nodes[0].x,0,spec.lengthM-1))];
+   for(let k=0;k<3;k++){const q=run.scheduledAt(tau);tau=t-delayAt(run,q.x)}
+   return run.scheduledAt(tau);
   }
   function actualTimeAt(run,x){
    const stop=plan?.signalStop;
    if(stop&&stop.tripId===run.id){
-    if(x<stop.x-stop.brakeDist)return run.scheduledTimeAt(x);
-    if(x<stop.x){const d=x-(stop.x-stop.brakeDist);return stop.brakeStart+(stop.passSpeed-Math.sqrt(Math.max(0,stop.passSpeed**2-2*stop.brake*d)))/stop.brake}
-    if(x===stop.x)return stop.stopStart;
-    if(x<stop.x+stop.accelDist)return stop.stopEnd+Math.sqrt(2*(x-stop.x)/stop.accel);
+    const rel=(x-stop.x)*run.dir;
+    if(rel<-stop.brakeDist)return run.scheduledTimeAt(x);
+    if(rel<0){const d=rel+stop.brakeDist;return stop.brakeStart+(stop.passSpeed-Math.sqrt(Math.max(0,stop.passSpeed**2-2*stop.brake*d)))/stop.brake}
+    if(rel===0)return stop.stopStart;
+    if(rel<stop.accelDist)return stop.stopEnd+Math.sqrt(2*rel/stop.accel);
     return run.scheduledTimeAt(x)+stop.totalDelay;
    }
-   return run.scheduledTimeAt(x)+delayOf(run.id);
+   return run.scheduledTimeAt(x)+delayAt(run,x);
   }
-  const actualStart=run=>run.start+delayOf(run.id);
-  const actualEnd=run=>run.end+(plan?.signalStop?.tripId===run.id?plan.signalStop.totalDelay:delayOf(run.id));
+  const actualStart=run=>run.start+delayAt(run,run.nodes[0].x+run.dir*1);
+  const actualEnd=run=>run.end+(plan?.signalStop?.tripId===run.id?plan.signalStop.totalDelay:delayAt(run,run.nodes.at(-1).x-run.dir*1));
   function actualTrip(trip){
    const run=runById.get(trip.id);if(!run)return trip;
-   const d=delayOf(trip.id)/60;
-   return {...trip,events:trip.events.map(e=>({...e,arr:e.arr+d,dep:e.dep+d}))};
+   let arrShift=0,depShift=0;
+   return {...trip,events:trip.events.map(e=>{
+    let ownArr,ownDep;
+    if(S.has(e.code)){const x=S.get(e.code).x;ownArr=delayAt(run,x-run.dir);ownDep=delayAt(run,x+run.dir)}
+    else ownArr=ownDep=delayOf(trip.id);
+    arrShift=Math.max(arrShift,ownArr);depShift=Math.max(depShift,ownDep,arrShift);
+    return {...e,arr:e.arr+arrShift/60,dep:e.dep+depShift/60};
+   })};
   }
 
   function carsFor(unit,fam,x,y,dir,speed,status,familyName,service){
@@ -408,7 +446,7 @@ const KmrtCorridor=(()=>{
   }
   function stateForRun(run,unit,t){
    const q=actualAt(run,t),y=laneY(q.x,run.dir,run.service);
-   const delay=plan?.signalStop?.tripId===run.id?(t<plan.signalStop.brakeStart?0:Math.min(plan.signalStop.totalDelay,Math.max(0,t-run.scheduledTimeAt(q.x)))):delayOf(run.id);
+   const delay=plan?.signalStop?.tripId===run.id?(t<plan.signalStop.brakeStart?0:Math.min(plan.signalStop.totalDelay,Math.max(0,t-run.scheduledTimeAt(q.x)))):delayAt(run,q.x);
    const status=q.signalStop?"信号停止":q.v>0.1?"営業走行":"途中停車";
    return {unit,tripId:run.id,service:run.service,dir:run.dir,p:[q.x,y],speed:q.v*3.6,accel:q.a||0,status,
     track:q.station?S.get(q.station).name+" "+trackIdAt(q.x,run.dir,run.service):trackIdAt(q.x,run.dir,run.service),
@@ -517,6 +555,17 @@ const KmrtCorridor=(()=>{
    return kmCars(unit,alinarCenterX+offset,alinarY,dir,dir>0?60:60,"併結走行")
     .map(car=>({...car,coupledUnit:unit}));
   }
+  // Lightweight states for power sizing: position/speed/accel of active
+  // runs only, without building vehicle geometry for every formation.
+  function powerStates(t){
+   const out=[];
+   for(const run of runs){
+    if(t<actualStart(run)||t>actualEnd(run))continue;
+    const q=actualAt(run,t);
+    out.push({tripId:run.tripId||run.id,legId:run.id,unit:"",p:[q.x,0],speed:q.v*3.6,accel:q.a||0});
+   }
+   return out;
+  }
   function loadKw(state){
    const v=state.speed/3.6,a=state.accel||0;
    const resistance=family.mass*9.80665*(0.003+gradeAt(clamp(state.p[0],0,span)))+5.5*v*v;
@@ -525,14 +574,15 @@ const KmrtCorridor=(()=>{
    return clamp(traction,-family.continuousKw*0.55,family.continuousKw)+90;
   }
 
-  return {spec,stations,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
+    const stationProfiles={"53":{scale:"city",kind:"town"},"42":{scale:"town",kind:"mountain"},"62":{scale:"town",kind:"mountain"},"63":{scale:"town",kind:"mountain"},"64":{scale:"city",kind:"mountain"}};
+  return {spec,stations,stationProfiles,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,runs,runById,roles,allUnits,reserves,
    families:{f12:family,klv:klvFamily},family,couplings,couplingByRun,
    effectiveStart,effectiveEnd,startTerminal,endTerminal,
    frame,roster,mapPosition,actualTrip,actualAt,actualTimeAt,actualStart,actualEnd,
-   unitFor,roleForUnit,jobsForUnit,loadKw,setPlan,coupledCarsForKirt,
+   unitFor,roleForUnit,jobsForUnit,loadKw,powerStates,setPlan,coupledCarsForKirt,
    get plan(){return plan},get revision(){return revision},
-   hasTrip:id=>runById.has(id),delayOf,delayAt,delaySegment};
+   hasTrip:id=>runById.has(id),delayOf,delayAt,delaySegment,sectionIndex};
  }
  return {create,traces,elevationKnots};
 })();

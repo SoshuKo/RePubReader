@@ -1,5 +1,5 @@
 // KIRT view: the shared Tsapa/Havareiki local renderer, with KIRT stations,
-// Bilaytsa depot and the locked KMRT connection boundary as places.
+// Bilaytsa depot and the KMRT connection boundary as places.
 const KirtView=(()=>{
  function mount(model,fleet,els){
   const view=LocalRailScene.mount(model,fleet,els,{

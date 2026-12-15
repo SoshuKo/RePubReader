@@ -392,17 +392,17 @@ const CoastCorridor=(()=>{
    addTrack("CB-"+st.code+"-XW","crossover",[[st.x-720,0],[st.x-560,4.2]],{locked:true});
    addTrack("CB-"+st.code+"-XE","crossover",[[st.x+560,4.2],[st.x+720,0]],{locked:true});
   }
-  // Connection boundaries (locked; the other lines keep their own scenes).
+  // Connection boundaries (Seran link unlocked; others locked; the other lines keep their own scenes).
   const ira=S.get("05").x,seran=S.get("0E").x,darigi=S.get("0A").x;
   addTrack("CB-05-KIRT-D","boundary",curve(ira-300,ira+1500,-8,-30,24),{locked:true});
   addTrack("CB-05-KIRT-U","boundary",curve(ira-300,ira+1500,12.2,34,24),{locked:true});
   addTrack("CB-05-HV-D","boundary",curve(ira+300,ira+1700,0,-22,24),{locked:true});
   addTrack("CB-05-HV-U","boundary",curve(ira+300,ira+1700,4.2,-17.8,24),{locked:true});
-  addTrack("CB-0A-TSAPA","boundary",curve(darigi-200,darigi+1300,-8,-34,24),{locked:true});
+  addTrack("CB-0A-TSAPA","boundary",curve(darigi+320,darigi+1700,-8,-34,24),{locked:true});
   addTrack("CB-0E-KIRT-D","boundary",curve(seran+300,seran-1500,-8,-30,24),{locked:true});
   addTrack("CB-0E-KIRT-U","boundary",curve(seran+300,seran-1500,12.2,34,24),{locked:true});
-  addTrack("CB-0E-SERAN-D","boundary",curve(seran-200,seran+1400,-8,38,24));
-  addTrack("CB-0E-SERAN-U","boundary",curve(seran-200,seran+1400,-3.8,42.2,24));
+  addTrack("CB-0E-SERAN-D","boundary",curve(seran+320,seran+1700,-16,-38,24));
+  addTrack("CB-0E-SERAN-U","boundary",curve(seran+320,seran+1700,-11.8,-33.8,24));
   addTrack("CB-00-INTL","boundary",[[-2600,2.1],[-950,2.1]],{locked:true});
   addTrack("CB-11-INTL","boundary",[[span+950,2.1],[span+2600,2.1]],{locked:true});
   // Depots / stabling at the four terminals, sized from overnight demand.
@@ -426,7 +426,7 @@ const CoastCorridor=(()=>{
     addTrack("CB-"+code+"-G"+(i+1),"storage",[[x0,y],[x1,y]]);
    });
    for(let i=1;i<ys.length;i++)
-    addTrack("CB-"+code+"-ladder-"+i,"throat",curve(baseX-d.side*(160-i*12),baseX+d.side*40,ys[i-1],ys[i],18));
+    addTrack("CB-"+code+"-ladder-"+i,"throat",curve(baseX-d.side*(260-i*12),baseX+d.side*40,ys[i-1],ys[i],18));
   }
   for(const st of stations){
    const length=st.mark==="hub"?220:st.mark==="rapid"?200:160;
@@ -470,6 +470,18 @@ const CoastCorridor=(()=>{
    facilities.equipment.push({x:x0+70,y:28+d.count*6-2,w:18,d:8,h:3.2,kind:"charger"});
    facilities.sites.push({id:"CB-depot-"+code,
     switches:d.ys.map((y,i)=>({x:d.baseX-d.side*(60-i*12),y}))});
+  }
+  // Port equipment at the bay terminals: quay, water, container stacks
+  // and portal cranes on the seaward side of the station.
+  for(const code of ["00","0E","11"]){
+   const st=S.get(code);
+   facilities.surfaces.push({x:st.x-420,y:-64,w:840,d:22,kind:"water"});
+   facilities.surfaces.push({x:st.x-420,y:-42,w:840,d:10,kind:"quay"});
+   for(let i=0;i<6;i++)
+    facilities.equipment.push({x:st.x-360+i*120,y:-38,w:44,d:7,h:3.4,kind:"container"});
+   for(const dx of [-240,60])
+    facilities.equipment.push({x:st.x+dx,y:-46,w:70,d:16,h:26,kind:"crane"});
+   facilities.buildings.push({x:st.x-160,y:-34,w:190,d:9,h:7,kind:"shed"});
   }
   facilities.surfaces.push({x:S.get("10").x-260,y:-46,w:520,d:18,kind:"road"});
   facilities.buildings.push({x:S.get("10").x-120,y:-42,w:160,d:10,h:5,kind:"shed"});
@@ -568,22 +580,22 @@ const CoastCorridor=(()=>{
    }
    return run.scheduledTimeAt(x)+delayAt(run,x);
   }
-  const actualStart=run=>run.start+delayAt(run,run.nodes[0].x);
-  const actualEnd=run=>run.end+(plan?.signalStop?.tripId===run.tripId?plan.signalStop.totalDelay:delayAt(run,run.nodes.at(-1).x));
+  const actualStart=run=>run.start+delayAt(run,run.nodes[0].x+run.dir*1);
+  const actualEnd=run=>run.end+(plan?.signalStop?.tripId===run.tripId?plan.signalStop.totalDelay:delayAt(run,run.nodes.at(-1).x-run.dir*1));
   function actualTrip(trip){
    const legs=tripLegs.get(trip.id);if(!legs)return trip;
    const kirtSeg=kirtModel?.delaySegment?.(trip.id);
-   let shift=0;
+   let arrShift=0,depShift=0;
    return {...trip,events:trip.events.map(e=>{
-    let own=0;
+    let ownArr=0,ownDep=0;
     if(S.has(e.code)){
      const leg=legs.find(r=>e.code===r.events[0].code||r.events.some(x=>x.code===e.code));
-     if(leg)own=delayAt(leg,S.get(e.code).x)/60;
+     if(leg){const x=S.get(e.code).x;ownArr=delayAt(leg,x-leg.dir)/60;ownDep=delayAt(leg,x+leg.dir)/60}
     }else if(kirtSeg){
-     own=(kirtSeg.after||0)/60;
+     ownArr=ownDep=(kirtSeg.after||0)/60;
     }
-    shift=Math.max(shift,own);
-    return {...e,arr:e.arr+shift,dep:e.dep+shift};
+    arrShift=Math.max(arrShift,ownArr);depShift=Math.max(depShift,ownDep,arrShift);
+    return {...e,arr:e.arr+arrShift,dep:e.dep+depShift};
    })};
   }
 
@@ -726,6 +738,17 @@ const CoastCorridor=(()=>{
    const p=alignment.mapPoint(clamp(s.p[0],0,span),s.p[1]);
    return {x:p[0],y:p[1],at,from,to,next:actual.events.find(e=>e.stop&&e.dep>m)?.name,unit,speed:s.speed};
   }
+  // Lightweight states for power sizing: position/speed/accel of active
+  // runs only, without building vehicle geometry for every formation.
+  function powerStates(t){
+   const out=[];
+   for(const run of runs){
+    if(t<actualStart(run)||t>actualEnd(run))continue;
+    const q=actualAt(run,t);
+    out.push({tripId:run.tripId||run.id,legId:run.id,unit:"",p:[q.x,0],speed:q.v*3.6,accel:q.a||0});
+   }
+   return out;
+  }
   function loadKw(state){
    const run=state.legId?runById.get(state.legId):null;
    const family=run?.family||families.klv;
@@ -736,11 +759,12 @@ const CoastCorridor=(()=>{
    return clamp(traction,-family.continuousKw*0.55,family.continuousKw)+120;
   }
 
-  return {spec,stations,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
+    const stationProfiles={"00":{scale:"hub",kind:"port"},"05":{scale:"hub",kind:"urban"},"0A":{scale:"city",kind:"coastal"},"0B":{scale:"city",kind:"coastal"},"0E":{scale:"hub",kind:"port"},"11":{scale:"hub",kind:"port"}};
+  return {spec,stations,stationProfiles,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,sectionIndex,runs,runById,tripLegs,roles,allUnits,reserves,
    families,family:families.klv,coastUnitCount,slotCount,depotRoads,turnaround:TURNAROUND,balancingLinks,unitCycles,
    frame,roster,mapPosition,actualTrip,actualAt,actualTimeAt,actualStart,actualEnd,
-   unitFor,roleForUnit,jobsForUnit,loadKw,setPlan,
+   unitFor,roleForUnit,jobsForUnit,loadKw,powerStates,setPlan,
    get plan(){return plan},get revision(){return revision},
    hasTrip:id=>tripLegs.has(id),delayOf,delayAt,
    delaySegment:id=>({before:delayOf(id),after:delayOf(id)})};

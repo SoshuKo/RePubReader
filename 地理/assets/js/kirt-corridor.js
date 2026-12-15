@@ -78,6 +78,12 @@ const KirtCorridor=(()=>{
    addTrack(prefix+"-U-loop","loop",[...curve(cx-half,cx-half+650,4.2,12.2),[cx+half-650,12.2],...curve(cx+half-650,cx+half,12.2,4.2).slice(1)]);
   }
   loopTracks("KI-05",0);loopTracks("KI-53",bilaytsa);loopTracks("KI-0E",span);
+  // Coast-line second refuge loops at the shared terminals, drawn so
+  // Ira / Seran Central show the same physical station in both scenes.
+  for(const cx of [0,span]){
+   addTrack("KI-"+(cx?"0E":"05")+"-D-loop2","loop",[...curve(cx-950,cx-300,0,-16),[cx+300,-16],...curve(cx+300,cx+950,-16,0).slice(1)]);
+   addTrack("KI-"+(cx?"0E":"05")+"-U-loop2","loop",[...curve(cx-950,cx-300,4.2,20.2),[cx+300,20.2],...curve(cx+300,cx+950,20.2,4.2).slice(1)]);
+  }
   // Emergency crossovers at intermediate stations (locked in normal service).
   for(const st of stations.slice(1,-1)){if(st.code==="53")continue;
    addTrack("KI-"+st.code+"-XW","crossover",[[st.x-720,0],[st.x-560,4.2]],{locked:true});
@@ -105,6 +111,10 @@ const KirtCorridor=(()=>{
    if(terminal||st.code==="53"){
     platforms.push({id:st.code+"-D-loop",x:st.x,y:-8,edgeSide:1,length:st.code==="53"?300:180});
     platforms.push({id:st.code+"-U-loop",x:st.x,y:12.2,edgeSide:-1,length:st.code==="53"?300:180});
+   }
+   if(terminal){
+    platforms.push({id:st.code+"-D-loop2",x:st.x,y:-16,edgeSide:1,length:180});
+    platforms.push({id:st.code+"-U-loop2",x:st.x,y:20.2,edgeSide:-1,length:180});
    }
   }
   const stationPositions=Object.fromEntries(stations.map(s=>[s.code,[s.x,2.1]]));
@@ -137,7 +147,7 @@ const KirtCorridor=(()=>{
    equipment:[
     {x:depotX+285,y:30,w:34,d:22,h:9,kind:"gantry"},
     {x:depotX-120,y:62,w:18,d:8,h:3.2,kind:"charger"},
-    {x:bilaytsa+620,y:-42,w:42,d:12,h:3,kind:"container"}
+    {x:bilaytsa+620,y:-48,w:42,d:10,h:3,kind:"container"}
    ],
    sites:[{id:"KI-depot",switches:depotRoadY.map((y,i)=>({x:depotX-60+i*24,y}))}],
    stock:[]
@@ -265,9 +275,23 @@ const KirtCorridor=(()=>{
   // --- Dispatch plan hook (filled by kirt-dispatch.js) ----------------------
   let plan=null,revision=0;
   function setPlan(next){plan=next;revision++;frameCache.key="";}
-  const delayOf=id=>plan?.delays?.get(id)||0;
-  const delaySegment=id=>plan?.delaySegments?.get(id)||{before:delayOf(id),after:delayOf(id)};
-  const delayAt=(run,x)=>x<=bilaytsa?delaySegment(run.id).before:delaySegment(run.id).after;
+  const sections=stations.length-1;
+  const sectionIndex=x=>{let i=0;while(i<sections-1&&x>=stations[i+1].x)i++;return i};
+  const delaySegmentsOf=run=>plan?.delaySegments?.get(run.id)||null;
+  function delayAt(run,x){
+   const seg=delaySegmentsOf(run);if(!seg)return 0;
+   return seg[sectionIndex(clamp(x,0,spec.lengthM-1))];
+  }
+  const delayOf=id=>{
+   const run=runById.get(id);if(!run)return 0;
+   const seg=delaySegmentsOf(run);return seg?Math.max(0,...seg):0;
+  };
+  const delaySegment=id=>{
+   const run=runById.get(id),seg=run?delaySegmentsOf(run):null;
+   if(!seg)return {before:0,after:0};
+   const i=sectionIndex(bilaytsa-1);
+   return {before:seg[i],after:seg[Math.min(sections-1,i+1)]};
+  };
   function actualAt(run,t){
    const stop=plan?.signalStop;
    if(stop&&stop.tripId===run.id){
@@ -277,39 +301,50 @@ const KirtCorridor=(()=>{
     if(t<stop.accelEnd){const tau=t-stop.stopEnd;return {x:stop.x+.5*stop.accel*tau*tau,v:stop.accel*tau,a:stop.accel,ats:true}}
     return run.scheduledAt(t-stop.totalDelay);
    }
-   const seg=delaySegment(run.id),hold=seg.after-seg.before;
-   if(hold>0){
-    const node=run.nodes.find(n=>n.code==="53");
-    if(t>=node.arr+seg.before&&t<node.dep+seg.before+hold)return {x:bilaytsa,v:0,a:0,station:"53",held:true};
-    if(t>=node.dep+seg.before+hold)return run.scheduledAt(t-seg.after);
+   const seg=delaySegmentsOf(run);
+   if(!seg)return run.scheduledAt(t);
+   for(let i=1;i<run.nodes.length;i++){
+    const node=run.nodes[i];
+    const secBefore=sectionIndex(clamp(node.x-run.dir*1,0,spec.lengthM-1));
+    const secAfter=sectionIndex(clamp(node.x+run.dir*1,0,spec.lengthM-1));
+    const hold=seg[secAfter]-seg[secBefore];
+    if(hold>0){
+     const holdStart=node.arr+seg[secBefore],holdEnd=node.dep+seg[secBefore]+hold;
+     if(t>=holdStart&&t<holdEnd)return {x:node.x,v:0,a:0,station:node.code,held:true};
+    }
    }
-   return run.scheduledAt(t-seg.before);
+   let tau=t-seg[sectionIndex(clamp(run.nodes[0].x,0,spec.lengthM-1))];
+   for(let k=0;k<3;k++){const q=run.scheduledAt(tau);tau=t-delayAt(run,q.x)}
+   return run.scheduledAt(tau);
   }
   function actualTimeAt(run,x){
    const stop=plan?.signalStop;
    if(stop&&stop.tripId===run.id){
-    if(x<stop.x-stop.brakeDist)return run.scheduledTimeAt(x);
-    if(x<stop.x){const d=x-(stop.x-stop.brakeDist);return stop.brakeStart+(stop.passSpeed-Math.sqrt(Math.max(0,stop.passSpeed**2-2*stop.brake*d)))/stop.brake}
-    if(x===stop.x)return stop.stopStart;
-    if(x<stop.x+stop.accelDist)return stop.stopEnd+Math.sqrt(2*(x-stop.x)/stop.accel);
+    const rel=(x-stop.x)*run.dir;
+    if(rel<-stop.brakeDist)return run.scheduledTimeAt(x);
+    if(rel<0){const d=rel+stop.brakeDist;return stop.brakeStart+(stop.passSpeed-Math.sqrt(Math.max(0,stop.passSpeed**2-2*stop.brake*d)))/stop.brake}
+    if(rel===0)return stop.stopStart;
+    if(rel<stop.accelDist)return stop.stopEnd+Math.sqrt(2*rel/stop.accel);
     return run.scheduledTimeAt(x)+stop.totalDelay;
    }
    return run.scheduledTimeAt(x)+delayAt(run,x);
   }
-  const actualStart=run=>run.start+delaySegment(run.id).before;
-  const actualEnd=run=>run.end+(plan?.signalStop?.tripId===run.id?plan.signalStop.totalDelay:delayOf(run.id));
+  const actualStart=run=>run.start+delayAt(run,run.nodes[0].x+run.dir*1);
+  const actualEnd=run=>run.end+(plan?.signalStop?.tripId===run.id?plan.signalStop.totalDelay:delayAt(run,run.nodes.at(-1).x-run.dir*1));
   function actualTrip(trip){
    const run=runById.get(trip.id);if(!run)return trip;
    const stop=plan?.signalStop;
+   // Arrival uses the delay of the section before the station and
+   // departure the section after it, so a station hold does not make
+   // the arrival itself look late.
+   let arrShift=0,depShift=0;
    return {...trip,events:trip.events.map(e=>{
-    if(stop&&stop.tripId===trip.id){
-     const shift=S.has(e.code)&&S.get(e.code).x>stop.x?stop.totalDelay/60:0;
-     return {...e,arr:e.arr+shift,dep:e.dep+shift};
-    }
-    if(!S.has(e.code))return {...e,arr:e.arr+delayOf(trip.id)/60,dep:e.dep+delayOf(trip.id)/60};
-    const seg=delaySegment(trip.id),x=S.get(e.code).x;
-    return {...e,arr:e.arr+(x<=bilaytsa?seg.before:seg.after)/60,
-     dep:e.dep+(x<bilaytsa?seg.before:seg.after)/60};
+    let ownArr,ownDep;
+    if(stop&&stop.tripId===trip.id)ownArr=ownDep=S.has(e.code)&&(S.get(e.code).x-stop.x)*run.dir>0?stop.totalDelay:0;
+    else if(S.has(e.code)){const x=S.get(e.code).x;ownArr=delayAt(run,x-run.dir);ownDep=delayAt(run,x+run.dir)}
+    else ownArr=ownDep=delayOf(trip.id);
+    arrShift=Math.max(arrShift,ownArr);depShift=Math.max(depShift,ownDep,arrShift);
+    return {...e,arr:e.arr+arrShift/60,dep:e.dep+depShift/60};
    })};
   }
 
@@ -342,16 +377,23 @@ const KirtCorridor=(()=>{
    const slot=role.slot;if(!slot)return null;
    const prev=[...jobs].reverse().find(j=>actualEnd(j.run)<=t),next=jobs.find(j=>actualStart(j.run)>t);
    const move=180;
-   let p=[slot.x,slot.y],status="折返し留置";
+   // The unit waits at the terminal where it actually is: the overnight
+   // slot before the first / after the last trip, and the arrival
+   // terminal's loop between trips.
+   const code=!prev||!next?slot.code:prev.run.events.at(-1).code;
+   const st=S.get(code),off=slot.x-S.get(slot.code).x;
+   const loopY=(next?.run.dir||prev?.run.dir||1)>0?-8:12.2;
+   const home=!prev||!next?[slot.x,slot.y]:[st.x+off,loopY];
+   let p=home,status="折返し留置";
    if(next&&t>=actualStart(next.run)-move&&t<actualStart(next.run)){
-    const f=smooth((t-(actualStart(next.run)-move))/move),target=[S.get(slot.code).x,next.run.dir>0?0:4.2];
-    p=[slot.x+(target[0]-slot.x)*f,slot.y+(target[1]-slot.y)*f];status="出庫回送";
+    const f=smooth((t-(actualStart(next.run)-move))/move),target=[st.x,next.run.dir>0?0:4.2];
+    p=[home[0]+(target[0]-home[0])*f,home[1]+(target[1]-home[1])*f];status="出庫回送";
    }else if(prev&&t>=actualEnd(prev.run)&&t<actualEnd(prev.run)+move){
-    const f=smooth((t-actualEnd(prev.run))/move),from=[S.get(slot.code).x,prev.run.dir>0?0:4.2];
-    p=[from[0]+(slot.x-from[0])*f,from[1]+(slot.y-from[1])*f];status="入庫回送";
+    const f=smooth((t-actualEnd(prev.run))/move),from=[st.x,prev.run.dir>0?0:4.2];
+    p=[from[0]+(home[0]-from[0])*f,from[1]+(home[1]-from[1])*f];status="入庫回送";
    }
    return {unit,tripId:null,service:role.pool,dir:next?.run.dir||prev?.run.dir||1,p,speed:status.includes("回送")?8:0,accel:0,status,
-    track:S.get(slot.code).name+" 折返し線",trackId:slot.code+(slot.y<0?"-D-loop":"-U-loop"),station:slot.code,delaySeconds:0,waitReason:"",
+    track:st.name+" 折返し線",trackId:code+(home[1]<0?"-D-loop":"-U-loop"),station:code,delaySeconds:0,waitReason:"",
     cars:carsFor(unit,role.family,p[0],p[1],1,status.includes("回送")?8:0,status)};
   }
   function jobsForUnit(day,unit){
@@ -373,7 +415,7 @@ const KirtCorridor=(()=>{
     const jobs=jobsForUnit(day,unit);if(!jobs.length)continue;
     let placed=false;
     for(const {run} of jobs){
-     const dwellStart=run.entryArr+delaySegment(run.id).before,start=actualStart(run),end=actualEnd(run);
+     const dwellStart=run.entryArr+delayAt(run,run.nodes[0].x),start=actualStart(run),end=actualEnd(run);
      if(t>=Math.min(dwellStart,start)&&t<end){out.push(stateForRun(run,unit,t,day));placed=true;break}
      if(t===end&&run.events.at(-1).stop){out.push(stateForRun(run,unit,t,day));placed=true;break}
     }
@@ -410,6 +452,17 @@ const KirtCorridor=(()=>{
    const p=alignment.mapPoint(s.p[0],s.p[1]);
    return {x:p[0],y:p[1],at,from,to,next:actual.events.find(e=>e.stop&&e.dep>m)?.name,unit,speed:s.speed};
   }
+  // Lightweight states for power sizing: position/speed/accel of active
+  // runs only, without building vehicle geometry for every formation.
+  function powerStates(t){
+   const out=[];
+   for(const run of runs){
+    if(t<actualStart(run)||t>actualEnd(run))continue;
+    const q=actualAt(run,t);
+    out.push({tripId:run.tripId||run.id,legId:run.id,unit:"",p:[q.x,0],speed:q.v*3.6,accel:q.a||0});
+   }
+   return out;
+  }
   function loadKw(state){
    const run=state.tripId?runById.get(state.tripId):null;
    const family=run?.family||(state.unit.startsWith("KT-")?families.lrp:families.klv);
@@ -420,11 +473,12 @@ const KirtCorridor=(()=>{
    return clamp(traction,-family.continuousKw*0.55,family.continuousKw)+120;
   }
 
-  return {spec,stations,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
+    const stationProfiles={"05":{scale:"hub",kind:"urban"},"53":{scale:"city",kind:"town"},"0E":{scale:"hub",kind:"urban"}};
+  return {spec,stations,stationProfiles,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,runs,runById,roles,allUnits,reserves,
    families,frame,roster,mapPosition,actualTrip,actualAt,actualTimeAt,actualStart,actualEnd,
-   unitFor,roleForUnit,jobsForUnit,loadKw,setPlan,get plan(){return plan},get revision(){return revision},
-   hasTrip:id=>runById.has(id),delayOf,delayAt,delaySegment,setCoupledProvider};
+   unitFor,roleForUnit,jobsForUnit,loadKw,powerStates,setPlan,get plan(){return plan},get revision(){return revision},
+   hasTrip:id=>runById.has(id),delayOf,delayAt,delaySegment,sectionIndex,setCoupledProvider};
  }
  return {create,traces,elevationKnots};
 })();

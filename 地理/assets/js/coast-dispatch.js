@@ -12,7 +12,7 @@ const CoastDispatch=(()=>{
    delay20:{label:"中部普通 イラー中央始発＋20分",tripId:"coast-central-down-310",seconds:1200},
    signalStop:{label:"急行 駅間信号停止（2分）",tripId:"coast-rapid-up-595",stopSeconds:120,stopX:200000}
   };
-  let current="normal",summary={scenario:"normal",affected:[],maxDelay:0};
+  let current="normal",currentRequest={},summary={scenario:"normal",label:"通常運転",affected:[],maxDelay:0};
   const sections=model.stations.length-1;
   const sectionOf=x=>model.sectionIndex(Math.max(0,Math.min(model.spec.lengthM-1,x)));
 
@@ -33,35 +33,60 @@ const CoastDispatch=(()=>{
   // faster train that leaves the section first is the leader, and the
   // overtaken train is held in the loop at the section entry station.
   // Order may therefore change only at stations, never between them.
+  // Rows are pre-grouped by section and the loop-lane test is done once
+  // per row, not once per pair.
   const pairConstraints=[];
   const blockById=new Map(control.blocks.map(b=>[b.id,b]));
+  const sectionRows=new Map();
+  for(const run of model.runs){
+   const bySection=Array.from({length:sections},()=>[]);
+   for(const row of blockTimes.get(run.id).values()){
+    const block=blockById.get(row.block);
+    const loop=Math.abs(model.laneY((block.lo+block.hi)/2,run.dir,run.service,run)-(run.dir>0?0:4.2))>4;
+    bySection[row.section].push({...row,loop});
+   }
+   sectionRows.set(run.id,bySection);
+  }
   for(let section=0;section<sections;section++){
    const lo=model.stations[section].x,hi=model.stations[section+1].x;
    for(const dir of [1,-1]){
     const rs=model.runs.filter(r=>r.dir===dir&&r.hi>lo&&r.lo<hi)
      .sort((a,b)=>a.start-b.start);
+    const exitX=dir>0?hi:lo;
+    const exitTime=new Map(rs.map(r=>[r.id,r.scheduledTimeAt(exitX)]));
     for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){
      const a=rs[i],b=rs[j];
-     if(b.start>a.end+3600)continue;
-     const exitX=dir>0?hi:lo;
-     const [lead,foll]=a.scheduledTimeAt(exitX)<=b.scheduledTimeAt(exitX)?[a,b]:[b,a];
-     const leadRows=blockTimes.get(lead.id);
+     if(b.start>a.end+3600)break;
+     const [lead,foll]=exitTime.get(a.id)<=exitTime.get(b.id)?[a,b]:[b,a];
+     const leadRows=new Map(sectionRows.get(lead.id)[section].map(r=>[r.block,r]));
      let need=-Infinity;
-     for(const row of blockTimes.get(foll.id).values()){
-      if(row.section!==section)continue;
+     for(const row of sectionRows.get(foll.id)[section]){
+      if(row.loop)continue;
       const p=leadRows.get(row.block);if(!p)continue;
-      // Blocks where the follower is on a passing loop do not conflict
-      // with the leader on the main line.
-      const block=blockById.get(row.block);
-      if(Math.abs(model.laneY((block.lo+block.hi)/2,foll.dir,foll.service,foll)-(foll.dir>0?0:4.2))>4)continue;
       need=Math.max(need,p.exit+30-row.enter);
      }
-     // Keep near-miss constraints too: a leader delayed by an earlier
-     // hold can otherwise be caught by a follower that was clear in the
-     // published timetable.
-     if(need>-7200)pairConstraints.push({section,lead,foll,need});
+     if(need>-14400)pairConstraints.push({section,lead,foll,need});
     }
    }
+  }
+  // Depot / turnback throat moves share one throat per terminal.
+  const throatConstraints=[];
+  {
+   const moves=[];
+   for(const role of model.roles)for(const run of role.runs){
+    moves.push({run,kind:'out',code:run.events[0].code,start:run.start-180,end:run.start});
+    moves.push({run,kind:'in',code:run.events.at(-1).code,start:run.end,end:run.end+180});
+   }
+   const byCode=new Map();
+   for(const m of moves){const key=m.code+'|'+m.kind;if(!byCode.has(key))byCode.set(key,[]);byCode.get(key).push(m)}
+   for(const rows of byCode.values()){rows.sort((a,b)=>a.start-b.start);
+    for(let i=1;i<rows.length;i++){const prev=rows[i-1],next=rows[i];
+     if(prev.run===next.run)continue;
+     const st=model.stations.find(q=>q.code===next.code);
+     if(!st)continue;
+     throatConstraints.push({prev:prev.run,next:next.run,need:prev.end+30-next.start,
+      section:sectionOf(st.x+(next.kind==="out"?next.run.dir:-next.run.dir)*1)});
+    }}
   }
   function signalStopPlan(spec){
    const run=model.tripLegs.get(spec.tripId)[0],x=spec.stopX;
@@ -85,12 +110,31 @@ const CoastDispatch=(()=>{
    if(run.lo<model.stations.find(s=>s.code==="0E").x)return 0;
    return kirtModel.delaySegment(run.tripId).after||0;
   }
-  function solve(name){
-   const spec=scenarios[name];if(!spec)throw Error("Unknown coast dispatch scenario: "+name);
+   // Station track use, grouped once at creation from the scheduled
+  // timetable.  Grouping inside solve() would read the currently
+  // applied plan through trackIdAt/laneY and ratchet: returning to
+  // normal operation would keep the previous plan's loop choices.
+  const stationUse=new Map();
+  for(const run of model.runs)for(const e of run.events){
+   if(!e.stop)continue;
+   const st=model.stations.find(s=>s.code===e.code);
+   const key=e.code+"|"+model.trackIdAt(st.x,run.dir,run.service,run);
+   if(!stationUse.has(key))stationUse.set(key,[]);
+   stationUse.get(key).push({run,code:e.code,arr:e.arr*60,dep:e.dep*60});
+  }
+  for(const rows of stationUse.values())rows.sort((a,b)=>a.arr-b.arr);
+ function solve(name,request={}){
+   const spec=scenarios[name]||(name==="custom"?{label:"営業列車指定・遅延整理"}:
+    name==="stationHold"?{label:"途中駅停車延長・区間別運転整理"}:null);
+   if(!spec)throw Error("Unknown coast dispatch scenario: "+name);
+   if(!request||typeof request!=="object"||Array.isArray(request))throw Error("運転整理の指定が不正です");
+   if(request.holds!==undefined&&!Array.isArray(request.holds))throw Error("停車延長の指定が不正です");
+   for(const k of ["delays","external"])if(request[k]!==undefined&&(!request[k]||typeof request[k]!=="object"||Array.isArray(request[k])))throw Error("遅延の指定が不正です");
    const delaySegments=new Map(model.runs.map(r=>[r.id,new Array(sections).fill(0)]));
    const stop=spec.stopSeconds?signalStopPlan(spec):null;
    const require=(run,section,seconds)=>{
     seconds=Math.max(0,Math.ceil(seconds));
+    if(seconds>14400)throw Error("遅延が大きすぎて運転整理できません（最大4時間）。列車の順序（追越し順）を入れ替える整理には未対応のため、この条件は適用できません。遅延や停車延長を小さくして試してください");
     const seg=delaySegments.get(run.id);
     if(seconds>seg[section]+1e-6){seg[section]=seconds;return true}
     return false;
@@ -104,10 +148,31 @@ const CoastDispatch=(()=>{
     }
     return changed;
    };
-   if(spec.seconds){
-    const run=model.tripLegs.get(spec.tripId)[0];
-    requireFrom(run,sectionOf(run.nodes[0].x+run.dir*1),spec.seconds);
-   }
+   const seed=(id,value)=>{
+    const seconds=typeof value==="object"?value.seconds:value;
+    const legs=model.tripLegs.get(id)||(model.runById.get(id)?[model.runById.get(id)]:null);
+    if(!legs)throw Error("対象列車が湾岸線にありません: "+id);
+    if(typeof seconds!=="number"||!Number.isFinite(seconds)||seconds<0||seconds>7200)throw Error("遅延は0〜120分で指定してください");
+    if(value&&typeof value==="object"&&value.x!==undefined&&!Number.isFinite(value.x))throw Error("遅延開始位置が不正です");
+    for(const run of legs)requireFrom(run,sectionOf((typeof value==="object"&&value.x!==undefined?value.x:run.nodes[0].x)+run.dir*1),seconds);
+   };
+   const holds=(request.holds||[]).map(h=>{
+    if(!h||typeof h!=="object")throw Error("停車延長の指定が不正です");
+    const legs=model.tripLegs.get(h.tripId);
+    if(!legs)throw Error("対象列車が湾岸線にありません: "+h.tripId);
+    const st=model.stations.find(q=>q.code===h.code);
+    const tripEvents=legs[0].trip?legs[0].trip.events:legs.flatMap(r=>r.events);
+    if(h.code===tripEvents[0].code||h.code===tripEvents.at(-1).code)throw Error("始発駅・終着駅では停車延長できません: "+h.code);
+    const run=legs.find(r=>r.events.some((e,i)=>e.code===h.code&&e.stop&&i>0&&i<r.events.length-1))
+     ||legs.find(r=>r.events[0].code===h.code&&r.events[0].stop)
+     ||legs.find(r=>r.events.some(e=>e.code===h.code&&e.stop));
+    if(!st||!run)throw Error("停車駅ではありません: "+h.code);
+    if(!h||typeof h!=="object"||typeof h.seconds!=="number"||!Number.isFinite(h.seconds)||h.seconds<=0||h.seconds>3600)throw Error("停車延長は1〜60分で指定してください");
+    return {run,x:st.x,seconds:h.seconds};
+   });
+   if(spec.seconds)seed(spec.tripId,spec.seconds);
+   for(const [id,seconds] of Object.entries(request.delays||{}))seed(id,seconds);
+   for(const [id,seconds] of Object.entries(request.external||{}))seed(id,seconds);
    if(stop){
     const run=model.runById.get(stop.legId);
     requireFrom(run,sectionOf(stop.x),stop.totalDelay);
@@ -116,16 +181,6 @@ const CoastDispatch=(()=>{
     const inherited=inheritedDelay(run);
     if(inherited>0)requireFrom(run,sectionOf(run.lo+1),inherited);
    }
-   // Station track use, grouped once.
-   const stationUse=new Map();
-   for(const run of model.runs)for(const e of run.events){
-    if(!e.stop)continue;
-    const st=model.stations.find(s=>s.code===e.code);
-    const key=e.code+"|"+model.trackIdAt(st.x,run.dir,run.service,run);
-    if(!stationUse.has(key))stationUse.set(key,[]);
-    stationUse.get(key).push({run,code:e.code,arr:e.arr*60,dep:e.dep*60});
-   }
-   for(const rows of stationUse.values())rows.sort((a,b)=>a.arr-b.arr);
    for(let iteration=0;iteration<80;iteration++){
     let changed=false;
     for(const c of pairConstraints){
@@ -138,6 +193,15 @@ const CoastDispatch=(()=>{
      const order=run.dir>0?[...Array(sections).keys()]:[...Array(sections).keys()].reverse();
      for(let k=1;k<order.length;k++)
       if(seg[order[k]]<seg[order[k-1]]){seg[order[k]]=seg[order[k-1]];changed=true}
+    }
+    for(const h of holds){
+     const seg=delaySegments.get(h.run.id);
+     const up=sectionOf(h.x-h.run.dir*1),down=sectionOf(h.x+h.run.dir*1);
+     if(requireFrom(h.run,down,seg[up]+h.seconds))changed=true;
+    }
+    for(const c of throatConstraints){
+     if(stop&&c.next.tripId===stop.tripId)continue;
+     if(require(c.next,c.section,Math.max(...delaySegments.get(c.prev.id))+c.need))changed=true;
     }
     // Station loop / main track order.
     for(const rows of stationUse.values()){
@@ -176,19 +240,30 @@ const CoastDispatch=(()=>{
     const d=Math.max(...delaySegments.get(run.id));
     if(d>0)kirtPropagation.push({tripId:run.tripId,delaySeconds:d});
    }
-   return {scenario:name,label:spec.label,delays,delaySegments,signalStop:stop,
+   return {scenario:name,label:spec.label,request,holds,delays,delaySegments,signalStop:stop,
     affected,kirtPropagation,maxDelay:Math.max(0,...affected.map(a=>a.delay))};
   }
-  function setScenario(name){
-   const plan=solve(name);current=name;summary=plan;model.setPlan(plan);return plan;
+  function setScenario(name,request={}){
+   const plan=solve(name,request);current=name;currentRequest=request;summary=plan;model.setPlan(plan);return plan;
+  }
+  function tripOptions(){
+   return [...model.tripLegs.entries()].map(([id,legs])=>({id,start:legs[0].start,
+    label:legs[0].trip.events[0].name+"発 "+legs[0].service+" "+id})).sort((a,b)=>a.start-b.start);
+  }
+  function stationOptions(){
+   const out=[];
+   for(const [id,legs] of model.tripLegs)for(const r of legs)for(const e of r.events)
+    if(e.stop&&e.code!==r.trip.events[0].code&&e.code!==r.trip.events.at(-1).code)
+     out.push({tripId:id,code:e.code,arr:e.arr*60,label:id+" "+e.name});
+   return out.sort((a,b)=>a.arr-b.arr);
   }
   function state(t,day=0){
-   return {scenario:current,label:scenarios[current].label,
+   return {scenario:current,label:summary.label||scenarios[current]?.label||current,
     affected:summary.affected,maxDelay:summary.maxDelay,
     kirtPropagation:summary.kirtPropagation||[],roster:model.roster(day,t)};
   }
   model.control=control;
-  const dispatch={scenarios,setScenario,solve,state,pairConstraints,
+  const dispatch={scenarios,setScenario,solve,state,pairConstraints,throatConstraints,tripOptions,stationOptions,get request(){return currentRequest},
    get current(){return current},get summary(){return summary},
    revision:()=>model.revision};
   model.dispatch=dispatch;

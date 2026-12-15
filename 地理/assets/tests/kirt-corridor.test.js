@@ -103,7 +103,7 @@ for(const name of Object.keys(dispatch.scenarios)){
  scenarioResults[name]={affected:plan.affected.length,maxDelay:Math.round(plan.maxDelay),conflicts};
  ok(conflicts===0,name+" block conflicts");
 }
-ok(scenarioResults.normal.maxDelay===251,"normal Bilaytsa hold");
+ok(scenarioResults.normal.maxDelay===47,"normal running keeps only small block holds");
 ok(scenarioResults.delay20.maxDelay===1200,"20 minute delay");
 const stopPlan=dispatch.setScenario("signalStop");
 ok(stopPlan.signalStop.stopEnd-stopPlan.signalStop.stopStart===120,"two minute signal stop");
