@@ -63,7 +63,7 @@ const HavareikiControl=(()=>{
    const b=byId.get(id),scenario=dispatch?.active(t);
    if(!b){
     const s=stationSignals.get(id);
-    if(scenario&&s?.routes.some(r=>r.trip===dispatch.trip)){
+    if(scenario&&s?.routes.some(r=>dispatch.affected?dispatch.affected(r.trip):r.trip===dispatch.trip)){
      const rs=s.routes.filter(r=>inRoute(r,t)),q=rs[0];
      if(rs.length!==1||stationConflict(id,t,states,day,q.trip))return red("駅進路未設定・競合");
      return {aspect:q.limit===30?"yellow":"green",permitted:q.limit,reason:"再設定駅進路",trip:q.trip};
@@ -71,7 +71,7 @@ const HavareikiControl=(()=>{
     const q=prior.liveAspect?prior.liveAspect(id,t,states):prior.aspect(id,t);if(q.trip&&stationConflict(id,t,states,day,q.trip))return red("駅進路・他編成実在線");return q
    }
    const occ=occupancy(states);if(lockedAt(b,t)||occ.get(id)?.size||active(b,t).length>0)return red(lockedAt(b,t)?"進路閉鎖":"閉塞占有・予約");
-   const affected=scenario&&b.group.some(q=>(reservationSet.get(q.id)||[]).some(r=>r.trip===dispatch.trip));
+   const affected=scenario&&b.group.some(q=>(reservationSet.get(q.id)||[]).some(r=>dispatch.affected?dispatch.affected(r.trip):r.trip===dispatch.trip));
    if(!urbanIds.has(id)&&!affected)return prior.liveAspect?prior.liveAspect(id,t,states):prior.aspect(id,t);
    let distance=0;for(const q of ahead(b).slice(0,4)){if(lockedAt(q,t)||occ.get(q.id)?.size||active(q,t).length)break;distance+=q.length}
    const limit=limitFor(b);if(!distance)return red("閉塞占有");return {aspect:distance>=stop(limit)+500?"green":"yellow",permitted:Math.min(limit,speed(distance))*3.6,reason:affected?"運転整理後の固定閉塞":"都市圏固定閉塞"};
