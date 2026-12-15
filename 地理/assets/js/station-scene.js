@@ -43,7 +43,7 @@ const StationScene={
   let frameKey="",raw=[],signalKey="",signalCache=new Map();
   function source(day,t){const k=day+":"+t;if(k!==frameKey){frameKey=k;raw=w.frame(t,day)}return raw}
   function aspect(day,t,id){const k=day+":"+Math.floor(t);if(k!==signalKey){signalKey=k;signalCache=new Map()}if(!signalCache.has(id))signalCache.set(id,model.control.liveAspect?model.control.liveAspect(id,Math.floor(t),model.control.snapshot?model.control.snapshot(day,t).states:source(day,Math.floor(t)),day).aspect:model.control.aspect(id,Math.floor(t)).aspect);return signalCache.get(id)}
-  function supply(day,t,x,y){if(!extension||!model.control)return "";const [cx,cy]=toCommon(x,y),q=model.control.liveSupply?.(t,day,cx,cy);return q?"　｜　幹線給電 "+q.district+"　推定 "+Math.round(q.voltage)+" V・"+Math.round(q.kw)+" kW":""}
+  function supply(day,t,x,y){if(!extension||!model.control)return "";const [cx,cy]=toCommon(x,y);if(cx< -base&&y< -205)return "　｜　非電化貨物・保線構内（充電運用未設定）";const q=model.control.liveSupply?.(t,day,cx,cy);return q?"　｜　幹線給電 "+q.district+"　推定 "+Math.round(q.voltage)+" V・"+Math.round(q.kw)+" kW"+(q.ok===false?"（給電限界超過）":""):""}
   const byTrip=new Map(trips.map(t=>[t.id,t])),typeNames={local:"普通",semi:"区間特急",rapid:"急行",airport:"空港急行",limited:"特急"};
   function toState(s,t){
    const trip=byTrip.get(s.tripId),run=model.central.runs.find(r=>r.id===s.tripId),events=run?.events||trip?.events||[],delay=trip?model.operatingDelay?.(trip)||0:0;
