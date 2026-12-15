@@ -39,10 +39,10 @@ const StationScene={
    stationX=engine.mainlineAxis(gijX+base),centerY=origin[1]+2.1;
   function localZ(x){return surfaceZ(toCommon(x,centerY)[0])}
   function location(x){const v=toCommon(x,centerY)[0];return Math.abs(v-gijX)<180?"ギジェイキニ駅（幹線）":v<gijX?"ハヴァレイキ線 マリディア―ギジェイキニ":"ハヴァレイキ線 ギジェイキニ―ティナレイキ"}
-  const signalSource=(x0,x1)=>extension&&model.control?(model.control.nearbySignals(toCommon(x0,0)[0],toCommon(x1,0)[0],false)||[]).filter(s=>s.id.startsWith("CE-")&&s.x>=w.lo&&s.x<=drawEnd).map(s=>({...s,p:project([s.x,s.y])})):[];
+  const signalSource=(x0,x1)=>extension&&model.control?(model.control.nearbySignals(toCommon(x0,0)[0],toCommon(x1,0)[0],false)||[]).filter(s=>(s.id.startsWith("CE-")&&s.x>=w.lo&&s.x<=drawEnd||s.urban)).map(s=>({...s,p:s.urban?[...toDetail(s.x,s.y),s.z]:project([s.x,s.y])})):[];
   let frameKey="",raw=[],signalKey="",signalCache=new Map();
   function source(day,t){const k=day+":"+t;if(k!==frameKey){frameKey=k;raw=w.frame(t,day)}return raw}
-  function aspect(day,t,id){const k=day+":"+Math.floor(t);if(k!==signalKey){signalKey=k;signalCache=new Map()}if(!signalCache.has(id))signalCache.set(id,model.control.liveAspect?model.control.liveAspect(id,Math.floor(t),source(day,Math.floor(t))).aspect:model.control.aspect(id,Math.floor(t)).aspect);return signalCache.get(id)}
+  function aspect(day,t,id){const k=day+":"+Math.floor(t);if(k!==signalKey){signalKey=k;signalCache=new Map()}if(!signalCache.has(id))signalCache.set(id,model.control.liveAspect?model.control.liveAspect(id,Math.floor(t),model.control.snapshot?model.control.snapshot(day,t).states:source(day,Math.floor(t))).aspect:model.control.aspect(id,Math.floor(t)).aspect);return signalCache.get(id)}
   function supply(day,t,x,y){if(!extension||!model.control)return "";const [cx,cy]=toCommon(x,y),q=model.control.liveSupply?.(t,day,cx,cy);return q?"　｜　幹線給電 "+q.district+"　推定 "+Math.round(q.voltage)+" V・"+Math.round(q.kw)+" kW":""}
   const byTrip=new Map(trips.map(t=>[t.id,t])),typeNames={local:"普通",semi:"区間特急",rapid:"急行",airport:"空港急行",limited:"特急"};
   function toState(s,t){
@@ -57,7 +57,7 @@ const StationScene={
    return states.concat(extra);
   }
   function outside(day,t,unit){const s=model.frame(t,day).find(q=>q.unit===unit);return s&&!owns(s.p[0])?s:null}
-  return {end,edge,owns,toDetail,toCommon,supplement,outside,extension,places,maxX,detailStart,detailEnd,stationX,centerY,tracks,platforms,localZ,location,signalSource,aspect,supply};
+  return {end,edge,owns,toDetail,toCommon,supplement,outside,extension,places,maxX,detailStart,detailEnd,stationX,centerY,tracks,platforms,localZ,location,signalSource,aspect,supply,landscape:x=>model.landscape?.(toCommon(x,centerY)[0],0)};
  },
  sharedArkei(engine,model,design){
   const c=engine?.data.transfer_link?.connection,j=engine?.nodes.get("HV-MZ-J"),w=model?.central;
@@ -89,8 +89,8 @@ const StationScene={
   function outside(day,t,unit){const s=model.frame(t,day).find(s=>s.unit===unit);return s&&!owns(s.p[0])?s:null}
   const signalSource=(x0,x1)=>(model.control?.nearbySignals(commonX(x0),commonX(x1),false)||[]).filter(s=>s.id.startsWith("CE-")).map(s=>({...s,p:toDetail(s.x,s.y)}));
   let signalKey="",signalStates=[],signalCache=new Map();
-  function aspect(day,t,id){const k=day+":"+Math.floor(t);if(k!==signalKey){signalKey=k;signalStates=source(day,Math.floor(t));signalCache=new Map()}if(!signalCache.has(id))signalCache.set(id,model.control.liveAspect?model.control.liveAspect(id,Math.floor(t),signalStates).aspect:model.control.aspect(id,Math.floor(t)).aspect);return signalCache.get(id)}
+  function aspect(day,t,id){const k=day+":"+Math.floor(t);if(k!==signalKey){signalKey=k;signalStates=model.control?.snapshot?model.control.snapshot(day,t).states:source(day,Math.floor(t));signalCache=new Map()}if(!signalCache.has(id))signalCache.set(id,model.control.liveAspect?model.control.liveAspect(id,Math.floor(t),signalStates).aspect:model.control.aspect(id,Math.floor(t)).aspect);return signalCache.get(id)}
   function supply(day,t,x,y){if(!model.control)return "";const [cx,cy]=toCommon(x,y),d=model.control.districtAt(cx,cy),q=model.control.liveSupply?.(t,day,cx,cy);return "幹線給電区 "+d.id+(q?"　推定 "+Math.round(q.voltage)+" V・"+Math.round(q.kw)+" kW":"")}
-  return {station,junction,stationX,minX,maxX,lo,hi,owns,toDetail,toCommon,surfaceZ,tracks,platforms,frame,outside,signalSource,aspect,supply,design,centerY:x=>downY(x)-2.1,chainage:x=>(commonX(x)+base)/1000};
+  return {station,junction,stationX,minX,maxX,lo,hi,owns,toDetail,toCommon,surfaceZ,tracks,platforms,frame,outside,signalSource,aspect,supply,design,centerY:x=>downY(x)-2.1,chainage:x=>(commonX(x)+base)/1000,landscape:x=>model.landscape?.(commonX(x),0)};
  }
 };if(typeof module!=="undefined")module.exports=StationScene;
