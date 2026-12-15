@@ -1,7 +1,7 @@
 // Common read-only interlocking observation and authority calculation for scheduled operation.
 const HavareikiControl=(()=>{
  const red=reason=>({aspect:"red",permitted:0,reason}),lo=b=>Math.min(b.entry,b.exit),hi=b=>Math.max(b.entry,b.exit),bin=x=>Math.floor(x/500);
- function extend(model,mainline,engine,vehicle){
+ function extend(model,mainline,engine,vehicle,radeiki){
   if(!model.urban||!model.central||!model.west||!model.control)return model;
   const prior=model.control,base=Math.round(model.spec.chainageKm*1000),origin=engine.nodes.get("MD-station"),urban=[],signals=[],groups=[],reservations=new Map();
   for(const r of mainline.reservations){if(!reservations.has(r.key))reservations.set(r.key,[]);reservations.get(r.key).push({trip:r.id,enter:r.start,release:r.end})}
@@ -47,6 +47,28 @@ const HavareikiControl=(()=>{
     const st=model.stations?.find(s=>s.code===sig.station),run=model.models?.[sig.station]?.runs.find(q=>q.trip===r.trip&&q.kind===r.kind&&Math.abs(q.end-r.end)<1e-5),points=st&&run?.p?.points?run.p.points.map(p=>[p[0]+st.x-base,p[1]]):[];
     routes.push({id:sig.id+"-"+i,name:st?.name||sig.station,trip:r.trip,kind:r.kind,start:r.start,end:r.end,signal:sig.id,points});
   }
+  // Use the original depot motion paths, not a guessed station diagram. Each
+  // depot's common throat is exclusively reserved for the complete move.
+  for(const [code,local] of Object.entries({...model.models,...(radeiki?{"29":radeiki}:{})})){
+   const st=model.stations.find(s=>s.code===code);if(!st)continue;
+   for(const [i,m] of (local.moves||[]).entries()){
+    if(!m.p?.points?.length)throw Error("Missing physical depot path "+code);
+    routes.push({id:code+"-yard-"+i,name:st.name+"車両基地",trip:m.trip,role:m.role,kind:m.kind,start:m.start,end:m.end,resource:"yard:"+code,points:m.p.points.map(p=>[p[0]+st.x-base,p[1]])});
+   }
+  }
+  for(const r of routes)if(/^HTP-move-|^MD-move-/.test(r.id))r.resource=r.id.startsWith("HTP")?"yard:20":"yard:22";
+  const yardRoutes=routes.filter(r=>r.resource);
+  function yardLocks(day,t,states){
+   const result=[];
+   for(const r of yardRoutes.filter(r=>inRoute(r,t))){
+    const unit=mainline.fleet?.unitFor(day,r.trip),[start,end]=windowOf(r,r.start,r.end),other=yardRoutes.filter(q=>q.resource===r.resource&&q.id!==r.id&&inRoute(q,t)&&mainline.fleet?.unitFor(day,q.trip)!==unit);
+    const throat=r.resource==="yard:20"?r.points.filter(p=>p[0]<Math.min(...engine.tracks.filter(t=>/^HV-TP-P[12]$/.test(t.id)).flatMap(t=>t.points.map(p=>project(p)[0])))):r.points;
+    const xs=throat.map(p=>p[0]),lo=Math.min(...xs)-30,hi=Math.max(...xs)+30;
+    const occupied=states.filter(s=>s.unit!==unit&&s.cars?.some(c=>c.p[0]>=lo&&c.p[0]<=hi&&throat.some((b,i)=>i&&pointDistance(c.p,throat[i-1],b)<1.5))).map(s=>s.unit);
+    result.push({...r,start,end,unit,locked:true,conflict:other.length>0||occupied.length>0,conflicts:[...new Set([...other.map(q=>mainline.fleet?.unitFor(day,q.trip)),...occupied])].filter(Boolean)});
+   }
+   return result;
+  }
   const stationRoutes=new Map();for(const r of routes.filter(r=>r.signal)){if(!stationRoutes.has(r.signal))stationRoutes.set(r.signal,[]);stationRoutes.get(r.signal).push(r)}
   const pointDistance=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],n=dx*dx+dy*dy,u=n?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/n)):0;return Math.hypot(p[0]-a[0]-u*dx,p[1]-a[1]-u*dy)};
   function stationConflict(id,t,states,day,trip){const route=(stationRoutes.get(id)||[]).find(r=>r.trip===trip&&inRoute(r,t));if(!route?.points.length)return false;
@@ -57,7 +79,7 @@ const HavareikiControl=(()=>{
   let lastStates=null,lastOcc=null;
   function occupancy(states){if(states===lastStates)return lastOcc;const result=new Map();for(const s of states){for(const c of s.cars?.length?s.cars:[s]){const [x,y]=c.p,half=(c.design?.length||vehicle.length_m)/2;for(const b of spatial.get(bin(x))||[]){if(x+half<=lo(b)||x-half>=hi(b))continue;const px=Math.max(lo(b),Math.min(hi(b),x));if(Math.abs(y-laneY(b,px))>=1.6)continue;if(!result.has(b.id))result.set(b.id,new Map());result.get(b.id).set(s.unit,s.tripId||null)}}}lastStates=states;lastOcc=result;return result}
   let snapshotKey="",cached=null;
-  function snapshot(day,t){const sec=Math.floor(t),key=(dispatch?.revision()||0)+":"+day+":"+sec;if(key===snapshotKey)return cached;const states=source(day,sec).concat(parked()),occ=occupancy(states),rows=blocks.map(b=>{const units=[...(occ.get(b.id)?.keys()||[])],rs=active(b,sec),trips=[...new Set(rs.map(r=>r.trip))],conflict=units.length>1||trips.length>1||!!(lockedAt(b,sec)&&units.length)||trips.length>0&&[...(occ.get(b.id)?.values()||[])].some(v=>v&&!trips.includes(v));return {id:b.id,entry:b.entry,exit:b.exit,dir:b.dir,lane:b.lane||0,branch:!!b.branch,locked:lockedAt(b,sec),urban:!!b.urban,units,trips,platform:!!b.platform,state:conflict?"conflict":lockedAt(b,sec)?"locked":units.length?"occupied":trips.length?"reserved":"free"}});const activeRoutes=routes.filter(r=>inRoute(r,sec)).map(r=>{const [start,end]=windowOf(r,r.start,r.end);return {...r,start,end,unit:Number.isInteger(r.role)?mainline.fleet?.assignments(day).find(u=>u.index===r.role)?.unit:mainline.fleet?.unitFor(day,r.trip)}});cached={day,t:sec,states,rows,occ,activeRoutes,byId:new Map(rows.map(r=>[r.id,r]))};snapshotKey=key;return cached}
+  function snapshot(day,t){const sec=Math.floor(t),key=(dispatch?.revision()||0)+":"+day+":"+sec;if(key===snapshotKey)return cached;const states=source(day,sec).concat(parked()),occ=occupancy(states),rows=blocks.map(b=>{const units=[...(occ.get(b.id)?.keys()||[])],rs=active(b,sec),trips=[...new Set(rs.map(r=>r.trip))],conflict=units.length>1||trips.length>1||!!(lockedAt(b,sec)&&units.length)||trips.length>0&&[...(occ.get(b.id)?.values()||[])].some(v=>v&&!trips.includes(v));return {id:b.id,entry:b.entry,exit:b.exit,dir:b.dir,lane:b.lane||0,branch:!!b.branch,locked:lockedAt(b,sec),urban:!!b.urban,units,trips,platform:!!b.platform,state:conflict?"conflict":lockedAt(b,sec)?"locked":units.length?"occupied":trips.length?"reserved":"free"}});const activeRoutes=routes.filter(r=>inRoute(r,sec)).map(r=>{const [start,end]=windowOf(r,r.start,r.end);return {...r,start,end,unit:Number.isInteger(r.role)?mainline.fleet?.assignments(day).find(u=>u.index===r.role)?.unit:mainline.fleet?.unitFor(day,r.trip)}});cached={day,t:sec,states,rows,occ,activeRoutes,yardLocks:yardLocks(day,sec,states),byId:new Map(rows.map(r=>[r.id,r]))};snapshotKey=key;return cached}
   const brake=Math.max(.15,vehicle.brake_m_s2-9.81*Math.max(20,model.spec.vertical.maxGradePermille||0)/1000),reaction=2,limitFor=b=>Math.min(vehicle.max_speed_kmh||100,b.urban?vehicle.corridor?.design_speed_kmh||160:/^(CE|MT)-/.test(b.id)?130:100)/3.6,stop=v=>reaction*v+v*v/(2*brake),speed=d=>Math.max(0,-brake*reaction+Math.sqrt((brake*reaction)**2+2*brake*Math.max(0,d)));
   function indication(id,t,states,day=0){
    const b=byId.get(id),scenario=dispatch?.active(t);
@@ -106,7 +128,7 @@ const HavareikiControl=(()=>{
    const speedMps=Math.max(0,v-brake*braking),distance=v*wait+v*braking-brake*braking*braking/2;
    return {x:state.x+state.dir*distance,speed:speedMps*3.6,dir:state.dir,latched:apply,delay:apply?Math.max(0,(state.delay??reaction)-dt):reaction,overrun:Number.isFinite(authority.distance)&&distance>authority.distance+1e-7,stopped:speedMps===0};
   }
-  return {...model,control:{...prior,blocks,signals:allSignals,urban:{blocks:urban,signals},snapshot,routes,liveOccupancy:occupancy,aspect:(id,t)=>indication(id,t,source(0,t).concat(parked())),bindDispatch:d=>{dispatch=d;snapshotKey="";cached=null},dispatchRevision:()=>dispatch?.revision()||0,liveAspect:indication,movementAuthority,atsStep,nearbySignals:(a,b,branch)=>prior.nearbySignals(a,b,branch).concat(branch?[]:signals.filter(s=>s.x>=a&&s.x<=b)),summary:{...prior.summary,unifiedBlocks:blocks.length,urbanBlocks:urban.length}}};
+  return {...model,control:{...prior,blocks,signals:allSignals,urban:{blocks:urban,signals},snapshot,routes,yardRoutes,liveOccupancy:occupancy,aspect:(id,t)=>indication(id,t,source(0,t).concat(parked())),bindDispatch:d=>{dispatch=d;snapshotKey="";cached=null},dispatchRevision:()=>dispatch?.revision()||0,liveAspect:indication,movementAuthority,atsStep,nearbySignals:(a,b,branch)=>prior.nearbySignals(a,b,branch).concat(branch?[]:signals.filter(s=>s.x>=a&&s.x<=b)),summary:{...prior.summary,unifiedBlocks:blocks.length,urbanBlocks:urban.length}}};
  }
  return {extend};
 })();if(typeof module!=="undefined")module.exports=HavareikiControl;
