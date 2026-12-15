@@ -12,11 +12,14 @@ const S=require("../js/havareiki-scenery.js"),C=require("../js/havareiki-control
 const before=require("../js/havareiki-maintenance.js").extend(model,loco),after=S.extend(C.extend(before,F.attach(mainline,fleet),engine,k,rd)),ok=(v,m)=>{if(!v)throw Error(m)};
 const power=require("../js/havareiki-power.js").extend(after,k),incident=require("../js/havareiki-dispatch.js").extend(power,fleet,k),hv=require("../js/havareiki-timetable-dispatch.js").extend(incident,fleet,k,tr),dispatch=hv.dispatch;
 const normal=JSON.stringify(hv.frame(22060,0)),reports=[];
-ok(hv.control.yardRoutes.length===80,"All six depots");
-const tests=[["normal"],["delay5"],["delay10"],["delay20"],["passengerStop"],["custom",{"hav-local-down-310":1200,"border-down-360":600}]];
+ok(hv.control.yardRoutes.length===170,"All six depots and daytime Triport");
+ok(mainline.triportService.dayParking.length===45,"All Triport midday turnbacks");
+const options=dispatch.stationOptions();ok(options.length>=600,"Verified station dwell candidates");
+const tests=[["normal"],["delay5"],["delay10"],["delay20"],["passengerStop"],["stationHold",{id:"border-down-360",code:"D0",seconds:120}],["stationHold",{id:"hav-local-down-310",code:"05",seconds:300}],["custom",{"hav-local-down-310":1200,"border-down-360":600}]];
 for(const [scenario,request] of tests){
  const p=dispatch.setScenario(scenario,request),c=hv.control,e=dispatch.summary()?.exercise;
- if(p)ok(p.verifiedIntervals===565701,"Reservation ordering");
+ if(p)ok(p.verifiedIntervals===572946,"Reservation ordering");
+ if(scenario==="stationHold"){const h=p.stationHold,trip=tr.find(t=>t.id===h.id),actual=hv.actualTrip(trip),i=trip.events.findIndex(e=>e.code===h.code),j=fleet.jobs.find(j=>j.id===h.id);ok(Math.abs(actual.events[i].arr*60-trip.events[i].arr*60-j.delay)<1e-5,"Station arrival unchanged");ok(Math.abs(actual.events[i].dep*60-trip.events[i].dep*60-j.delay-h.seconds)<1e-5,"Station hold applied");const held=hv.frame(h.dep+h.seconds-1,0).find(s=>s.tripId===h.id);ok(held&&held.speed<1e-6,"Physically held");}
  if(scenario==="custom")ok(p.affected>=3,"Multi-train delay propagation");
  if(e){
   ok(e.clear-e.stop===120&&e.dir*(e.faultX-e.stopX)-e.half>0,"Physical stop before signal");
@@ -31,11 +34,11 @@ for(const [scenario,request] of tests){
  }
  let blocks=0,locks=0,powerChecks=0,minV=Infinity;
  for(let t=0;t<86400;t+=120){
-  const snap=c.snapshot(0,t);for(const r of snap.rows){blocks++;ok(r.state!=="conflict","Block conflict "+scenario+" "+t+" "+r.id)}
+  const snap=c.snapshot(0,t);const ids=hv.frame(t,0).map(s=>s.unit);ok(ids.length===new Set(ids).size,"No duplicate unit");ok(dispatch.roster(0,t).length===46,"Full physical roster accounting");for(const r of snap.rows){blocks++;ok(r.state!=="conflict","Block conflict "+scenario+" "+t+" "+r.id)}
   for(const q of snap.yardLocks){locks++;ok(q.locked&&!q.conflict,"Yard route conflict "+scenario+" "+t+" "+q.id)}
   if(p)for(const d of c.districts.filter(d=>!["DT","JH"].includes(d.line))){const q=c.liveSupply(t,0,d.center,0);ok(q.ok,"Supply "+t+" "+d.id);minV=Math.min(minV,q.voltage);powerChecks++}
  }
- reports.push({scenario,affected:p?.affected,intervals:p?.verifiedIntervals,blocks,locks,powerChecks,minV});
+ reports.push({scenario,request,affected:p?.affected,intervals:p?.verifiedIntervals,blocks,locks,powerChecks,minV});
 }
 dispatch.setScenario("hvR01");ok(dispatch.state(3652,0).speed===0,"Old incident retained");
 dispatch.setScenario("normal");ok(JSON.stringify(hv.frame(22060,0))===normal,"Normal unchanged");
