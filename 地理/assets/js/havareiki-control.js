@@ -33,6 +33,7 @@ const HavareikiControl=(()=>{
   for(const b of blocks.filter(b=>b.shared)){const k=b.id.split("-").slice(0,2).join("-")+":"+lo(b)+":"+hi(b);if(!shared.has(k))shared.set(k,[]);shared.get(k).push(b)}
   const reservationSet=new Map(blocks.map(b=>[b.id,b.reservations||[]]));
   for(const bs of shared.values()){const rs=bs.flatMap(b=>b.reservations||[]);for(const b of bs)reservationSet.set(b.id,rs)}
+  const maridiaProtection=mainline.depotService?.protection||[];
   let dispatch=null;
   const windowOf=(r,a,b)=>dispatch?.enabled()?dispatch.interval(r.trip,a,b):[a,b];
   const lockedAt=(b,t)=>!!b.locked||!!dispatch?.closed(b.id,t);
@@ -128,7 +129,7 @@ const HavareikiControl=(()=>{
    const speedMps=Math.max(0,v-brake*braking),distance=v*wait+v*braking-brake*braking*braking/2;
    return {x:state.x+state.dir*distance,speed:speedMps*3.6,dir:state.dir,latched:apply,delay:apply?Math.max(0,(state.delay??reaction)-dt):reaction,overrun:Number.isFinite(authority.distance)&&distance>authority.distance+1e-7,stopped:speedMps===0};
   }
-  return {...model,control:{...prior,blocks,signals:allSignals,urban:{blocks:urban,signals},snapshot,routes,yardRoutes,liveOccupancy:occupancy,aspect:(id,t)=>indication(id,t,source(0,t).concat(parked())),bindDispatch:d=>{dispatch=d;snapshotKey="";cached=null},dispatchRevision:()=>dispatch?.revision()||0,liveAspect:indication,movementAuthority,atsStep,nearbySignals:(a,b,branch)=>prior.nearbySignals(a,b,branch).concat(branch?[]:signals.filter(s=>s.x>=a&&s.x<=b)),summary:{...prior.summary,unifiedBlocks:blocks.length,urbanBlocks:urban.length}}};
+  return {...model,control:{...prior,blocks,signals:allSignals,urban:{blocks:urban,signals},snapshot,routes,yardRoutes,maridiaProtection,liveOccupancy:occupancy,aspect:(id,t)=>indication(id,t,source(0,t).concat(parked())),bindDispatch:d=>{dispatch=d;snapshotKey="";cached=null},dispatchRevision:()=>dispatch?.revision()||0,liveAspect:indication,movementAuthority,atsStep,nearbySignals:(a,b,branch)=>prior.nearbySignals(a,b,branch).concat(branch?[]:signals.filter(s=>s.x>=a&&s.x<=b)),summary:{...prior.summary,unifiedBlocks:blocks.length,urbanBlocks:urban.length}}};
  }
  return {extend};
 })();if(typeof module!=="undefined")module.exports=HavareikiControl;
