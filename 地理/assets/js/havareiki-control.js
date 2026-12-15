@@ -53,25 +53,45 @@ const HavareikiControl=(()=>{
   function occupancy(states){if(states===lastStates)return lastOcc;const result=new Map();for(const s of states){for(const c of s.cars?.length?s.cars:[s]){const [x,y]=c.p,half=(c.design?.length||vehicle.length_m)/2;for(const b of spatial.get(bin(x))||[]){if(x+half<=lo(b)||x-half>=hi(b))continue;const px=Math.max(lo(b),Math.min(hi(b),x));if(Math.abs(y-laneY(b,px))>=1.6)continue;if(!result.has(b.id))result.set(b.id,new Map());result.get(b.id).set(s.unit,s.tripId||null)}}}lastStates=states;lastOcc=result;return result}
   let snapshotKey="",cached=null;
   function snapshot(day,t){const sec=Math.floor(t),key=day+":"+sec;if(key===snapshotKey)return cached;const states=model.frame(sec,day).concat(parked()),occ=occupancy(states),rows=blocks.map(b=>{const units=[...(occ.get(b.id)?.keys()||[])],rs=active(b,sec),trips=[...new Set(rs.map(r=>r.trip))],conflict=units.length>1||trips.length>1||!!(b.locked&&units.length)||trips.length>0&&[...(occ.get(b.id)?.values()||[])].some(v=>v&&!trips.includes(v));return {id:b.id,entry:b.entry,exit:b.exit,dir:b.dir,lane:b.lane||0,branch:!!b.branch,locked:!!b.locked,urban:!!b.urban,units,trips,platform:!!b.platform,state:conflict?"conflict":b.locked?"locked":units.length?"occupied":trips.length?"reserved":"free"}});const activeRoutes=routes.filter(r=>sec>=r.start&&sec<r.end).map(r=>({...r,unit:Number.isInteger(r.role)?mainline.fleet?.assignments(day).find(u=>u.index===r.role)?.unit:mainline.fleet?.unitFor(day,r.trip)}));cached={day,t:sec,states,rows,occ,activeRoutes,byId:new Map(rows.map(r=>[r.id,r]))};snapshotKey=key;return cached}
-  const brake=Math.max(.15,vehicle.brake_m_s2-9.81*(model.spec.vertical.maxGradePermille||10)/1000),reaction=2,limit=Math.min(100,vehicle.max_speed_kmh||100)/3.6,stop=v=>reaction*v+v*v/(2*brake),speed=d=>Math.max(0,-brake*reaction+Math.sqrt((brake*reaction)**2+2*brake*Math.max(0,d)));
+  const brake=Math.max(.15,vehicle.brake_m_s2-9.81*Math.max(20,model.spec.vertical.maxGradePermille||0)/1000),reaction=2,limitFor=b=>Math.min(vehicle.max_speed_kmh||100,b.urban?vehicle.corridor?.design_speed_kmh||160:/^(CE|MT)-/.test(b.id)?130:100)/3.6,stop=v=>reaction*v+v*v/(2*brake),speed=d=>Math.max(0,-brake*reaction+Math.sqrt((brake*reaction)**2+2*brake*Math.max(0,d)));
   function indication(id,t,states,day=0){
    const b=byId.get(id);if(!b){const q=prior.liveAspect?prior.liveAspect(id,t,states):prior.aspect(id,t);if(q.trip&&stationConflict(id,t,states,day,q.trip))return red("駅進路・他編成実在線");return q}
    const occ=occupancy(states);if(b.locked||occ.get(id)?.size||active(b,t).length>0)return red(b.locked?"進路閉鎖":"閉塞占有・予約");
    if(!urbanIds.has(id))return prior.liveAspect?prior.liveAspect(id,t,states):prior.aspect(id,t);
    let distance=0;for(const q of ahead(b).slice(0,4)){if(q.locked||occ.get(q.id)?.size||active(q,t).length)break;distance+=q.length}
-   if(!distance)return red("閉塞占有");return {aspect:distance>=stop(limit)+500?"green":"yellow",permitted:Math.min(limit,speed(distance))*3.6,reason:"都市圏固定閉塞"};
+   const limit=limitFor(b);if(!distance)return red("閉塞占有");return {aspect:distance>=stop(limit)+500?"green":"yellow",permitted:Math.min(limit,speed(distance))*3.6,reason:"都市圏固定閉塞"};
   }
   // Read-only speed supervision, shared by all four corridor control zones.
   function movementAuthority({trip,unit,x,y,speed:velocity=0,dir,t,states=[],faults=[],lockedRoutes=[]}){
-   const options=(spatial.get(bin(x))||[]).filter(b=>b.dir===dir&&x>=lo(b)-100&&x<=hi(b)+100&&!b.locked&&(Number.isFinite(y)?Math.abs(laneY(b,x)-y)<1.8:(reservationSet.get(b.id)||[]).some(r=>r.trip===trip)));
-   const b=options.sort((a,b)=>Math.abs(laneY(a,x)-(y??laneY(a,x)))-Math.abs(laneY(b,x)-(y??laneY(b,x)))||Math.abs(a.entry-x)-Math.abs(b.entry-x))[0];
-   if(!b)return {...red("進路未確定"),distance:0,brake:true};
-   const occ=occupancy(states),bad=new Set(faults.concat(lockedRoutes)),front=x+dir*(states.find(s=>s.unit===unit)?.cars?.length||vehicle.cars_per_unit)*vehicle.length_m/2;let distance=0,reason="区間終端";
-   for(const q of ahead(b)){if(dir*(q.exit-front)<=0)continue;const other=[...(occ.get(q.id)?.keys()||[])].some(u=>u!==unit),reserved=active(q,t).some(r=>r.trip!==trip);
-    if(q.locked||bad.has(q.id)||other||reserved){reason="停止・競合進路";break}distance=Math.max(distance,dir*(q.exit-front))}
-   const permitted=Math.min(limit,speed(distance))*3.6;return {permitted,distance,brake:velocity>permitted+1e-7,reason};
+   const candidates=(spatial.get(bin(x))||[]).filter(b=>b.dir===dir&&x>=lo(b)-1e-6&&x<=hi(b)+1e-6&&(Number.isFinite(y)?Math.abs(laneY(b,x)-y)<1.8:(reservationSet.get(b.id)||[]).some(r=>r.trip===trip)));
+   // Shared approach lanes can be geometrically identical. Prefer the trip's
+   // actual reserved lane, not an arbitrary duplicate of that physical track.
+   const own=b=>active(b,t).some(r=>r.trip===trip)?0:(reservationSet.get(b.id)||[]).some(r=>r.trip===trip)?1:2;
+   const b=candidates.sort((a,b)=>own(a)-own(b)||Math.abs(laneY(a,x)-(y??laneY(a,x)))-Math.abs(laneY(b,x)-(y??laneY(b,x)))||dir*(b.entry-a.entry))[0];
+   if(!b||own(b)===2&&!b.locked&&!faults.includes(b.id)&&!lockedRoutes.includes(b.id))return {...red("進路未確定"),distance:0,brake:true,covered:false};
+   const occ=occupancy(states),bad=new Set(faults.concat(lockedRoutes)),front=x+dir*(states.find(s=>s.unit===unit)?.cars?.length||vehicle.cars_per_unit)*vehicle.length_m/2;
+   let distance=0,reason="収録進路終端",permitted=limitFor(b);
+   for(const q of ahead(b)){
+    if(dir*(q.exit-front)<=0)continue;
+    const other=[...(occ.get(q.id)?.keys()||[])].some(u=>u!==unit),reserved=active(q,t).some(r=>r.trip!==trip);
+    if(q.locked||bad.has(q.id)||other||reserved){distance=Math.max(0,dir*(q.entry-front));reason=q.locked?"閉鎖":bad.has(q.id)?"故障・進路鎖錠":other?"他編成在線":"他列車予約";break}
+    const toEntry=Math.max(0,dir*(q.entry-front)),v=limitFor(q);
+    // Braking curve toward the next lower speed zone, including reaction time.
+    const allowed=Math.max(0,-brake*reaction+Math.sqrt((brake*reaction)**2+v*v+2*brake*toEntry));
+    permitted=Math.min(permitted,q===b?v:Math.max(v,allowed));distance=Math.max(distance,dir*(q.exit-front));
+   }
+   permitted=Math.min(permitted,speed(distance))*3.6;
+   return {permitted,distance,brake:velocity>permitted+1e-7,reason,covered:true,block:b.id};
   }
-  return {...model,control:{...prior,blocks,signals:allSignals,urban:{blocks:urban,signals},snapshot,routes,liveOccupancy:occupancy,aspect:(id,t)=>indication(id,t,model.frame(t,0).concat(parked())),liveAspect:indication,movementAuthority,nearbySignals:(a,b,branch)=>prior.nearbySignals(a,b,branch).concat(branch?[]:signals.filter(s=>s.x>=a&&s.x<=b)),summary:{...prior.summary,unifiedBlocks:blocks.length,urbanBlocks:urban.length}}};
+  // Physical ATS integration for a supplied state. No position clamp or teleport.
+  // A late application reports an overrun rather than pretending it stopped.
+  function atsStep(state,authority,dt){
+   if(!(dt>0&&dt<=1)||!Number.isFinite(state.speed)||!Number.isFinite(state.x)||![1,-1].includes(state.dir)||!Number.isFinite(authority.permitted))throw Error("ATS state");
+   const v=Math.max(0,state.speed/3.6),apply=!!state.latched||authority.brake||v>authority.permitted/3.6+1e-7,wait=apply?Math.min(dt,Math.max(0,state.delay??reaction)):dt,braking=apply?Math.min(dt-wait,v/brake):0;
+   const speedMps=Math.max(0,v-brake*braking),distance=v*wait+v*braking-brake*braking*braking/2;
+   return {x:state.x+state.dir*distance,speed:speedMps*3.6,dir:state.dir,latched:apply,delay:apply?Math.max(0,(state.delay??reaction)-dt):reaction,overrun:Number.isFinite(authority.distance)&&distance>authority.distance+1e-7,stopped:speedMps===0};
+  }
+  return {...model,control:{...prior,blocks,signals:allSignals,urban:{blocks:urban,signals},snapshot,routes,liveOccupancy:occupancy,aspect:(id,t)=>indication(id,t,model.frame(t,0).concat(parked())),liveAspect:indication,movementAuthority,atsStep,nearbySignals:(a,b,branch)=>prior.nearbySignals(a,b,branch).concat(branch?[]:signals.filter(s=>s.x>=a&&s.x<=b)),summary:{...prior.summary,unifiedBlocks:blocks.length,urbanBlocks:urban.length}}};
  }
  return {extend};
 })();if(typeof module!=="undefined")module.exports=HavareikiControl;
