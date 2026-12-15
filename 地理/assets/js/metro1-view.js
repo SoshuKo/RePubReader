@@ -1,39 +1,5 @@
-// Project the already-established Havareiki control into the existing detailed scene.
-// No additional reservations, signals, timetable or electrical design are created here.
-function createUrbanDetailControl(engine,model){
- const control=model?.control,u=model?.urban,urban=control?.urban;
- if(!u||!urban||!control.liveAspect||!control.liveSupply)return null;
- const base=Math.round(model.spec.chainageKm*1000),originY=engine.nodes.get("MD-station")[1],axis=x=>engine.mainlineX(x)-base;
- const signalsById=new Map(urban.signals.map(s=>[s.id,s]));
- const signals=urban.blocks.flatMap(b=>{const s=signalsById.get(b.id);if(!s)return [];const sample=engine.sample(b.path,b.index*b.length).p;
-  return [{id:s.id,p:[engine.mainlineAxis(s.x+base),s.y+originY,sample[2]],axis:s.x,dir:s.dir}];
- });
- const roads=engine.tracks.filter(t=>/^(HTP-S\d+|MD-[RSIWL]\d+)$/.test(t.id)).map(t=>{
-  const xs=t.points.map(p=>p[0]),ys=t.points.map(p=>p[1]);return {id:t.id,site:t.id.startsWith("HTP-")?"HTP":"MD",points:t.points,minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};
- });
- const bounds=new Map();for(const r of roads){const q=bounds.get(r.site)||[Infinity,-Infinity,Infinity,-Infinity];q[0]=Math.min(q[0],r.minX);q[1]=Math.max(q[1],r.maxX);q[2]=Math.min(q[2],r.minY);q[3]=Math.max(q[3],r.maxY);bounds.set(r.site,q)}
- const siteAt=(x,y)=>[...bounds].find(([,b])=>x>=b[0]-35&&x<=b[1]+35&&y>=b[2]-12&&y<=b[3]+12)?.[0];
- function onRoad(p,r){if(p[0]<r.minX-1.5||p[0]>r.maxX+1.5||p[1]<r.minY-1.5||p[1]>r.maxY+1.5)return false;
-  return r.points.slice(1).some((b,i)=>{const a=r.points[i],v=b.map((n,j)=>n-a[j]),w=p.map((n,j)=>n-a[j]),den=v.reduce((n,q)=>n+q*q,0);if(!den)return false;const f=Math.max(0,Math.min(1,v.reduce((n,q,j)=>n+q*w[j],0)/den));return Math.hypot(...w.map((q,j)=>q-v[j]*f))<1.5});
- }
- function yard(site,states){const local=roads.filter(r=>r.site===site),stock=states.filter(s=>s.mainline||s.depotStock),rows=[];
-  for(const r of local){const cars=[];for(const s of stock)for(const c of s.cars||[])if(onRoad(c.p,r))cars.push({unit:s.unit,id:c.id});rows.push({id:r.id,count:cars.length,units:[...new Set(cars.map(c=>c.unit))]})}
-  return {site,total:rows.length,occupied:rows.filter(r=>r.count).length,rows};
- }
- let key="",frame,aspects=new Map();function aspect(day,t,id){const sec=Math.max(0,Math.min(86399,Math.floor(t))),next=day+":"+sec;if(next!==key){key=next;frame=model.frame(sec,day);aspects=new Map()}if(!aspects.has(id))aspects.set(id,control.liveAspect(id,sec,frame));return aspects.get(id)}
- const nearby=(lo,hi)=>signals.filter(s=>s.p[0]>=lo&&s.p[0]<=hi);
- function summary(day,t,x,y,states,route){const site=siteAt(x,y),p=engine.mainlineSurface(x),adjacent=!!p&&Math.abs(y-p[1]-2.1)<25,xx=axis(x),parts=[];
-  if(site||adjacent||route==="mainline"){
-   if(xx<=u.end&&xx>=u.start-1800&&(xx>=u.start||site==="HTP")){const district=control.districtAt(xx,y-originY),q=control.liveSupply(t,day,xx,y-originY);if(district&&q&&Number.isFinite(q.voltage)&&Number.isFinite(q.kw))parts.push("幹線給電 "+district.id+"　"+Math.round(q.voltage)+" V／"+Math.round(q.kw)+" kW（推定）")}
-   if(xx>=u.start&&xx<u.seam&&(adjacent||route==="mainline"&&!site)){const count={red:0,yellow:0,green:0};for(const s of signals.filter(s=>Math.abs(s.axis-xx)<=250)){const a=aspect(day,t,s.id).aspect;if(a in count)count[a]++}parts.push("幹線閉塞（前後250m） 進行 "+count.green+"・注意 "+count.yellow+"・停止 "+count.red)}
-  }
-  if(site){const q=yard(site,states);parts.push((site==="HTP"?"トライポート幹線留置所":"イラー・マリディア総合車庫")+"　車体中心在線 "+q.occupied+"/"+q.total+"線："+(q.rows.filter(r=>r.count).map(r=>r.id+" "+r.count+"両").join("、")||"なし")+"（進路鎖錠の判定ではない）")}
-  return parts.join("　｜　");
- }
- return {signals,nearby,aspect,summary,yard,siteAt};
-}
 // Metro line 1 continuous cutaway observation, using the existing KLV-M2 artwork.
-function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,urbanModel){
+function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario){
  "use strict";
  const d=engine.data,L=d.vehicle.length_over_couplers_mm/1000,w=d.vehicle.width_mm/1000,H=d.vehicle.roof_height_mm/1000,gauge=d.line.gauge_mm/1000;
  const NS="http://www.w3.org/2000/svg",svg=(tag,attrs={},txt)=>{const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(txt!==undefined)el.textContent=txt;return el};
@@ -41,7 +7,6 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,urbanM
  const statusName={run:"走行",dwell:"停車",turn:"折返し",shunt:"入換",storage:"留置",reserve:"予備"};const stateName=s=>s.transferStatus||statusName[s.kind];const selectedTransfer=()=>els.scenario?.value==="workshop"?transfer?.workshop:els.scenario?.value==="depot"?transfer?.depot:els.scenario?.value==="transfer"?transfer:null;const transferActive=()=>!!selectedTransfer();const getStates=(day,t)=>(transferActive()?selectedTransfer().frame(day,t):engine.frame(day,t)).concat(mainline?mainline.frame(t,day):[],mainline?.depotService?mainline.depotService.frame(t,day):[],mainline?.triportService?mainline.triportService.frame(t,day):[]);
  let x=0,y=0,viewRoute="metro",cameraZ=null,scene=null,previous=null,follow="",raf=null,anchor=null,lastPaint=0,drag=null,carGroups=new Map();
  const branchJ=engine.nodes.get("HV-DL-J"),branchEnd=engine.nodes.get("DL-TL-J"),branchY=branchEnd[1],total=d.line.length_m;
- const urbanDetail=createUrbanDetailControl(engine,urbanModel);let urbanTextKey="";
  const nearMainline=(x,y)=>{const p=engine.mainlineSurface?.(x);return !!p&&Math.abs(y-p[1]-2.1)<22};
  const chartAt=(x,y)=>!!engine.mainlineX&&viewRoute==="mainline"&&x>=5000;
  const axisAt=(x,chart)=>chart?engine.mainlineX(x):x, unaxisAt=(x,chart)=>chart?engine.mainlineAxis(x):x;
@@ -119,16 +84,7 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,urbanM
   }
   for(const [a,b,t] of trackPieces){const h=(a[0]<3950||t.kind==="external")?4.9:4.5;poly(front,[[a[0],a[1],a[2]+h],[b[0],b[1],b[2]+h]],"#858e86",.65)}
   if(cx<3950&&cx>-900){for(let q=Math.ceil(lo/45)*45;q<=Math.min(hi,3950);q+=45){const z=engine.elevation(q);poly(rear,[[q,10.7,z],[q,10.7,z+6],[q,-10.7,z+6],[q,-10.7,z]],"#78867e",1.1)}}
-  const signalLamps=[],training=transferActive();
-  if(urbanDetail&&!training)for(const s of urbanDetail.nearby(lo,hi)){
-   const [sx,sy,sz]=s.p,h=3.9;
-   poly(rear,[[sx,sy,sz],[sx,sy,sz+h]],"#5c6863",.8);
-   const [px,py]=P([sx,sy,sz+h]),g=group();rear.append(g);
-   g.append(svg("rect",{x:px-.8,y:py-2.5,width:1.6,height:5,rx:.5,fill:"#263432",stroke:"#5d6b64","stroke-width":.25}));
-   const lamps=["red","yellow","green"].map((a,i)=>{const el=svg("circle",{cx:px,cy:py-1.6+i*1.6,r:.55,fill:"#39443e","data-signal":s.id,"data-aspect":a});g.append(el);return el});
-   signalLamps.push({s,lamps});
-  }
-  scene={height,cx,cy,cz,P,rolling,scale,chart,axis,unaxis,order:"",signalLamps,training};applyView();
+  scene={height,cx,cy,cz,P,rolling,scale,chart,axis,unaxis,order:""};applyView();
  }
  function applyView(){if(!scene)return;const c=scene.P([x,y,viewZ()]),z=Number(els.zoom.value)||1,ww=960/z,hh=350/z;els.root.setAttribute("viewBox",[c[0]-ww/2,c[1]-hh/2,ww,hh].map(n=>n.toFixed(3)).join(" "))}
  function image(g,index,src,x,y,w,h,m){let el=g.parts[index];if(!el){el=svg("image");g.parts[index]=el;g.append(el)}const attrs={href:"assets/railway/"+src,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+m.map(n=>n.toFixed(6)).join(" ")+")"};if(typeof RailStockRenderer!=="undefined")RailStockRenderer.attributes(el,attrs);else{const last=el._railAttributes||(el._railAttributes={});for(const [k,v] of Object.entries(attrs))if(last[k]!==String(v)){el.setAttribute(k,String(v));last[k]=String(v)}}}
@@ -141,12 +97,7 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,urbanM
   image(g,3,isLoco?"klv-l16-roof.svg":isMain?"klv-9-"+type+"-roof.svg":"klv-m2-"+type+"-roof.svg",-L/2,-w/2,L,w,[ax[0]*sgn,ax[1]*sgn,ay[0],ay[1],...at(0,0,H)]);
   return g;
  }
- function paint(day,t,states){if(follow){const s=states.find(s=>s.unit===follow);if(s){viewRoute=s.mainline||s.workshop||s.depotStock?"mainline":"metro";cameraZ=s.p[2];setCamera(s.p[0],s.p[1])}else cameraZ=null}if(!scene||scene.training!==transferActive()||scene.chart!==chartAt(x,y)||Math.abs(x-scene.cx)>65||Math.abs(y-scene.cy)>10)rebuild();applyView();updateControls();
-  if(urbanDetail){
-   for(const {s,lamps} of scene.signalLamps){const a=urbanDetail.aspect(day,t,s.id).aspect;lamps.forEach((lamp,i)=>{const fill=["red","yellow","green"][i]===a?["#d33d38","#e6ba45","#4cb86c"][i]:"#39443e";if(lamp._urbanFill!==fill){lamp.setAttribute("fill",fill);lamp._urbanFill=fill}})}
-   if(els.urbanControl){const key=[day,Math.floor(t),Math.round(x),Math.round(y),viewRoute,scene.training].join(":");if(key!==urbanTextKey){urbanTextKey=key;const label=scene.training?"訓練時の幹線保安・給電は別途検証対象":urbanDetail.summary(day,t,x,y,states,viewRoute);if(els.urbanControl.textContent!==label)els.urbanControl.textContent=label;els.urbanControl.hidden=!label}}
-  }
-  const cars=states.flatMap(s=>s.cars.map((c,i)=>c.family==="KLV-9"?{...c,panUp:i===1&&(s.speed>.1||s.kind==="run"||s.kind==="dwell")}:c)).filter(c=>Math.abs(scene.axis(c.p[0])-scene.axis(x))<150&&Math.abs(c.p[1]-y)<55).sort((a,b)=>scene.P(a.p)[1]-scene.P(b.p)[1]);const nodes=cars.map(drawCar),order=cars.map(c=>c.id).join("|");if(scene.order!==order){if(typeof RailStockRenderer!=="undefined")RailStockRenderer.order(scene.rolling,nodes);else scene.rolling.replaceChildren(...nodes);scene.order=order}
+ function paint(day,t,states){if(follow){const s=states.find(s=>s.unit===follow);if(s){viewRoute=s.mainline||s.workshop||s.depotStock?"mainline":"metro";cameraZ=s.p[2];setCamera(s.p[0],s.p[1])}else cameraZ=null}if(!scene||scene.chart!==chartAt(x,y)||Math.abs(x-scene.cx)>65||Math.abs(y-scene.cy)>10)rebuild();applyView();updateControls();  const cars=states.flatMap(s=>s.cars.map((c,i)=>c.family==="KLV-9"?{...c,panUp:i===1&&(s.speed>.1||s.kind==="run"||s.kind==="dwell")}:c)).filter(c=>Math.abs(scene.axis(c.p[0])-scene.axis(x))<150&&Math.abs(c.p[1]-y)<55).sort((a,b)=>scene.P(a.p)[1]-scene.P(b.p)[1]);const nodes=cars.map(drawCar),order=cars.map(c=>c.id).join("|");if(scene.order!==order){if(typeof RailStockRenderer!=="undefined")RailStockRenderer.order(scene.rolling,nodes);else scene.rolling.replaceChildren(...nodes);scene.order=order}
   els.caption.textContent=states.filter(s=>Math.abs(scene.axis(s.p[0])-scene.axis(x))<135&&Math.abs(s.p[1]-y)<45).map(s=>(s.mainline?s.typeName+" "+s.to+"行":s.unit)+" "+stateName(s)+(s.speed>.1?" "+s.speed.toFixed(1)+" km/h":"")).join("　／　")||"表示範囲に車両はありません";previous={day,t,states};
  }
  const blockNodes=new Map();els.blocks.replaceChildren();
@@ -177,7 +128,7 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,urbanM
   if(Math.abs(det)>1e-8&&(Math.abs(dx)+Math.abs(dy)>1e-8)){manual(toX(xx+(dx*by-dy*bx)/det),y+(ax*dy-ay*dx)/det)}applyView()
  },()=>{SceneGestures.setZoom(els.zoom,1);applyView()});
  els.root.addEventListener("keydown",e=>{const p={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];if(p){e.preventDefault();manual(x+p[0],y+p[1])}});
- return {sync,stop,render,manual,startFollow,hasPlace(code){return shortcuts.has(code)},selectPlace(code){const p=shortcuts.get(code);if(p)manual(p[0],p[1],(["yila","mainland","maridia","maridiaDepot"].includes(code)||code.startsWith("MD-")||code.startsWith("HTP"))?"mainline":"metro");}};
+ return {sync,stop,render,manual,startFollow,selectPlace(code){const p=shortcuts.get(code);if(p)manual(p[0],p[1],(["yila","mainland","maridia","maridiaDepot"].includes(code)||code.startsWith("MD-")||code.startsWith("HTP"))?"mainline":"metro");}};
 }
-const Metro1View={mount:mountMetro1,createUrbanDetailControl};
+const Metro1View={mount:mountMetro1};
 if(typeof module!=='undefined')module.exports=Metro1View;
