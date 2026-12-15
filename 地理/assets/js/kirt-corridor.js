@@ -83,10 +83,11 @@ const KirtCorridor=(()=>{
    addTrack("KI-"+st.code+"-XW","crossover",[[st.x-720,0],[st.x-560,4.2]],{locked:true});
    addTrack("KI-"+st.code+"-XE","crossover",[[st.x+560,4.2],[st.x+720,0]],{locked:true});
   }
-  // Bilaytsa KMRT connection boundary: physical junction and locked stub only.
-  // No Goneiki-line train, station or timetable is created in this stage.
-  addTrack("KI-53-KMRT-D","boundary",[...curve(bilaytsa-520,bilaytsa+80,-8,-17),[bilaytsa+760,-17]],{locked:true});
-  addTrack("KI-53-KMRT-U","boundary",[[bilaytsa+760,-21.2],...curve(bilaytsa+80,bilaytsa-520,-21.2,-8).slice(1)],{locked:true});
+  // Bilaytsa KMRT connection: down portion splits from the down loop,
+  // up portion couples on the up loop.  Both connections are in service
+  // from the KMRT Goneiki-line stage.
+  addTrack("KI-53-KMRT-D","boundary",[...curve(bilaytsa-520,bilaytsa+80,-8,-17),[bilaytsa+760,-17]]);
+  addTrack("KI-53-KMRT-U","boundary",[[bilaytsa+760,21.2],...curve(bilaytsa+80,bilaytsa-520,21.2,12.2).slice(1)]);
   // Existing Bilaytsa freight-station lead, locked for the passenger stage.
   addTrack("KI-53-FRT-lead","freight",[...curve(bilaytsa-900,bilaytsa-250,0,-30),[bilaytsa+900,-30]],{locked:true,wire:false,freight:true});
   addTrack("KI-53-FRT-2","freight",[[bilaytsa-250,-36],[bilaytsa+900,-36]],{locked:true,wire:false,freight:true});
@@ -117,7 +118,7 @@ const KirtCorridor=(()=>{
   addRoad("KI-0E-U-loop","セラン中央 上り待避・折返し線",[span,12.2]);
   const observations=[
    {id:"KI-depot",label:"ビライツァ車両基地",p:[depotX+165,43]},
-   {id:"KI-kmrt-boundary",label:"ビライツァ KMRT接続境界",p:[bilaytsa+420,-19]},
+   {id:"KI-kmrt-boundary",label:"ビライツァ KMRTゴネイキ線接続",p:[bilaytsa+420,-19]},
    {id:"KI-freight",label:"ビライツァ貨物駅連絡線",p:[bilaytsa+250,-33]}
   ];
   for(const o of observations)nodes[o.id]=o.p;
@@ -324,14 +325,18 @@ const KirtCorridor=(()=>{
    }
    return out;
   }
-  function stateForRun(run,unit,t){
+  let coupledProvider=null;
+  function setCoupledProvider(provider){coupledProvider=provider;frameCache.key="";}
+  function stateForRun(run,unit,t,day=0){
    const q=actualAt(run,t),y=laneY(q.x,run.dir,run.service);
    const delay=plan?.signalStop?.tripId===run.id?(t<plan.signalStop.brakeStart?0:Math.min(plan.signalStop.totalDelay,Math.max(0,t-run.scheduledTimeAt(q.x)))):delayAt(run,q.x);
    const status=q.signalStop?"信号停止":q.held?"運転整理待避":q.v>0.1?"営業走行":"途中停車";
    return {unit,tripId:run.id,service:run.service,dir:run.dir,p:[q.x,y],speed:q.v*3.6,accel:q.a||0,status,
     track:q.station?S.get(q.station).name+" "+trackIdAt(q.x,run.dir,run.service):trackIdAt(q.x,run.dir,run.service),
     trackId:trackIdAt(q.x,run.dir,run.service),station:q.station||null,delaySeconds:delay,
-    waitReason:q.signalStop?"駅間信号停止":delay>0?"運転整理":"",cars:carsFor(unit,run.family,q.x,y,run.dir,q.v*3.6,status)};
+    waitReason:q.signalStop?"駅間信号停止":delay>0?"運転整理":"",
+    cars:[...carsFor(unit,run.family,q.x,y,run.dir,q.v*3.6,status),
+     ...(coupledProvider&&run.service==="alinar"?coupledProvider(run.id,day,t,q.x,y,run.dir):[])]};
   }
   function slotState(unit,role,t,jobs){
    const slot=role.slot;if(!slot)return null;
@@ -357,7 +362,7 @@ const KirtCorridor=(()=>{
   }
   const frameCache={key:"",value:[]};
   function frame(t,day=0){
-   const key=revision+":"+day+":"+t;
+   const key=revision+":"+(coupledProvider?.revision??0)+":"+day+":"+t;
    if(frameCache.key===key)return frameCache.value;
    const out=[];
    for(const unit of allUnits){
@@ -369,8 +374,8 @@ const KirtCorridor=(()=>{
     let placed=false;
     for(const {run} of jobs){
      const dwellStart=run.entryArr+delaySegment(run.id).before,start=actualStart(run),end=actualEnd(run);
-     if(t>=Math.min(dwellStart,start)&&t<end){out.push(stateForRun(run,unit,t));placed=true;break}
-     if(t===end&&run.events.at(-1).stop){out.push(stateForRun(run,unit,t));placed=true;break}
+     if(t>=Math.min(dwellStart,start)&&t<end){out.push(stateForRun(run,unit,t,day));placed=true;break}
+     if(t===end&&run.events.at(-1).stop){out.push(stateForRun(run,unit,t,day));placed=true;break}
     }
     if(placed)continue;
     const role=roleForUnit(day,unit);
@@ -419,7 +424,7 @@ const KirtCorridor=(()=>{
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,runs,runById,roles,allUnits,reserves,
    families,frame,roster,mapPosition,actualTrip,actualAt,actualTimeAt,actualStart,actualEnd,
    unitFor,roleForUnit,jobsForUnit,loadKw,setPlan,get plan(){return plan},get revision(){return revision},
-   hasTrip:id=>runById.has(id),delayOf,delayAt,delaySegment};
+   hasTrip:id=>runById.has(id),delayOf,delayAt,delaySegment,setCoupledProvider};
  }
  return {create,traces,elevationKnots};
 })();

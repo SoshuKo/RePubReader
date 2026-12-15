@@ -65,7 +65,7 @@ const platform=id=>model.platforms.find(p=>p.id===id);
 ok(platform("51-D").length===160&&platform("05-D").length===220&&platform("53-D").length===300,"platform lengths");
 ok(model.tracks.some(t=>t.id==="KI-53-D-loop")&&model.tracks.some(t=>t.id==="KI-53-U-loop"),"Bilaytsa loops");
 ok(model.tracks.filter(t=>/^KI-D[1-6]$/.test(t.id)).length===6,"depot roads");
-ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked).length===2,"KMRT boundary locked");
+ok(model.tracks.filter(t=>t.kind==="boundary"&&!t.locked).length===2,"KMRT connection in service");
 ok(model.tracks.filter(t=>t.kind==="freight"&&t.locked).length===2,"freight lead locked");
 ok(model.roads.length>=12&&model.observations.length===3,"places");
 
