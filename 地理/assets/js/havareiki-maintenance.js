@@ -10,17 +10,17 @@ const HavareikiMaintenance = (() => {
   };
   // Offsets are along/lateral relative to the station datum (metres), never passenger platforms.
   const definitions=[
-    ["20",-640,-38,"港湾・空港連絡部","inspection","tamper"],
-    ["22",-520,-40,"郊外幹線・資材補給","tamper","regulator"],
-    ["24",520,41,"中部線路・路盤","regulator","tamper"],
-    ["27",-565,-42,"中部幹線・架線点検","inspection","tamper"],
-    ["29",575,42,"山地西口・整正","tamper","inspection"],
-    ["2C",-630,-45,"山地中間・排水・道床","regulator","inspection"],
-    ["30",720,-56,"盆地・山地東口","tamper","regulator"],
-    ["D0",-610,-44,"東部渓谷・構造物点検","inspection","tamper"],
-    ["31",590,46,"東部平地・道床","regulator","tamper"],
-    ["33",545,46,"国境寄り平地・道床","tamper","regulator"],
-    ["34",-540,-48,"国内線東端・線路点検","inspection","tamper"]
+    ["20",1720,38,"港湾・空港連絡部","inspection","tamper"],
+    ["22",-1720,-40,"郊外幹線・資材補給","tamper","regulator"],
+    ["24",1720,41,"中部線路・路盤","regulator","tamper"],
+    ["27",-1720,-42,"中部幹線・架線点検","inspection","tamper"],
+    ["29",1720,42,"山地西口・整正","tamper","inspection"],
+    ["2C",-1720,-45,"山地中間・排水・道床","regulator","inspection"],
+    ["30",2220,-56,"盆地・山地東口","tamper","regulator"],
+    ["D0",-2220,-44,"東部渓谷・構造物点検","inspection","tamper"],
+    ["31",2220,46,"東部平地・道床","regulator","tamper"],
+    ["33",2220,46,"国境寄り平地・道床","tamper","regulator"],
+    ["34",-2220,-48,"国内線東端・線路点検","inspection","tamper"]
   ];
   const jobs=[
     ["軌道・分岐器巡回","inspection",18],
@@ -41,7 +41,8 @@ const HavareikiMaintenance = (() => {
     const spur=(id,from,to)=>({id,kind:"lead",points:Array.from({length:25},(_,k)=>{let q=k/24;return [interpolate(from[0],to[0],q),interpolate(from[1],to[1],q*q*(3-2*q))]})});
     const facing=Math.sign(offset), mainY=side>0?4.2:0;
     const tap=[offset-179*facing,side], terminal=tracks[1].points[facing>0?0:1];
-    const trunk=spur(id+"-J",[0,mainY],tap);
+    const turnout=offset-520*facing;
+    const trunk=spur(id+"-J",[turnout,mainY],tap);
     const leads=[trunk,spur(id+"-L1",tap,tracks[0].points[facing>0?0:1]),spur(id+"-L2",tap,terminal)];
     const assets=[
       {kind:"inspection-shed",x:offset+16,y:side+11*sign,length:56,width:11,height:6},
@@ -55,7 +56,7 @@ const HavareikiMaintenance = (() => {
         access:[...trunk.points,...road.points.slice(1),home]};
     });
     const absolute=(x)=>km*1000+x;
-    return {id,station:code,stationName:name,name:name+"保線基地",km,xM:absolute(0),mainY,purpose,
+    return {id,station:code,stationName:name,name:name+"保線基地",km,xM:absolute(0),accessKm:km+turnout/1000,mainY,purpose,
       tracks:[...tracks,...leads].map(t=>({...t,worldPoints:t.points.map(([x,y])=>[absolute(x),y])})),
       assets:assets.map(o=>({...o,xM:absolute(o.x)})),vehicles,status:"国内区間・追加設計"};
   }
@@ -94,9 +95,10 @@ const HavareikiMaintenance = (() => {
       const targetKm=(s.fromKm+s.toKm)/2;
       return bases.flatMap(base=>base.vehicles.map(vehicle=>{
         const from=by.get(base.station).index, end=s.index;
-        const at=min(from,end), last=max(from-1,end);
+        const entry=base.accessKm<base.km?from-1:from;
+        const at=min(entry,end), last=max(entry,end);
         const covered=segments.slice(at,last+1);
-        const distance=Math.abs(base.km-targetKm);
+        const distance=Math.abs(base.accessKm-targetKm);
         const penalty=vehicle.type===preferred?0:vehicle.type==="inspection"?35:16;
         return {base,vehicle,targetKm,covered,distance,score:distance+penalty};
       })).sort((a,b)=>a.score-b.score||a.base.id.localeCompare(b.base.id)||a.vehicle.id.localeCompare(b.vehicle.id));
@@ -145,12 +147,12 @@ const HavareikiMaintenance = (() => {
         const base=bases.find(b=>b.id===v.baseId);
         const at=(x,sideM,extra={})=>({...v,km:x,xM:x*1000,sideM,speed:0,status:"待機",...extra});
         if(!active||v.id!==job.vehicle.id)return at(base.km+v.home[0]/1000,v.home[1]);
-        const delta=t-job.start, from=base.km, to=job.targetKm, dir=Math.sign(to-from);
+        const delta=t-job.start, from=base.accessKm, to=job.targetKm, dir=Math.sign(to-from);
         const a=5,b=a+job.travel,c=b+job.workMin,d=c+job.travel;
         if(delta<a||delta>=d){
           const out=delta<a, f=out?1-delta/a:(delta-d)/a;
           const [x,y]=samplePath(v.access,f);
-          return at(from+x/1000,y,{status:out?"出区":"入区",direction:out?-Math.sign(v.home[0]):Math.sign(v.home[0])});
+          return at(base.km+x/1000,y,{status:out?"出区":"入区",direction:out?-Math.sign(v.home[0]):Math.sign(v.home[0])});
         }
         // Use a single replay strand on the closed track in both directions to avoid a lane teleport.
         const common={sideM:base.mainY,onMain:true,tripId:job.id,unit:v.id};
