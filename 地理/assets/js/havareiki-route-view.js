@@ -16,7 +16,7 @@ const HavareikiRouteView=(()=>{
    for(const {s,n} of signalNodes){const a=model.control.liveAspect(s.id,sec,snap.states).aspect,c={red:"#bf4340",yellow:"#e5b64c",green:"#4aa879"}[a];if(n._fill!==c){n.setAttribute("fill",c);n._fill=c}}
    const visibleCars=[];for(const s of local)for(const c of s.cars){if(c.p[0]<lo||c.p[0]>hi)continue;let n=carNodes.get(c.id);if(!n){n=svg("rect",{height:5,rx:1,fill:"#d3934d",stroke:"#845f38","stroke-width":.5});const title=svg("title");title.textContent=s.unit+" "+c.id;n.append(title);carNodes.set(c.id,n)}const [x,y]=project(c.p),w=Math.max(2,(c.design?.length||20)*884/3000);n.setAttribute("x",x-w/2);n.setAttribute("y",y-2.5);n.setAttribute("width",w);visibleCars.push(n)}
    stockLayer.replaceChildren(...visibleCars);
-   summary.textContent="観察範囲 "+Math.max(0,(lo+base)/1000).toFixed(3)+"–"+Math.min(687.2,(hi+base)/1000).toFixed(3)+" km　｜　線路要素 "+shown.length+"・在線 "+local.length+"編成・予約進路 "+paths.length+"　｜　全線既存構内進路予約 "+snap.activeRoutes.length;
+   summary.textContent="観察範囲 "+(hi+base<=0?"起点西側構内 "+(lo+base).toFixed(0)+"–"+(hi+base).toFixed(0)+" m":(lo+base<0?"起点西側構内〜":((lo+base)/1000).toFixed(3)+"–")+Math.min(687.2,(hi+base)/1000).toFixed(3)+" km")+"　｜　線路要素 "+shown.length+"・在線 "+local.length+"編成・予約進路 "+paths.length+"　｜　全線既存構内進路予約 "+snap.activeRoutes.length;
   }
   return {render};
  }return {mount};

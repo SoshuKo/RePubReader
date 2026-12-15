@@ -7,9 +7,9 @@ const HavareikiControl=(()=>{
   for(const r of mainline.reservations){if(!reservations.has(r.key))reservations.set(r.key,[]);reservations.get(r.key).push({trip:r.id,enter:r.start,release:r.end})}
   // Separate platform protection from the line blocks. The old path reservations
   // include the station centre and would treat a following shunt at its platform
-  // as occupying the outbound block. Actual 120 m platforms + 20 m overlap are
+  // as occupying the outbound block. Actual 120 m (Triport/Yila), 220 m (Maridia) platforms + 20 m overlap are
   // reserved as station resources, and line blocks start outside that envelope.
-  const stationParts=new Map(),edgeM=80;
+  const stationParts=new Map(),edgeM=code=>code==="22"?130:80;
   function sampled(path,l,h){const n=Math.max(1,Math.ceil((h-l)/25));return Array.from({length:n+1},(_,i)=>engine.sample(path,l+(h-l)*i/n).p)}
   function block(g,id,raw,rs,extra={}){
    const a=raw[0],b=raw.at(-1),entry=a[0]-base,exit=b[0]-base,dir=exit>entry?1:-1,length=raw.slice(1).reduce((v,p,i)=>v+Math.hypot(...p.map((x,j)=>x-raw[i][j])),0),points=raw.map(p=>[p[0]-base,p[1]-origin[1]]);
@@ -18,8 +18,8 @@ const HavareikiControl=(()=>{
   function addPlatform(code,dir,side,raw){const key="platform:"+code+":"+dir;if(!stationParts.has(key))stationParts.set(key,{});stationParts.get(key)[side]=raw}
   for(const [key,path] of Object.entries(mainline.paths)){
    const [pair,direction]=key.split(":"),[a,b]=pair.split(","),down=direction==="down",from=pair==="05,20"?(down?"20":"05"):(down?"05":"22"),to=from===a?b:a,n=Math.ceil(path.length/500),g=[];
-   addPlatform(from,direction,"out",sampled(path,0,edgeM));addPlatform(to,direction,"in",sampled(path,path.length-edgeM,path.length));
-   for(let i=0;i<n;i++){const l=Math.max(edgeM,i*path.length/n),h=Math.min(path.length-edgeM,(i+1)*path.length/n);if(h<=l)continue;block(g,"UR-"+key.replace(/[:,]/g,"-")+"-"+String(i+1).padStart(3,"0"),sampled(path,l,h),reservations.get(key+":"+i)||[])}
+   addPlatform(from,direction,"out",sampled(path,0,edgeM(from)));addPlatform(to,direction,"in",sampled(path,path.length-edgeM(to),path.length));
+   for(let i=0;i<n;i++){const l=Math.max(edgeM(from),i*path.length/n),h=Math.min(path.length-edgeM(to),(i+1)*path.length/n);if(h<=l)continue;block(g,"UR-"+key.replace(/[:,]/g,"-")+"-"+String(i+1).padStart(3,"0"),sampled(path,l,h),reservations.get(key+":"+i)||[])}
    if(g.length)groups.push(g)
   }
   for(const [key,parts] of stationParts){const raw=parts.in&&parts.out?[...parts.in,...parts.out.slice(1)]:parts.in||parts.out,g=[];block(g,"UR-"+key.replace(/:/g,"-"),raw,reservations.get(key)||[],{platform:true});groups.push(g)}
@@ -38,7 +38,10 @@ const HavareikiControl=(()=>{
   for(const [name,service] of [["トライポート幹線留置所",mainline.triportService],["イラー・マリディア総合車庫",mainline.depotService]])for(const [i,m] of (service?.moves||[]).entries()){
     routes.push({id:(name.startsWith("トライ")?"HTP":"MD")+"-move-"+i,name,trip:m.trip,kind:m.kind,role:m.role,start:m.start,end:m.end,points:m.p.points.map(project)});
   }
-  for(const sig of stationSignals.values())for(const [i,r] of sig.routes.entries())routes.push({id:sig.id+"-"+i,name:model.stations?.find(s=>s.code===sig.station)?.name||sig.station,trip:r.trip,kind:r.kind,start:r.start,end:r.end,signal:sig.id,points:[]});
+  for(const sig of stationSignals.values())for(const [i,r] of sig.routes.entries()){
+    const st=model.stations?.find(s=>s.code===sig.station),run=model.models?.[sig.station]?.runs.find(q=>q.trip===r.trip&&q.kind===r.kind&&Math.abs(q.end-r.end)<1e-5),points=st&&run?.p?.points?run.p.points.map(p=>[p[0]+st.x-base,p[1]]):[];
+    routes.push({id:sig.id+"-"+i,name:st?.name||sig.station,trip:r.trip,kind:r.kind,start:r.start,end:r.end,signal:sig.id,points});
+  }
   const parked=()=>[...(model.freight?.stock||[]),...(model.maintenance?.stock||[])];
   let lastStates=null,lastOcc=null;
   function occupancy(states){if(states===lastStates)return lastOcc;const result=new Map();for(const s of states){for(const c of s.cars?.length?s.cars:[s]){const [x,y]=c.p,half=(c.design?.length||vehicle.length_m)/2;for(const b of spatial.get(bin(x))||[]){if(x+half<=lo(b)||x-half>=hi(b))continue;const px=Math.max(lo(b),Math.min(hi(b),x));if(Math.abs(y-laneY(b,px))>=1.6)continue;if(!result.has(b.id))result.set(b.id,new Map());result.get(b.id).set(s.unit,s.tripId||null)}}}lastStates=states;lastOcc=result;return result}

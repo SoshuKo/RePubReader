@@ -13,7 +13,7 @@ const HavareikiBlockView=(()=>{
     for(const [i,label] of ["下普","下優","上普","上優"].entries()){const n=svg("text",{x:3,y:42+i*13,"font-size":9,fill:"currentColor"});n.textContent=label;labels.append(n)}
    }
    for(const r of show){const o=nodes.get(r.id);if(!o)continue;const c=colors[r.state];if(o.n._fill!==c){o.n.setAttribute("fill",c);o.n._fill=c}o.title.textContent=r.id+" "+r.state+" "+r.units.join(" / ")+" "+r.trips.join(" / ")}
-   summary.textContent="収録幹線閉塞 "+rows.length+"　占有 "+counts.occupied+"・予約 "+counts.reserved+"・閉鎖 "+counts.locked+"・競合検知 "+counts.conflict+"　｜　表示 "+start.toFixed(1)+"–"+end.toFixed(1)+" km";
+   const aspects={red:0,yellow:0,green:0};for(const r of show){const a=model.control.liveAspect(r.id,s.t,s.states).aspect;if(a in aspects)aspects[a]++}summary.textContent="収録幹線閉塞 "+rows.length+"　占有 "+counts.occupied+"・予約 "+counts.reserved+"・閉鎖 "+counts.locked+"・競合検知 "+counts.conflict+"　｜　表示 "+start.toFixed(1)+"–"+end.toFixed(1)+" km　現示 停止 "+aspects.red+"・注意 "+aspects.yellow+"・進行 "+aspects.green;
   }
   return {render};
  }
