@@ -26,7 +26,7 @@ const options=dispatch.stationOptions();ok(options.length>=600,"Verified station
 const tests=[["normal"],["delay5"],["delay10"],["delay20"],["passengerStop"],["stationHold",{id:"border-down-360",code:"D0",seconds:120}],["stationHold",{id:"hav-local-down-310",code:"05",seconds:300}],["custom",{"hav-local-down-310":1200,"border-down-360":600}]];
 for(const [scenario,request] of tests){
  const p=dispatch.setScenario(scenario,request),c=hv.control,e=dispatch.summary()?.exercise;
- if(p)ok(p.verifiedIntervals>=577207,"Reservation ordering");
+ if(p)ok(p.verifiedIntervals===577980,"Reservation ordering");
  if(scenario==="stationHold"){const h=p.stationHold,trip=tr.find(t=>t.id===h.id),actual=hv.actualTrip(trip),i=trip.events.findIndex(e=>e.code===h.code),j=fleet.jobs.find(j=>j.id===h.id);ok(Math.abs(actual.events[i].arr*60-trip.events[i].arr*60-j.delay)<1e-5,"Station arrival unchanged");ok(Math.abs(actual.events[i].dep*60-trip.events[i].dep*60-j.delay-h.seconds)<1e-5,"Station hold applied");const held=hv.frame(h.dep+h.seconds-1,0).find(s=>s.tripId===h.id);ok(held&&held.speed<1e-6,"Physically held");}
  if(scenario==="custom")ok(p.affected>=3,"Multi-train delay propagation");
  if(e){
