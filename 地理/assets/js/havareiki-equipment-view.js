@@ -72,6 +72,29 @@ const HavareikiEquipmentView=(()=>{
    if(f.locomotiveDepot)for(let n=1;n<4;n++)line(g,[[a+23,b+n*1.95,.25],[a+23,b+n*1.95,3.85]],"#777c6b",.18);
   }
  }
- return {paint,drawFacilities};
+ function drawPassenger(stations,g,lo,hi,{ground,box,line}){
+  for(const s of stations){
+   const x=s.x,r=s.length/2;if(x+r<lo||x-r>hi)continue;
+   // Passenger furniture stays outside either vehicle envelope and the freight area.
+   for(const y of [-5.60,7.05]){
+    const west=x-r, east=x+r;
+    ground(g,west,y,east,y+1.9,3.72,"#8a9a90","#62756c");
+    for(let a=west+3;a<east;a+=12)line(g,[[a,y+.9,1.1],[a,y+.9,3.72]],"#56665d",.18);
+    line(g,[[west,y,3.70],[east,y,3.70]],"#b6bcb1",.16);
+    for(const q of [west+7,x+12,east-16]){ground(g,q,y+.51,q+3,y+1.06,1.53,"#826a55");for(const q1 of [q+.3,q+2.7])line(g,[[q1,y+.76,1.10],[q1,y+.76,1.53]],"#5b6056",.14);}
+   }
+   if(s.kind==="hub"){
+    const xs=x-86;
+    for(const y of [-7.5,9.1])box(g,xs-2,y,4.8,2.8,7.35,"#708177","#cccbbc");
+    for(const y of [-7.3,11.65])line(g,[[xs,y,5.61],[xs,y===-7.3?11.65:-7.3,5.61]],"#54655d",.38);
+    ground(g,xs-2.1,-7.25,xs+2.1,11.40,7.3,"#7e8c81","#53645b");
+    for(let y=-6.5;y<11;y+=2){line(g,[[xs-2,y,5.55],[xs-2,y,7.25]],"#68766f",.12);line(g,[[xs+2,y,5.55],[xs+2,y,7.25]],"#68766f",.12);}
+    // Stairs/accessible access are represented in the existing station-detail view.
+   }
+   if(s.special==="terminal")for(const q of [-34,0,34])box(g,x+q-13,19,25,6,5.2,"#819489","#c7cec4");
+   if(s.special==="interchange")for(const q of [-49,0,49])box(g,x+q-11,20,22,7,5.8,"#82948a","#b9c5b8");
+  }
+ }
+ return {paint,drawFacilities,drawPassenger};
 })();
 if(typeof module!=="undefined")module.exports=HavareikiEquipmentView;

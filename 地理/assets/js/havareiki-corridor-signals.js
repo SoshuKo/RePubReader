@@ -138,7 +138,7 @@
     }
     const limits = possessions.map(normalizePossession);
 
-    function frame(at, { possessions: extra = [], workStates = [] } = {}) {
+    function frame(at, { possessions: extra = [], workStates = [], trainStates = [] } = {}) {
       const validTime = Number.isFinite(at), minute = validTime ? mod(at) : 0;
       const conflicts = [], activeTrains = [], occupancy = new Map(), locks = new Map(), throats = new Map();
       const push = (map, key, id) => {
@@ -169,6 +169,7 @@
           if (blockIndex.has(id)) for (const unit of units) push(occupancy, id, unit);
         }
       } catch { nativeStates = null; nativeOcc = null; }
+      const physicalIds=new Set(trainStates.map(s=>s.tripId));
       if (validTime) for (const m of movement) {
         const elapsed = interval(minute, m.start, m.end);
         if (elapsed < 0) continue;
@@ -190,7 +191,23 @@
         }
         activeTrains.push({ id: m.id, type: m.type, from: m.arm.from, to: m.arm.to,
           direction: m.arm.direction, progress, blockId: mark ? block.id : null });
-        if (mark) push(occupancy, block.id, m.id);
+        if (mark && !physicalIds.has(m.id)) push(occupancy, block.id, m.id);
+      }
+      // Body-aware occupation from the same observation replay as the scene.
+      if(validTime)for(const train of trainStates){
+        if(!train.tripId || !Array.isArray(train.cars))continue;
+        const run=activeTrains.find(a=>a.id===train.tripId);
+        if(!run)continue;
+        const d=run.direction==="down"?1:-1;
+        for(const car of train.cars){
+          const x=car.p?.[0]/1000;if(!Number.isFinite(x))continue;
+          const section=segments.find(s=>d===1?x>=s.km0&&x<s.km1:x>s.km0&&x<=s.km1);
+          if(!section)continue;
+          const arm=arms.get(d===1?forKey(section.from,section.to):forKey(section.to,section.from));
+          const endKm=byStation.get(arm.to).km;
+          const b=arm.blocks.find((b,i)=>d*(x-b.entryKm)>=0&&d*(x-(arm.blocks[i+1]?.entryKm??endKm))<0);
+          if(b)push(occupancy,b.id,train.tripId);
+        }
       }
       if (validTime) for (const w of workStates) {
         if (!w?.onMain) continue;

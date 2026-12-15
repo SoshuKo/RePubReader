@@ -39,6 +39,15 @@
   function create(stations,{eastLandscape=null}={}) {
     if(!Array.isArray(stations)||stations.length!==rows.length+1)throw new Error("Havareiki scenery: expected all 22 ordered stations");
     const positions=stations.map(s=>s.x);
+    // 1428 × 1005, top-left origin. Registered against the RePubS main alignment at
+    // 100 m sample intervals; classification uses the nearest source pixel.
+    // Ranges are [first sample, last sample + 100 m), not surveyed engineering limits.
+    // Input file: カラベイ_砂漠マスク.png (2=ロソ, 1=キノノ; there were no class-1 hits).
+    // 右左岸・河幅・橋の寸法はマスクから決めず、水景として概略表示。
+    const desertBand=Object.freeze({name:"ロソ砂漠",classId:2,lo:406200,hi:485500,sampleStepM:100,source:"カラベイ_砂漠マスク.png"});
+    const riverContacts=Object.freeze([Object.freeze([138500,139400]),Object.freeze([145200,145500]),Object.freeze([231400,237300]),Object.freeze([254900,255100]),Object.freeze([256000,256100]),Object.freeze([257100,257900]),Object.freeze([258200,261700]),Object.freeze([263500,263700]),Object.freeze([534200,534700]),Object.freeze([535200,536000]),Object.freeze([536200,537300]),Object.freeze([558400,565900]),Object.freeze([599000,601200]),Object.freeze([617500,618600]),Object.freeze([620800,621900]),Object.freeze([659300,660500]),Object.freeze([661700,662900]),Object.freeze([676600,679200])]);
+    function desertAt(x){return x>=desertBand.lo&&x<desertBand.hi?"desert":null;}
+    function riverAt(x){return riverContacts.some(([lo,hi])=>x>=lo&&x<hi);}
     const sections=rows.map(([from,to,base,description,theme],i)=>{
       if(stations[i].code!==from||stations[i+1].code!==to||
          !Number.isFinite(positions[i])||!Number.isFinite(positions[i+1])||positions[i]>=positions[i+1])
@@ -55,6 +64,7 @@
     function landscape(x,y=0) {
       const i=indexAt(x),p=sections[i];
       if(p.theme==="east"&&eastLandscape)return eastLandscape(x,y);
+      const arid=desertAt(x);if(arid)return arid;
       if(Math.min(Math.abs(x-p.lo),Math.abs(x-p.hi))<270&&Math.abs(y)<130)return "station";
       return p.base;
     }
@@ -69,19 +79,23 @@
           for(let side of [-1,1]){
             const r=rng(i,c,side+8), x=c*step+Math.round(r()*16), y=side<0?lowY+2+r()*7:Math.min(highY-10,43+r()*38);
             if(x<start||x>end||Math.abs(y)<27||y<lowY+2||y>highY-6)continue;
+            const theme=desertAt(x)||p.theme;
             const list={
+              desert:["dune","dune","ripples","dune","gravel","dune"],
               marine:["quay","shed","water","quay","tank"],
               industry:["tank","shed","shed","trees","quay"],
               suburb:["houses","houses","trees","fields","shed"],
               fields:["fields","fields","fields","trees","houses"],
               mixed:["fields","trees","fields","trees","houses"],
-              water:["stream","trees","fields","stream","meadow"],
+              water:["trees","trees","fields","meadow","meadow"],
               forest:["trees","trees","trees","cutting","meadow"],
               cut:["cutting","cutting","trees","meadow","rocks"],
-              basin:["meadow","stream","houses","trees","fields"]
-            }[p.theme];
+              basin:["meadow","trees","houses","trees","fields"]
+            }[theme];
+            // Registered river shapes and bridges are rendered by the corridor model.
             const kind=list[Math.floor(r()*list.length)],w=14+r()*18,d=3+r()*4;
-            out.push({id:p.from+":"+c+":"+side,x,y,w,d,kind,variant:r()});
+            const climate=desertAt(x);
+            out.push({id:p.from+":"+c+":"+side,x,y,w,d,kind,variant:r(),climate});
           }
         }
       }
@@ -113,6 +127,24 @@
       function slab(x,y,w,d,p,h=0){poly([[x,y,h],[x+w,y,h],[x+w,y+d,h],[x,y+d,h]],p[0],p[1]);}
       for(const f of features(lo,hi,options)){
         const {x,y,w,d,kind,variant}=f;
+        if(kind==="dune"||kind==="ripples"){
+          const a=w*.54,h=kind==="dune"?1.35+variant*2.15:.18;
+          // Low, asymmetrical crests and lee faces leave the rail loading gauge clear.
+          const ridge=[[x-a*.62,y+d*.34,h*.18],[x-a*.26,y+d*.56,h*.7],[x+a*.06,y+d*.64,h],[x+a*.39,y+d*.43,h*.68],[x+a*.65,y+d*.25,h*.1]];
+          const l=[[x-a,y,.03],[x-a*.45,y-d*.51,.045],[x-a*.02,y-d*.63,.05],[x+a*.49,y-d*.51,.045],[x+a,y-d*.14,.03]];
+          const lee=[[x-a*.69,y+d*.56,.04],[x-a*.27,y+d*1.05,.05],[x+a*.12,y+d*1.14,.05],[x+a*.56,y+d*.73,.05],[x+a*.89,y+d*.31,.04]];
+          poly([...l,...ridge.slice().reverse()],kind==="dune"?"#e3c897":"#dfc49a");
+          poly([...ridge,...lee.slice().reverse()],kind==="dune"?"#c4a574":"#d0b286");
+          trace(ridge,"#ead4aa",.24);
+          for(let j=1;j<=3;j++)trace(ridge.map(([xx,yy,zz])=>[xx-j*.62,yy-j*.75,Math.max(.05,zz-j*.3)]),"#c5a478",.16);
+          continue;
+        }
+        if(kind==="gravel"||kind==="scrub"){
+          for(let j=0;j<7;j++){const xx=x+(j-3)*2.4,yy=y+(j%3)*1.25;
+            if(kind==="scrub"&&j%3===0)trace([[xx,yy,0],[xx-.45,yy,.48],[xx+.36,yy+.34,.68]],"#8f8266",.24);
+            else poly([[xx-.42,yy,.04],[xx+.36,yy-.28,.08],[xx+.47,yy+.27,.06]],j%2?"#a78d69":"#b99d74");
+          }continue;
+        }
         if(kind==="fields"){slab(x-w/2,y,w,d,palette.field);for(let j=1;j<5;j++)trace([[x-w/2+1,y+d*j/5,.04],[x+w/2-1,y+d*j/5,.04]],j%2?"#89875e":"#a6a873",.23);continue;}
         if(kind==="trees"){for(let j=0;j<5;j++)tree(x+(j-2)*3.7,y+(j%2)*2.3,.76+((j%3)+variant)*.18);continue;}
         if(kind==="houses"){for(let j=0;j<3;j++){const x0=x+(j-1)*7.8,y0=y+(j%2)*1.3,h=1.9+(j%2)*.3;box(x0,y0,4.6,3.7,h,["#ac9780","#afaa90","#706758"]);poly([[x0,y0,h],[x0+4.6,y0,h],[x0+4.6,y0+1.85,h+.9],[x0,y0+1.85,h+.9]],"#8c7562","#6b5e50");poly([[x0,y0+1.85,h+.9],[x0+4.6,y0+1.85,h+.9],[x0+4.6,y0+3.7,h],[x0,y0+3.7,h]],"#796557","#6b5e50");}continue;}
@@ -137,7 +169,7 @@
       }
       layer.appendChild(graphics);
     }
-    return Object.freeze({sections:Object.freeze(sections),profileAt,landscape,features,draw});
+    return Object.freeze({sections:Object.freeze(sections),profileAt,landscape,desertBand,desertAt,riverContacts,riverAt,features,draw});
   }
   const api=Object.freeze({create});
   if(typeof module!=="undefined"&&module.exports)module.exports=api;

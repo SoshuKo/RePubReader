@@ -92,6 +92,21 @@ const HavareikiFreight = (() => {
    }
   }
   const mile=code=>stations.get(code).x;
+  function yardFrame(minute){
+   return yards.flatMap(y=>{
+    const jobs=trains.flatMap(r=>r.events[0].code===y.station?[{time:r.t0-27,kind:"積込前の入換"}]:r.events.at(-1).code===y.station?[{time:r.t1+6,kind:"到着貨車の仕分け"}]:[]).sort((a,b)=>a.time-b.time);
+    // The yard pilot stays on its own handling road. No authority onto either running line.
+    const job=jobs.find(j=>minute>=j.time&&minute<j.time+7);
+    const road=y.tracks[1],end=road.points.at(-1),back=road.points.at(-2);
+    const u=job?Math.min(1,Math.max(0,(minute-job.time)/7)):0,
+      x=back[0]+48+(job?114*Math.sin(Math.PI*u)**2:0),p=[x,end[1]],dir=u>.5?-1:1;
+    const cars=[{id:y.id+"-S",p,u:[dir,0],design:rolling.shunter}];
+    const pilot={unit:y.id+"-S",p,speed:job?Math.abs(114*Math.PI/420*Math.sin(2*Math.PI*u))*3.6:0,status:job?.kind||"入換機留置",track:y.name+"・積卸線",cars};
+    if(!y.locomotiveDepot)return [pilot];
+    const target=y.tracks.at(-1).points.at(-1),loc=[target[0]-73,target[1]],id=y.id+"-L";
+    return [pilot,{unit:id,p:loc,speed:0,status:"機関車検修・予備",track:y.name+"・機関区",cars:[{id,p:loc,u:[1,0],design:rolling.electric}]}];
+   });
+  }
   function frame(minute){
    return trains.flatMap(t=>{
     if(minute<t.t0||minute>=t.t1)return [];
@@ -103,7 +118,7 @@ const HavareikiFreight = (() => {
      cars:t.cars.map((design,j)=>{const c={id:t.id+"-"+j,p:[x-dir*(back+design.length/2),y],u:[dir,0],design};back+=design.length+.45;return c;})}];
    });
   }
-  return {stationList:list,yards,trains,unscheduled,frame,rolling,passing,records};
+  return {stationList:list,yards,trains,unscheduled,frame,yardFrame,rolling,passing,records};
  }
  return {create,rolling};
 })();

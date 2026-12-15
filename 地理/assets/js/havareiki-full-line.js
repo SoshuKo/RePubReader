@@ -62,10 +62,17 @@ const HavareikiFullLine = (() => {
   }
   return {world:project,mapPoint,mainMap:source,mainHeading:heading,nearestMap,stationMap:Object.fromEntries(stations.map(s=>[s.code,s.x<offset?network.ST[s.code]:E.stationMap[s.code]])),traces:traces.concat(E.traces),east:E.east,south:E.south,mapScale:E.mapScale,bounds,span};
  }
- function create(network,passenger,fleet,vehicle,east,freight,maintenance=null,signals=null,sceneryFactory=null){
+ function create(network,passenger,fleet,vehicle,east,freight,maintenance=null,signals=null,sceneryFactory=null,terminalFactory=null){
   const stations=freight.stationList, index=new Map(stations.map(s=>[s.code,s])),offset=index.get("30").x;
   const alignment=makeAlignment(network,stations,east,offset),xend=stations.at(-1).x;
-  const baseKnots=[[0,13],[5000,18],[38000,68],[76000,90],[118200,160],[160100,214],[199900,279],[232200,325],[249900,365],[275300,410],[304300,462],[347900,510],[396000,590],[434300,650],[459400,680],[481300,695],[514300,720]];
+  // The registered 1428×1005 elevation raster is banded, not a surveyed DEM.
+  // The west crosses class 1→2 around 317.6 km and 2→3 around 483.6 km.
+  // Representative values preserve those classes and join the existing east datum.
+  const baseKnots=[[0,13],[5000,18],[38000,43],[76000,56],[118200,74],[160100,88],
+    [199900,105],[232200,114],[249900,142],[275300,155],[304300,181],[317600,200],
+    [347900,277],[396000,328],[434300,390],[459400,422],[481300,477],[483600,500],
+    [490800,584],[514300,720]];
+  const westernWater=[{x:138900,width:72},{x:145300,width:36},{x:234300,width:135},{x:259900,width:115}];
   function elevation(x,y=0){if(x>=offset)return east.elevation(x-offset,y);let i=1;while(i<baseKnots.length-1&&x>baseKnots[i][0])i++;const [a,h]=baseKnots[i-1],[b,j]=baseKnots[i];return lerp(h,j,smooth(clamp((x-a)/(b-a),0,1)));}
   const spec={...east.spec,station:"havareiki-mainline",chainageKm:0,lengthM:xend,vertical:{...east.spec.vertical,datumM:720},branch:{...east.spec.branch},south:{...east.spec.south}};
   for(const key of ["branch","south"]){
@@ -81,8 +88,11 @@ const HavareikiFullLine = (() => {
    if(s.x>=offset)break;
    for(const y of [0,4.2])tracks.push({id:"HV-W-"+s.code+"-"+y,kind:"main",points:[[i===0?-650:s.x,y],[stations[i+1].x-(stations[i+1].x===offset?1350:0),y]]});
   }
+  const passengerFacilities=[];
   const platforms=east.platforms.map(p=>({...p,x:(p.x||0)+offset}));
   for(const s of stations.filter(s=>s.x<offset)){
+   passengerFacilities.push({station:s.code,x:s.x,kind:s.kind,length:s.kind==="hub"?156:s.kind==="local"?92:122,
+    passing:freight.passing.has(s.code),special:s.code==="20"?"terminal":s.code==="05"?"interchange":s.code==="22"?"museum":""});
    platforms.push({id:s.code+"-P1",x:s.x,y:0,edgeSide:-1},{id:s.code+"-P2",x:s.x,y:4.2,edgeSide:1});
    if(!freight.passing.has(s.code))continue;
    for(const [lane,y] of [[0,-11],[4.2,15.2]]){
@@ -92,12 +102,14 @@ const HavareikiFullLine = (() => {
    }
   }
   const bases=(maintenance?.bases||[]).map(b=>({...b,x:(b.xM??index.get(b.station)?.x??0)+(b.vehicles?.[0]?.home?.[0]??0),y:b.vehicles?.[0]?.home?.[1]??-36,maintenance:true})),yards=freight.yards;
+  const terminal=terminalFactory?.create(yards.find(y=>y.station==="20"));
+  if(terminal)tracks.push(...terminal.tracks);
   const facilities=yards.concat(bases), nodes=Object.fromEntries(Object.entries(east.nodes).map(([id,p])=>[id,shift(p,offset)]));
   for(const f of facilities){
    if(Number.isFinite(f.x))nodes[f.id]=[f.x,f.y];
    if(Array.isArray(f.tracks))for(const t of f.tracks)if(Array.isArray(t.points))tracks.push(t.worldPoints?{...t,points:t.worldPoints}:t);
   }
-  const roads=east.roads, observed=facilities.filter(f=>nodes[f.id]).map(f=>({id:f.id,label:f.name,p:nodes[f.id]}));
+  const roads=east.roads, observed=facilities.filter(f=>nodes[f.id]).map(f=>({id:f.id,label:f.name,p:nodes[f.id]})).concat(terminal?.observed||[]);
   const delays=new Map(fleet.jobs.map(j=>[j.id,j.delay||0])),L=vehicle.length_m,N=vehicle.cars_per_unit;
   const westTrips=passenger.filter(t=>t.line==="ハヴァレイキ線"||t.line==="Á-Lĭnar").map(t=>{
    const events=t.events.filter(e=>index.has(e.code)).map(e=>({...e,x:index.get(e.code).x,arr:e.arr*60+(delays.get(t.id)||0),dep:e.dep*60+(delays.get(t.id)||0)}));
@@ -110,10 +122,15 @@ const HavareikiFullLine = (() => {
     for(let i=0;i<events.length-1;i++){
      const a=events[i],b=events[i+1],dir=a.x<b.x?1:-1;
      if(t<a.arr||t>=b.arr||Math.abs(index.get(a.code).index-index.get(b.code).index)!==1)continue;
-     const f=clamp((t-a.dep)/(b.arr-a.dep),0,1),x=lerp(a.x,b.x,f);if(x>=offset)break;
+     const elapsed=t-a.dep,D=Math.abs(b.x-a.x),T=b.arr-a.dep;
+     const startRamp=a.stop?Math.min(26,T*.13):0,endRamp=b.stop?Math.min(29,T*.13):0;
+     const V=D/(T-(startRamp+endRamp)/2),u=clamp(elapsed,0,T);
+     const distance=startRamp&&u<startRamp?V*u*u/(2*startRamp)
+       :endRamp&&u>T-endRamp?D-V*(T-u)**2/(2*endRamp):V*(u-startRamp/2);
+     const x=a.x+dir*clamp(distance,0,D);if(x>=offset)break;
      const unit=fleet.unitFor(day,trip.id);
      if(!unit)break;
-     const y=dir>0?0:4.2,speed=t<a.dep?0:Math.abs(b.x-a.x)/(b.arr-a.dep)*3.6;
+     const y=dir>0?0:4.2,speed=t<a.dep?0:V*3.6*(startRamp&&u<startRamp?u/startRamp:endRamp&&u>T-endRamp?(T-u)/endRamp:1);
      out.push({unit,tripId:trip.id,p:[x,y],speed,status:t<a.dep?"停車":"営業走行",track:t<a.dep?a.name:a.name+" → "+b.name,cars:Array.from({length:N},(_,j)=>({id:unit+"-"+(j+1),p:[x+(j-(N-1)/2)*L,y],u:[1,0]}))});
      break;
     }
@@ -129,14 +146,18 @@ const HavareikiFullLine = (() => {
     return {unit:v.id,p,speed:v.speed,status:v.status,track:v.track,tripId:v.tripId,
      cars:[{id:v.id,p,u,design:{name:g.name,length:g.lengthM,width:g.widthM,height:3.2,color:g.body,roof:g.roof,type:v.type,pieces:g.pieces,tools:g.tools,deck:g.deck}}]};
    });
-   return eastStates.concat(westFrame(t,day).filter(s=>!ids.has(s.unit)),freight.frame(t/60,day),service);
+   return eastStates.concat(westFrame(t,day).filter(s=>!ids.has(s.unit)),freight.frame(t/60,day),freight.yardFrame(t/60),service);
   }
   const scenery=sceneryFactory?.create(stations,{eastLandscape:(x,y)=>east.landscape(x-offset,y)});
   const landscape=scenery?.landscape||((x,y)=>x>=offset?east.landscape(x-offset,y):"woodland");
+  const supplyCount=Math.ceil(offset/10000),supply=Array.from({length:supplyCount},(_,i)=>{
+   const x=(i+.5)*offset/supplyCount;
+   return {id:"HV-W-"+String(i+1).padStart(2,"0"),x,y:i%2?26:-28,units:3,installedKw:9000};
+  });
   const native=east.control, byNative=new Set(native?.signals?.map(x=>x.id)||[]);
   for(const s of native?.stationSignals||[])byNative.add(s.id);
-  let snapTime=null,snapDay=0,lastFrame=null,signalRefs=new Map();
-  function refresh(t,day=snapDay){const key=Math.floor(t)+":"+day;if(key!==snapTime){snapTime=key;snapDay=day;const M=maintenance?.frame(t/60,day);lastFrame=signals?.frame(t/60+1440*day,{possessions:M?.possessions||[],workStates:M?.vehicles||[]});signalRefs=new Map(lastFrame?.blocks.map(s=>[s.id,s])||[]);}return lastFrame;}
+  let snapTime=null,snapDay=0,lastFrame=null,signalRefs=new Map(),routeRefs=new Map();
+  function refresh(t,day=snapDay,states){const key=Math.floor(t)+":"+day;if(key!==snapTime){snapTime=key;snapDay=day;const M=maintenance?.frame(t/60,day);lastFrame=signals?.frame(t/60+1440*day,{possessions:M?.possessions||[],workStates:M?.vehicles||[],trainStates:(states||frame(t,day)).filter(s=>s.tripId&&(s.p[0]<offset&&s.cars[0]&&!s.cars[0].design||s.status==="国内貨物"))});signalRefs=new Map(lastFrame?.blocks.map(s=>[s.id,s])||[]);routeRefs=new Map(lastFrame?.stations.flatMap(s=>s.routes.map(r=>[r.id,r]))||[]);}return lastFrame;}
   const control={
    nearbySignals(lo,hi,branch){
     const a=native?.nearbySignals(lo-offset,hi-offset,branch).map(s=>atX(s,offset))||[];
@@ -147,16 +168,22 @@ const HavareikiFullLine = (() => {
       a.push({id:s.id,x:s.entryKm*1000,y:s.direction==="down"?-3:7.2});
      }
     }
+    if(!branch&&signals)for(const st of stations){
+     for(const [dir,delta,y] of [["up",-192,7.8],["down",192,-3.6]]){
+      const next=stations[st.index+(dir==="down"?1:-1)],x=st.x+delta;
+      if(next&&x>=lo&&x<=hi)a.push({id:"HV-"+st.code+"-"+dir,x,y});
+     }
+    }
     return a.sort((a,b)=>a.x-b.x);
    },
-   nearSubstations(lo,hi,b){return native?.nearSubstations(lo-offset,hi-offset,b).map(s=>atX(s,offset))||[];},
-   districtAt(x,y){return x>=offset&&native?native.districtAt(x-offset,y):{id:"西部・中部",installedKw:null};},
+   nearSubstations(lo,hi,b){return (native?.nearSubstations(lo-offset,hi-offset,b).map(s=>atX(s,offset))||[]).concat(b?[]:supply.filter(l=>l.x>=lo&&l.x<=hi));},
+   districtAt(x,y){return x>=offset&&native?native.districtAt(x-offset,y):supply[clamp(Math.floor(x/offset*supplyCount),0,supplyCount-1)];},
    liveSupply(t,d,x,y){return x>=offset&&native?native.liveSupply(t,d,x-offset,y):null;},
    aspect(id,t){const f=refresh(t);if(byNative.has(id)){
     const own=signalRefs.get(id);
     if(own?.reason&&["stop","red"].includes(own.aspect))return {aspect:"red"};
     return native.aspect(id,t);
-   }return {aspect:signalAspect[signalRefs.get(id)?.aspect]||"red"};},
+   }return {aspect:signalAspect[(signalRefs.get(id)||routeRefs.get(id))?.aspect]||"red"};},
    liveAspect(id,t,states){const b=this.aspect(id,t);if(!byNative.has(id)||b.aspect==="red")return b;
     if(translatedStates!==states){translatedStates=states;memoStates=states.filter(s=>s.p[0]>=offset).map(s=>({...s,p:shift(s.p,-offset)}));}
     return native.liveAspect(id,t,memoStates);
@@ -164,7 +191,7 @@ const HavareikiFullLine = (() => {
    refresh
   };
   let translatedStates=null,memoStates=[];
-  return {spec,stations,tracks,platforms,nodes,roads,observed,alignment,elevation,landscape,scenery,facilities,yards,frame,control,signals,freight,maintenance,
+  return {spec,stations,tracks,platforms,nodes,roads,observed,alignment,elevation,landscape,scenery,facilities,yards,passengerFacilities,terminal,westernWater,frame,control,signals,freight,maintenance,
    branchKm:x=>east.branchKm(x-offset),branchX:k=>east.branchX(k)+offset};
  }
  return {create,makeAlignment};
