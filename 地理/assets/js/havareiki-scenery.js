@@ -5,7 +5,7 @@ const HavareikiScenery=(()=>{
  const noise=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453123;return v-Math.floor(v)};
  // deterministic feature geometry; no scene text, no random changes with time or panning.
  function features(x,y,zone){const r=noise(x,y),a=2+r*3;
- if(zone==="desert")return [{kind:"dune",p:[[x-a,y-2,0],[x+a,y-2,0],[x+a*.5,y+1,.6+r*1.8],[x-a*.4,y+1,.6+r*1.8]],color:"#c4a477"},{kind:"dune",p:[[x-a*.4,y+1,.6+r*1.8],[x+a*.5,y+1,.6+r*1.8],[x+a,y+4,0],[x-a,y+4,0]],color:"#ddc294"}];
+ if(zone==="desert")return [{kind:"ripple",p:[[x-a,y-3,.04],[x,y-2.7,.04],[x+a,y-3,.04]],color:"#b89669"},{kind:"dune",p:[[x-a,y-2,0],[x+a,y-2,0],[x+a*.5,y+1,.6+r*1.8],[x-a*.4,y+1,.6+r*1.8]],color:"#c4a477"},{kind:"dune",p:[[x-a*.4,y+1,.6+r*1.8],[x+a*.5,y+1,.6+r*1.8],[x+a,y+4,0],[x-a,y+4,0]],color:"#ddc294"}];
  if(zone==="mountain")return [{kind:"rock",p:[[x-a,y-2,0],[x+a,y-2,0],[x+1,y+1,3+r*6],[x-a*.45,y+3,1.3]],color:"#878b7c"},{kind:"rock",p:[[x+a,y-2,0],[x+a,y+3,0],[x+1,y+1,3+r*6]],color:"#b3b0a1"}];
  if(zone==="steppe")return [{kind:"scrub",p:[[x-1.4,y,0],[x-.7,y+.4,.55],[x,y,0],[x+.6,y+.3,.8],[x+1.5,y,0]],color:"#847f58"}];
  if(zone==="farmland")return Array.from({length:4},(_,i)=>({kind:"furrow",p:[[x-5,y+i*1.3,.01],[x+5,y+i*1.3,.01]],color:i%2?"#8a9966":"#b8b48a"}));
