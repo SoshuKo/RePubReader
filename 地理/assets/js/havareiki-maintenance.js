@@ -33,8 +33,8 @@ const HavareikiMaintenance=(()=>{
  const obs={id,label:st.name+"保線基地",p:point(180,-35)};q.observations.push(obs);nodes[id]=obs.p;
  for(const [key,y,label] of [[r,-24,"受入線"],[m,-32,"資材・保線編成留置線"],[w,-40,"作業車検修線"]]){nodes[key]=point(180,y);roads.push({id:key,label:st.name+"保線基地 "+label,maintenance:true})}
  const rect=(kind,x,y,w,d,h=0)=>({kind,x:cx+x,y,w,d,h});
- q.surfaces.push(rect("paved",-320,-44,980,22),rect("road",-320,-19,980,5));
- q.buildings.push(rect("materials",370,-44,70,3,3.8),rect("office",460,-44,45,3,3.5));
+ q.surfaces.push(rect("paved",-320,-50,980,28),rect("road",-320,-19,980,5));
+ q.buildings.push(rect("materials",370,-49,70,4,3.8),rect("office",460,-49,45,4,3.5));
  q.equipment.push(rect("shed",250,-43,90,6,6),rect("gantry",40,-35,18,6,6),rect("ballastPile",100,-29,22,2,1.6),rect("charger",275,-44,2,1,1.5));
  stockFor(q,d,i+1,point,[m,w],80,-32,180,-40);
  q.sites.push({id,code,name:st.name,km,center:cx,tracks:[r,m,w],switches,anchorIds:anchors.map(t=>t.id),gradePermille:0});
