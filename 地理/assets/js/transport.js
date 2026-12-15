@@ -216,21 +216,23 @@ if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
 }
 function hvYardMeters(fallback){const site=$("hvYardSite")?.value;if(!site)return fallback;const st=borderModel?.stations.find(s=>s.code===site);return st?st.x+({"20":-800,"22":-200,"29":1000,"30":1000,"D0":350,"34":400}[site]||0):fallback}
 function updateHvBattery(){if(!hvBattery)return;const report=hvBattery.report(minute*60),el=$("hvBatterySummary"),rows=$("hvBatteryRows");if(!el||!rows)return;const key=String(hvBattery.enabled())+":"+Math.floor(minute);if(key===hvBatteryKey)return;hvBatteryKey=key;el.textContent=report.active?"充電試験：初期40%・対象"+report.eligible+"両・充電中"+report.charging+"両・地上電源 "+report.gridKw.toFixed(1)+" kW":"通常運用：KLV-9は架線車。固定留置の蓄電池車両は実残量未設定。";rows.replaceChildren(...report.rows.map(s=>{const r=document.createElement("tr");for(const v of [s.id,s.type,s.track,s.capacity+" kWh",s.soc===null?"未設定":(s.soc*100).toFixed(1)+"%",s.status,s.gridKw.toFixed(1)+" kW"]){const d=document.createElement("td");d.textContent=v;r.append(d)}return r}))}
-let hvBatteryKey="";
+let hvBatteryKey="",hvRosterKey="";
+function updateHvRoster(){const el=$("hvRosterRows");if(!el||!$("hvRoster")?.open||!borderModel?.dispatch?.roster)return;const key=metro1Day+":"+Math.floor(minute*60)+":"+borderModel.dispatch.revision();if(key===hvRosterKey)return;hvRosterKey=key;el.replaceChildren(...borderModel.dispatch.roster(metro1Day,minute*60).map(s=>{const tr=document.createElement("tr");for(const v of [s.unit,s.trip||"—",s.track||"—",s.waitReason||s.status,s.speed===null?"—":s.speed.toFixed(1)+" km/h",s.delay===null?"—":Math.ceil(s.delay/60)+"分",s.nextDeparture===null?"—":fmt(s.nextDeparture/60)]){const td=document.createElement("td");td.textContent=v;tr.append(td)}return tr}))}
 function updateHvDispatch(){
  const el=$("hvDispatchStatus"),d=borderModel?.dispatch?.state(minute*60,metro1Day),summary=borderModel?.dispatch?.summary?.();
  if(!el)return;
+ updateHvRoster();
  if(hvDay&&hvDay.value!==String(metro1Day))hvDay.value=String(metro1Day);
  const plan=borderModel?.dispatch?.plan?.(),rowsKey=(borderModel?.dispatch?.revision()||0)+":"+metro1Day;
  if($("hvDispatchDetails"))$("hvDispatchDetails").hidden=!plan;
  if(plan&&rowsKey!==hvDispatchRowsKey){hvDispatchRowsKey=rowsKey;const rows=[];for(const [id,delay] of plan.delay){if(delay<=1e-6)continue;const tr=trains.find(t=>t.id===id);if(!tr)continue;const actual=borderModel.actualTrip(tr),unit=borderModel.dispatch.unitForTrip(metro1Day,id),r=document.createElement("tr");for(const value of [tr.name||id,unit||"—",fmt(tr.events[0].dep),fmt(actual.events[0].dep),fmt(actual.events.at(-1).arr),Math.ceil(delay/60)+"分"]){const cell=document.createElement("td");cell.textContent=value;r.append(cell)}rows.push(r)}$("hvDispatchRows")?.replaceChildren(...rows)}
- if(summary){const text=(summary.exercise?"営業列車信号停止："+d.unit+" / "+d.fault+" / "+({normal:"試験開始前",approach:"接近",brake:"ATS制動",hold:"停止信号待ち",restart:"再加速",delayed:"遅延整理中"}[d.phase]||d.phase)+" / "+d.speed.toFixed(1)+" km/h / 遅れ "+Math.ceil(d.delaySeconds)+"秒　｜　":"営業列車遅延整理：")+"影響 "+summary.affected+"本・最大 "+Math.ceil(summary.maxDelay/60)+"分（既存進路・編成循環を維持）";if(el.textContent!==text)el.textContent=text;return}
+ if(summary){const text=(summary.stationHold?"途中駅停車延長："+summary.stationHold.id+" "+(borderModel.stations.find(s=>s.code===summary.stationHold.code)?.name||summary.stationHold.code)+" "+Math.ceil(summary.stationHold.seconds/60)+"分　｜　":summary.exercise?"営業列車信号停止："+d.unit+" / "+d.fault+" / "+({normal:"試験開始前",approach:"接近",brake:"ATS制動",hold:"停止信号待ち",restart:"再加速",delayed:"遅延整理中"}[d.phase]||d.phase)+" / "+d.speed.toFixed(1)+" km/h / 遅れ "+Math.ceil(d.delaySeconds)+"秒　｜　":"営業列車遅延整理：")+"影響 "+summary.affected+"本・最大 "+Math.ceil(summary.maxDelay/60)+"分（既存進路・編成循環を維持）";if(el.textContent!==text)el.textContent=text;return}
  const phases={approach:"閉塞故障・接近",brake:"ATS制動",hold:"停止信号待ち",restart:"進路開通・再加速",delayed:"遅延回復中"};
  const phase=d?(phases[d.phase]||(minute*60<borderModel.dispatch.onset?"試験開始前":"定刻運用に復帰")):"";
  const message=d?d.unit+" / "+d.fault+" / "+phase+" / "+d.speed.toFixed(1)+" km/h / 遅れ "+Math.ceil(d.delaySeconds)+" 秒 / "+(d.closed?"閉鎖中":"開通")+"（04:00までに留置時間で回復）":"通常運転：既定ダイヤ";
  if(el.textContent!==message)el.textContent=message;
 }
-const hvScenario=$("hvDispatchScenario"),hvDay=$("hvDispatchDay"),hvCustom=$("hvCustom"),hvYardSite=$("hvYardSite"),hvBatteryMode=$("hvBatteryMode");
+const hvScenario=$("hvDispatchScenario"),hvDay=$("hvDispatchDay"),hvCustom=$("hvCustom"),hvStationHold=$("hvStationHold"),hvYardSite=$("hvYardSite"),hvBatteryMode=$("hvBatteryMode");
 if(hvDay&&metro1Engine){hvDay.disabled=false;hvDay.replaceChildren(...Array.from({length:metro1Engine.cycleDays},(_,i)=>new Option("第"+(i+1)+"日",String(i))));hvDay.addEventListener("change",()=>{metro1Day=Number(hvDay.value);clearSelection();infoKey="";tick(false)})}
 if(hvYardSite)hvYardSite.addEventListener("change",()=>tick(false));
 if(hvBatteryMode&&hvBattery){hvBatteryMode.disabled=false;hvBatteryMode.addEventListener("change",()=>{hvBattery.setEnabled(hvBatteryMode.checked);hvBatteryKey="";updateHvBattery()})}
@@ -242,16 +244,18 @@ if(hvScenario&&borderModel?.dispatch&&borderView){
   try{
    const d=borderModel.dispatch;d.setScenario(scenario,request);
    if(scenario!=="normal"){
-    const ex=d.summary?.()?.exercise,j=scenario==="custom"?jobs.find(j=>j.id===Object.keys(request)[0]):null,start=ex?ex.onset:scenario==="hvR01"?d.onset:j?Math.max(0,j.start-600):18000;
+    const ex=d.summary?.()?.exercise,j=scenario==="custom"?jobs.find(j=>j.id===Object.keys(request)[0]):null,start=ex?ex.onset:scenario==="hvR01"?d.onset:scenario==="stationHold"?d.summary().stationHold.arr:j?Math.max(0,j.start-600):18000;
     $("mode").value="manual";$("manual").disabled=false;minute=Math.floor(start/60);$("manual").value=fmt(minute);paused=true;$("pause").textContent="再開";
     clearSelection();sharedPending=null;
     if(ex||scenario==="hvR01"){const id=ex?d.unitForTrip(metro1Day,ex.id):d.unit(metro1Day),s=borderModel.frame(start,metro1Day).find(s=>s.unit===id);if(s){selectedDetail="border";unifiedNav?.activate("border");borderView.focus(s.p[0],s.p[1],s.unit,4,$("borderCamera").value||"oblique")}}
-    else if(scenario!=="custom"){selectedDetail="metro1";unifiedNav?.activate("metro1");metro1View?.normal?.();metro1View?.selectPlace("M1-0","mainline")}
+    else if(scenario==="stationHold"){const st=borderModel.stations.find(st=>st.code===request.code);if(st){selectedDetail="border";unifiedNav?.activate("border");borderView.place(st.code)}}else if(scenario!=="custom"){selectedDetail="metro1";unifiedNav?.activate("metro1");metro1View?.normal?.();metro1View?.selectPlace("M1-0","mainline")}
    }
    infoKey="";tick(false);updateHvDispatch();
-  }catch(error){borderModel.dispatch.setEnabled(false);hvScenario.value="normal";if(hvCustom)hvCustom.hidden=true;tick(false);$("hvDispatchStatus").textContent="試験を開始できませんでした："+error.message;console.error("HV dispatch:",error)}
+  }catch(error){borderModel.dispatch.setEnabled(false);hvScenario.value="normal";if(hvCustom)hvCustom.hidden=true;if(hvStationHold)hvStationHold.hidden=true;tick(false);$("hvDispatchStatus").textContent="試験を開始できませんでした："+error.message;console.error("HV dispatch:",error)}
  }
- hvScenario.addEventListener("change",()=>{if(hvCustom)hvCustom.hidden=hvScenario.value!=="custom";if(hvScenario.value!=="custom")applyScenario(hvScenario.value)});
+ hvScenario.addEventListener("change",()=>{const value=hvScenario.value;if(hvCustom)hvCustom.hidden=value!=="custom";if(hvStationHold)hvStationHold.hidden=value!=="stationHold";if(value==="stationHold"){const el=$("hvStationHoldStop");try{if(!el.options.length)el.replaceChildren(...borderModel.dispatch.stationOptions().sort((a,b)=>a.arr-b.arr).map(o=>new Option(fmt(o.arr/60)+" "+(borderModel.stations.find(s=>s.code===o.code)?.name||o.code)+" "+o.id,o.id+"|"+o.code)))}catch(e){$("hvDispatchStatus").textContent=e.message}}else if(value!=="custom")applyScenario(value)});
+ $("hvStationHoldApply")?.addEventListener("click",()=>{const [id,code]=$("hvStationHoldStop").value.split("|");if(id&&code)applyScenario("stationHold",{id,code,seconds:Number($("hvStationHoldMinutes").value)*60})});
+ $("hvRoster")?.addEventListener("toggle",()=>updateHvRoster());
  $("hvCustomApply")?.addEventListener("click",()=>{const a=$("hvCustomTrain1").value,b=$("hvCustomTrain2").value;if(!a||a===b){$("hvDispatchStatus").textContent="異なる営業列車を指定してください";return}const request={[a]:Number($("hvCustomDelay1").value)*60};if(b)request[b]=Number($("hvCustomDelay2").value)*60;applyScenario("custom",request)});
 }
 window.addEventListener("hashchange",switchTab);switchTab();setInterval(()=>{if(!$("operation").hidden)tick();else last=performance.now()},500);
