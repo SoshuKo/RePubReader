@@ -49,7 +49,24 @@ function createMetro2(data,trips,options){
   for(const [i,id] of ["MZ-T1","MZ-T2","MZ-TB"].entries()){const yy=y+(i-1)*6,a=pt(inner[0]-100,yy),b=pt(a[0]-180,yy);nodes.set(id,pt((a[0]+b[0])/2,yy));register(id+"-east",curve(inner,a),"transfer");register(id,line(a,b),"transfer");register(id+"-west",curve(b,junction),"transfer")}
   const tz=k=>{const p=tr.vertical_profile;let i=0;while(i<p.length-2&&k>p[i+1][0])i++;let z=lerp(p[i][1],p[i+1][1],(k-p[i][0])/(p[i+1][0]-p[i][0])),h=tr.vertical_curve_length_m/2;for(let j=Math.max(1,i);j<=Math.min(p.length-2,i+1);j++){const q=k-p[j][0];if(Math.abs(q)<h){const g0=(p[j][1]-p[j-1][1])/(p[j][0]-p[j-1][0]),g1=(p[j+1][1]-p[j][1])/(p[j+1][0]-p[j][0]);z+=(g1-g0)*(Math.max(0,q+h)**2/(4*h)-Math.max(q,0))}}return z};const at=k=>[junction[0]-(tr.length_m-k),y,tz(k)];const pts=tr.vertical_profile.map(([k])=>at(k));for(const [i,id] of ["HV-MZ-J","TL-P","TL-B","MZ-TL-J"].entries())nodes.set(id,pts[i]);
   for(let i=1;i<pts.length;i++){const a=tr.vertical_profile[i-1][0],b=tr.vertical_profile[i][0],n=Math.ceil((b-a)/5);register("M2-TL-"+i,Array.from({length:n+1},(_,j)=>at(lerp(a,b,j/n))),"transfer");}
-  const hv=pts[0];const mainAt=(x,off)=>[x,y+off-20*cosine((x-hv[0])/230),0];for(const [id,off] of [["HV-D",0],["HV-U",-4.2]])register(id,Array.from({length:147},(_,i)=>mainAt(hv[0]-500+i*5,off)),"external");register("HV-MZ-R",line([hv[0]-310,y+5,0],[hv[0]-110,y+5,0]),"external");const surfaceCurve=(a,b)=>Array.from({length:Math.ceil(Math.abs(b[0]-a[0])/3)+1},(_,i)=>{const f=i/Math.ceil(Math.abs(b[0]-a[0])/3);return [lerp(a[0],b[0],f),lerp(a[1],b[1],cosine(f)),0]});register("HV-reception-west",surfaceCurve(mainAt(hv[0]-410,0),[hv[0]-310,y+5,0]),"external");nodes.set("HV-MZ-R",[hv[0]-210,y+5,0]);nodes.set("HV-D",hv);nodes.set("HV-U",[hv[0],y-4.2,0]);register("HV-crossover",surfaceCurve(mainAt(hv[0]-65,-4.2),hv),"external");register("HV-reception",surfaceCurve([hv[0]-110,y+5,0],hv),"external");
+  const hv=pts[0],downOffset=-4.2,upOffset=0;
+  const mainAt=(x,off)=>[x,y+off-20*cosine((x-hv[0])/230),0];
+  // Mainline chainage increases to the east. The down track is on its left,
+  // and the existing reception and transfer junction connects to the up track.
+  for(const [id,off] of [["HV-D",downOffset],["HV-U",upOffset]]){
+   register(id,Array.from({length:147},(_,i)=>mainAt(hv[0]-500+i*5,off)),"external");
+   nodes.set(id,mainAt(hv[0],off));
+  }
+  const receptionWest=[hv[0]-310,y+5,0],receptionEast=[hv[0]-110,y+5,0];
+  register("HV-MZ-R",line(receptionWest,receptionEast),"external");
+  nodes.set("HV-MZ-R",[hv[0]-210,y+5,0]);
+  const surfaceCurve=(a,b)=>{
+   const count=Math.ceil(Math.abs(b[0]-a[0])/3);
+   return Array.from({length:count+1},(_,i)=>[lerp(a[0],b[0],i/count),lerp(a[1],b[1],cosine(i/count)),0]);
+  };
+  register("HV-reception-west",surfaceCurve(mainAt(hv[0]-410,upOffset),receptionWest),"external");
+  register("HV-crossover",surfaceCurve(mainAt(hv[0]-65,downOffset),hv),"external");
+  register("HV-reception",surfaceCurve(receptionEast,hv),"external");
  }
  function profile(distance,T,a,b,max){const k=1/a+1/b,disc=T*T-2*k*distance;if(disc<0)throw Error("Insufficient time");const v=2*distance/(T+Math.sqrt(disc));if(v*3.6>max+1e-6)throw Error("Speed limit");return {distance,T,a,b,v,ta:v/a,tb:v/b}}
  function travel(p,t){t=clamp(t,0,p.T);if(t<p.ta)return [p.a*t*t/2,p.a*t];if(t>p.T-p.tb){const r=p.T-t;return [p.distance-p.b*r*r/2,p.b*r]}return [p.v*(t-p.ta/2),p.v]}

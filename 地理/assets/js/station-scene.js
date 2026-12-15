@@ -70,18 +70,18 @@ const StationScene={
    localX=x=>j[0]+x-junction,commonX=x=>junction+x-j[0],stationX=localX(station),minX=localX(lo),maxX=localX(hi),
    clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),smooth=f=>{f=clamp(f,0,1);return f*f*(3-2*f)};
   function downY(x){x=clamp(x,a,b);let l=0,h=down.points.length-1;while(h-l>1){const m=(h+l)>>1;if(down.points[m][0]<x)l=m;else h=m}const p=down.points[l],q=down.points[h],f=(x-p[0])/(q[0]-p[0]);return p[1]+(q[1]-p[1])*f}
-  // Retain the existing transfer junction datum and exact two running tracks.
-  // The central corridor supplies the additional lanes, station and actual trains.
+  // Both scenes use increasing chainage and the same lateral orientation.
+  // Anchor the offsets on the local down track to retain the existing junction.
   const datum=model.elevation(junction,0);
   function surfaceZ(x){const d=x<a?a-x:x>b?x-b:0;return (model.elevation(commonX(x),0)-datum)*smooth(d/200)}
-  const toDetail=(x,y)=>[localX(x),downY(localX(x))-y,surfaceZ(localX(x))],toCommon=(x,y)=>[commonX(x),downY(x)-y];
+  const toDetail=(x,y)=>[localX(x),downY(localX(x))+y,surfaceZ(localX(x))],toCommon=(x,y)=>[commonX(x),y-downY(x)];
   const tracks=[];
   function add(id,dir,lane,x0,x1){if(x1<=x0)return;const n=Math.ceil((x1-x0)/5);tracks.push({id,kind:"external",points:Array.from({length:n+1},(_,i)=>{const x=x0+(x1-x0)*i/n;return toDetail(x,w.laneY(x,dir,lane))})})}
   for(const dir of [1,-1]){
    add("AK-"+dir+"-0-west",dir,0,lo-250,commonX(a));add("AK-"+dir+"-0-east",dir,0,commonX(b),hi+250);
    add("AK-"+dir+"-1",dir,1,lo-250,hi+250);
   }
-  const platforms=model.platforms.filter(p=>String(p.id).startsWith(st.code+"-")).map(p=>({...p,x:localX(p.x),y:downY(localX(p.x))-p.y,edgeSide:-(p.edgeSide||1),length:p.length||model.spec.platformLength||340,z:surfaceZ(localX(p.x))}));
+  const platforms=model.platforms.filter(p=>String(p.id).startsWith(st.code+"-")).map(p=>({...p,x:localX(p.x),y:toDetail(p.x,p.y)[1],length:p.length||model.spec.platformLength||340,z:surfaceZ(localX(p.x))}));
   function car(c,i,s){const p=toDetail(...c.p),q=toDetail(c.p[0]+c.u[0],c.p[1]+c.u[1]),u=q.map((v,j)=>v-p[j]),mag=Math.hypot(...u)||1;return {...c,p,u:u.map(v=>v/mag),family:"KLV-9",type:i===0||i===s.cars.length-1?"Mc":"M",flip:i===s.cars.length-1,panUp:i===1}}
   let key="",raw=[];
   function source(day,t){const k=(model.control?.dispatchRevision?.()||0)+":"+day+":"+t;if(k!==key){key=k;raw=model.dispatch?.plan?.()?model.frame(t,day):w.frame(t,day)}return raw}
@@ -91,6 +91,6 @@ const StationScene={
   let signalKey="",signalStates=[],signalCache=new Map();
   function aspect(day,t,id){const k=(model.control?.dispatchRevision?.()||0)+":"+day+":"+Math.floor(t);if(k!==signalKey){signalKey=k;signalStates=model.control?.snapshot?model.control.snapshot(day,t).states:source(day,Math.floor(t));signalCache=new Map()}if(!signalCache.has(id))signalCache.set(id,model.control.liveAspect?model.control.liveAspect(id,Math.floor(t),signalStates,day).aspect:model.control.aspect(id,Math.floor(t)).aspect);return signalCache.get(id)}
   function supply(day,t,x,y){if(!model.control)return "";const [cx,cy]=toCommon(x,y),d=model.control.districtAt(cx,cy),q=model.control.liveSupply?.(t,day,cx,cy);return "幹線給電区 "+d.id+(q?"　推定 "+Math.round(q.voltage)+" V・"+Math.round(q.kw)+" kW":"")}
-  return {station,junction,stationX,minX,maxX,lo,hi,owns,toDetail,toCommon,surfaceZ,tracks,platforms,frame,outside,signalSource,aspect,supply,design,centerY:x=>downY(x)-2.1,chainage:x=>(commonX(x)+base)/1000,landscape:x=>model.landscape?.(commonX(x),0)};
+  return {station,junction,stationX,minX,maxX,lo,hi,owns,toDetail,toCommon,surfaceZ,tracks,platforms,frame,outside,signalSource,aspect,supply,design,centerY:x=>downY(x)+2.1,chainage:x=>(commonX(x)+base)/1000,landscape:x=>model.landscape?.(commonX(x),0)};
  }
 };if(typeof module!=="undefined")module.exports=StationScene;
