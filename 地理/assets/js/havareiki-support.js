@@ -21,17 +21,17 @@ function extendSupport(old,loco){
   const rect=(kind,x,y,w,d,h=0)=>({kind,x:cx+x,y,w,d,h});
   surfaces.push(rect("paved",-440,28,1070,37),rect("road",-480,66,1160,7),rect("ballast",-210,46,840,4));
   buildings.push(rect("freight",90,37,145,3.6,5.5),rect("workshop",340,55,100,8,6),rect("office",-140,57,45,8,4),rect("materials",-115,46,75,4,3));
-  equipment.push(rect("gantry",40,30,20,8,7),rect("gantry",280,30,20,8,7),rect("container",260,37,12,2.6,2.6),rect("container",275,37,12,2.6,2.6),rect("ballastPile",-110,47,22,3,1.6),rect("servicePit",340,51,90,2,0));
+  equipment.push(rect("gantry",40,30,20,8,7),rect("gantry",280,30,20,8,7),rect("container",260,37,12,2.6,2.6),rect("container",275,37,12,2.6,2.6),rect("ballastPile",-110,47,22,3,1.6),rect("servicePit",340,51,90,2,0),rect("shed",335,48.6,105,6.8,5.8),rect("charger",325,55.2,2,1.5,1.7));
   for(const [j,p] of [[0,[-685,22]],[1,[685,28]],[2,[-455,30]],[3,[-225,40]],[4,[25,49]],[5,[710,28]]])signals.push({id:id+"-S"+(j+1),x:cx+p[0],y:p[1],dir:j===1?-1:1,branch:false,locked:true});
   // Newly designed allocations: parked stock only, with no timetable or movement events.
   const freightL="L16-"+String(3+idx*2).padStart(2,"0"),workL="L16-"+String(4+idx*2).padStart(2,"0");
   function parked(unit,types,y,start,track,status){let x=cx+start;const cars=types.map(([carId,key])=>{const design=designs[key],p=[x+design.length/2,y];x+=design.length;return {id:carId,p,u:[1,0],design,type:design.id}});const p=[(cars[0].p[0]+cars.at(-1).p[0])/2,y];stock.push({unit,p,cars,speed:0,status,track,staticSupport:true});}
   parked(freightL,[[freightL,"L16"],...Array.from({length:4},(_,i)=>["FC-"+(idx*4+i+1).toString().padStart(3,"0"),"FC20"])],25,100,receiving,"貨物編成・留置（運行未定）");
   parked(workL,[[workL,"L16"],["BH-"+(idx*2+1).toString().padStart(3,"0"),"BH16"],["BH-"+(idx*2+2).toString().padStart(3,"0"),"BH16"],["MW-"+(idx+1).toString().padStart(3,"0"),"MW12"]],43,100,maintenance,"保線編成・留置（運行未定）");
-  sites.push({id,code,name:st.name,km:st.x/1000,center:cx,mainY,tracks:ids,places,receivingLength:1400,loadingLength:1100,maintenanceLength:870,depotLength:630,headshuntLength:280,switches:[{x:cx-1100,y:mainY,normal:"main",locked:true},{x:cx+1100,y:mainY,normal:"main",locked:true}],freightUnit:freightL,maintenanceUnit:workL});
+  sites.push({id,code,name:st.name,km:st.x/1000,center:cx,mainY,tracks:ids,places,receivingLength:1400,loadingLength:1100,maintenanceLength:870,depotLength:630,headshuntLength:280,switches:[{x:cx-1100,y:mainY,normal:"main",locked:true},{x:cx+1100,y:mainY,normal:"main",locked:true},{x:cx-650,y:25,normal:"reception",locked:true},{x:cx-420,y:34,normal:"loading",locked:true},{x:cx-180,y:43,normal:"maintenance",locked:true},{x:cx+700,y:25,normal:"reception",locked:true}],freightUnit:freightL,maintenanceUnit:workL});
  }
  const signalIds=new Set(signals.map(s=>s.id)),red={aspect:"red",permitted:0,reason:"貨物・保線進路未設定／鎖錠"},prior=old.control;
  const control={...prior,signals:[...prior.signals,...signals],aspect:(id,t)=>signalIds.has(id)?red:prior.aspect(id,t),liveAspect:(id,t,states)=>signalIds.has(id)?red:prior.liveAspect(id,t,states),nearbySignals:(lo,hi,branch)=>prior.nearbySignals(lo,hi,branch).concat(branch?[]:signals.filter(s=>s.x>=lo&&s.x<=hi))};
- return {...old,tracks,roads,nodes,control,support:{sites,stock,signals,buildings,surfaces,equipment,designs,observations:sites.flatMap(s=>s.places),policy:"既存旅客ダイヤ保持。貨物・保線の運行ダイヤ・移動イベントは未設定。新設設備と留置配置のみ確定。"}};
+ return {...old,tracks,roads,nodes,control,support:{sites,stock,signals,buildings,surfaces,equipment,designs,observations:sites.flatMap(s=>s.places),routeState:()=>({locked:true,permitted:false,reason:"運行未設定・本線側鎖錠"}),policy:"既存旅客ダイヤ保持。貨物・保線の運行ダイヤ・移動イベントは未設定。新設設備と留置配置のみ確定。"}};
 }
 const HavareikiSupport={extend:extendSupport};if(typeof module!=="undefined")module.exports=HavareikiSupport;
