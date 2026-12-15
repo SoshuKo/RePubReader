@@ -19,10 +19,14 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'t
    });
    assert.equal((await page.goto(base+'%E5%9C%B0%E7%90%86/realtimemap.html#rail',{timeout:35000})).status(),200);
    const openRoute=page.locator('#havareikiOpenRoute'),openBlocks=page.locator('#havareikiOpenBlocks');
-   await openRoute.waitFor({state:'visible',timeout:16000});
-   await openRoute.click();
+   assert.equal(await page.locator('.tools #havareikiOpenRoute, .tools #havareikiOpenBlocks').count(),0);
+   const station=page.locator('.map-station[aria-label="タネイ・トライポート"]');
+   await station.waitFor({state:'visible',timeout:16000});
+   const viewport=await page.evaluate(()=>({y:window.scrollY,view:document.querySelector('#map').getAttribute('viewBox')}));
+   await station.evaluate(n=>n.dispatchEvent(new MouseEvent('click',{bubbles:true})));
    await page.locator('#borderPanel').waitFor({state:'visible'});
-   assert.equal(await page.locator('#line').inputValue(),'ハヴァレイキ線');
+   assert.deepEqual(await page.evaluate(()=>({y:window.scrollY,view:document.querySelector('#map').getAttribute('viewBox')})),viewport);
+   await openRoute.click();
    assert.equal(await page.locator('#havareikiRoutePanel .hv-station-hit').count(),22);
    const passing=await page.evaluate(()=>havOps.get(metro1Day,minute*60).stations.filter(s=>s.passing).length);
    assert(passing>=4);assert.equal(await page.locator('#havareikiRoutePanel .hv-passing').count(),2*passing);
