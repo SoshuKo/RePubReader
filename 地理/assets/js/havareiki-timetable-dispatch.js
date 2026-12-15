@@ -57,30 +57,86 @@ const HavareikiTimetableDispatch=(()=>{
    }
    return {delay,timelines,request,round,affected:[...delay].filter(([_,d])=>d>eps).length,maxDelay:Math.max(...delay.values())};
   }
-  function real(plan,role,t){let d=0;for(const p of plan.timelines.get(role)||[]){if(t<p.l)return t+d;if(t<=p.h)return p.A+(t-p.l)/(p.h-p.l)*(p.B-p.A);d=p.d1}return t+d}
-  function reference(plan,role,t){let d=0;for(const p of plan.timelines.get(role)||[]){if(t<p.A)return t-d;if(t<=p.B)return p.l+(t-p.A)/(p.B-p.A)*(p.h-p.l);d=p.d1}return t-d}
-  function interval(plan,id,a,b){const r=roleByJob.get(id);return r===undefined?[a,b]:[real(plan,r,a),real(plan,r,b)]}
+  function real(plan,role,t,latest=false){let d=0;for(const p of plan.timelines.get(role)||[]){if(t<p.l)return t+d;if(t<=p.h){if(p.exercise){let a=p.A,b=p.B;for(let i=0;i<44;i++){const m=(a+b)/2;const q=p.exercise.sample(m).tau;if(q<t||latest&&q===t)a=m;else b=m}return (a+b)/2}return p.A+(t-p.l)/(p.h-p.l)*(p.B-p.A)}d=p.d1}return t+d}
+  function reference(plan,role,t){let d=0;for(const p of plan.timelines.get(role)||[]){if(t<p.A)return t-d;if(t<=p.B)return p.exercise?p.exercise.sample(t).tau:p.l+(t-p.A)/(p.B-p.A)*(p.h-p.l);d=p.d1}return t-d}
+  function interval(plan,id,a,b){const r=roleByJob.get(id);return r===undefined?[a,b]:[real(plan,r,a),real(plan,r,b,true)]}
   function frame(plan,t,day,source=nominal){const raw=source(t,day);if(!plan.timelines.size)return raw;const assign=fleet.assignments(day),byUnit=new Map(assign.map(r=>[r.unit,r.index])),frames=new Map([[t,new Map(raw.map(s=>[s.unit,s]))]]),out=raw.filter(s=>!plan.timelines.has(byUnit.get(s.unit)));
-   for(const r of assign){if(!plan.timelines.has(r.index))continue;const tau=reference(plan,r.index,t);if(!frames.has(tau))frames.set(tau,new Map(source(tau,day).map(s=>[s.unit,s])));const s=frames.get(tau).get(r.unit);if(s)out.push({...s,delaySeconds:Math.max(0,t-tau),waitReason:!s.tripId&&t-tau>eps?"運転整理・発車待ち":null})}
+   for(const r of assign){if(!plan.timelines.has(r.index))continue;const tau=reference(plan,r.index,t);if(!frames.has(tau))frames.set(tau,new Map(source(tau,day).map(s=>[s.unit,s])));const s=frames.get(tau).get(r.unit);const ex=plan.timelines.get(r.index)?.find(p=>p.exercise&&t>=p.A&&t<p.B)?.exercise,q=ex?.sample(t);if(s)out.push({...s,...(q?{speed:s.speed*q.ratio,atsPhase:q.phase,status:({approach:"停止信号接近",brake:"ATS制動",hold:"停止信号待ち",restart:"再加速"})[q.phase]}:{}),delaySeconds:Math.max(0,t-tau),waitReason:!s.tripId&&t-tau>eps?"運転整理・発車待ち":null})}
    return out;
   }
-  return {solve,interval,frame,reference,real,anchors,windows,constraints,roleByJob};
+  function validate(plan){
+   let count=0;
+   for(const rs of resources){
+    const timed=rs.map(r=>({r,actual:interval(plan,r.trip,r.enter,r.release)}));
+    for(let i=0;i<timed.length;i++){
+     const a=timed[i];if(a.actual[0]<-eps||a.actual[1]>DAY+eps||a.actual[1]<a.actual[0]-eps)throw Error("運用時刻範囲外 "+a.r.trip);
+     for(let j=i+1;j<timed.length;j++){const b=timed[j];if(a.r.trip===b.r.trip||b.r.enter<a.r.release-eps)continue;count++;if(b.actual[0]<a.actual[1]-1e-5)throw Error("進路競合 "+a.r.trip+" / "+b.r.trip)}
+    }
+   }
+   return count;
+  }
+  return {solve,interval,frame,reference,real,anchors,windows,constraints,roleByJob,validate};
+ }
+ // A passenger signal-stop exercise using the actual train path and physical
+ // braking/restart integration. The stopped interval is 120 seconds; the
+ // downstream timetable is recalculated rather than moving the train abruptly.
+ function passengerExercise(model,fleet,vehicle,id="border-down-360",onset=22000,hold=120){
+  const c=model.control,unit=fleet.unitFor(0,id),target=t=>model.frame(t,0).find(s=>s.unit===unit),init=target(onset),dt=.25,guard=12;
+  if(init?.tripId!==id||init.speed<=0)throw Error("走行中の列車を指定してください");
+  const probe=target(onset+1),dir=Math.sign(probe.p[0]-init.p[0]),v0=init.speed/3.6,half=vehicle.cars_per_unit*vehicle.length_m/2,front=init.p[0]+dir*half;
+  const fault=c.blocks.filter(b=>!b.locked&&b.dir===dir&&!b.urban&&b.reservations.some(r=>r.trip===id)&&dir*(b.entry-front)>=650&&dir*(b.entry-front)<=1200).sort((a,b)=>dir*(a.entry-b.entry))[0];
+  if(!fault)throw Error("停止試験用の連続本線閉塞がありません");
+  let t=onset,tau=onset,st={x:init.p[0],speed:init.speed,dir},stop=null,clear=Infinity,phase="approach";
+  const points=[{t,tau,v:v0,x:st.x,phase}],brake=Math.max(.15,vehicle.brake_m_s2-9.81*Math.max(20,model.spec.vertical.maxGradePermille||0)/1000);
+  for(let i=0;i<4000;i++){
+   const q=target(tau);
+   if(!q||q.tripId!==id||Math.abs(q.speed-init.speed)>1e-6||Math.abs(q.p[0]-st.x)>1e-5||Math.abs(q.p[1]-init.p[1])>1e-6)throw Error("一定速度本線区間を外れました");
+   const states=model.frame(t,0).filter(s=>s.unit!==unit).concat({...q,speed:st.speed}),closed=t<clear;
+   const a=c.movementAuthority({trip:id,unit,x:st.x,y:init.p[1],speed:st.speed,dir,t,states,faults:closed?[fault.id]:[]});
+   if(!a.covered)throw Error("進路未確定");
+   let n;
+   if(closed){
+    const permitted=Math.min(a.permitted,Math.max(0,-brake*2+Math.sqrt((brake*2)**2+2*brake*Math.max(0,a.distance-guard-v0*dt)))*3.6);
+    n=c.atsStep(st,{...a,permitted,brake:st.latched||st.speed>permitted+1e-7},dt);
+    if(n.overrun||dir*(fault.entry-(n.x+dir*half))<0)throw Error("停止位置超過");
+    phase=n.stopped?"hold":n.latched?"brake":"approach";if(n.stopped&&stop===null){stop=t+dt;clear=stop+hold}
+   }else{
+    const v=st.speed/3.6,v1=Math.min(v0,v+.4*dt),ramp=(v1-v)/.4,dist=(v+v1)*ramp/2+v1*(dt-ramp);
+    if(dist>a.distance||v1*3.6>a.permitted+1e-6)throw Error("進路未開通");
+    n={x:st.x+dir*dist,speed:v1*3.6,dir};phase="restart";
+   }
+   tau+=dir*(n.x-st.x)/v0;t+=dt;st=n;points.push({t,tau,v:st.speed/3.6,x:st.x,phase});if(t>=clear&&Math.abs(st.speed/3.6-v0)<1e-8)break;
+  }
+  const last=points.at(-1),delay=last.t-last.tau;
+  if(stop===null||t<clear||Math.abs(st.speed/3.6-v0)>1e-7||delay<=0)throw Error("停止試験未完了");
+  function sample(t){
+   const i=Math.max(0,Math.min(points.length-2,Math.floor((t-onset)/dt))),a=points[i],b=points[i+1],h=b.t-a.t,u=Math.max(0,Math.min(1,(t-a.t)/h));
+   return {tau:a.tau+(b.tau-a.tau)*(3*u*u-2*u*u*u)+h*(a.v/v0*(u-2*u*u+u*u*u)+b.v/v0*(u*u*u-u*u)),ratio:Math.max(0,(b.tau-a.tau)/h*(6*u-6*u*u)+a.v/v0*(1-4*u+3*u*u)+b.v/v0*(3*u*u-2*u)),phase:b.phase};
+  }
+  return {id,role:fleet.byTrip.get(id),onset,end:last.t,refEnd:last.tau,delay,stop,clear,fault:fault.id,faultX:fault.entry,stopX:points.find(p=>p.phase==="hold").x,dir,half,points,sample};
  }
  function extend(model,fleet,vehicle,trips){
   const incident=model.dispatch,c=model.control;if(!incident||!c?.bindDispatch)return model;
-  let planner=null,plan=null,revision=0,mode="normal",frameKey="",cached=null,powerKey="",loads=null;
+  let exercise=null,planner=null,plan=null,revision=0,mode="normal",frameKey="",cached=null,powerKey="",loads=null;
   const chosen="hav-local-down-310",tripById=new Map(trips.map(t=>[t.id,t])),nominal=model.frame;
   function prepare(request){if(!planner)planner=create(model,fleet);return planner.solve(request)}
   function setScenario(value,request){
-   if(value==="hvR01"){plan=null;incident.setEnabled(true)}
+   exercise=null;plan=null;mode="normal";revision++;frameKey="";powerKey="";
+   try{if(value==="hvR01"){plan=null;incident.setEnabled(true)}
    else if(value==="normal"){incident.setEnabled(false);plan=null}
-   else {
+   else if(value==="passengerStop"){
+    incident.setEnabled(false);exercise=passengerExercise(model,fleet,vehicle,request?.id,request?.onset,request?.hold);plan=prepare({[exercise.id]:exercise.delay});
+    const e=exercise,ps=plan.timelines.get(e.role);const k=ps.findIndex(p=>p.h<e.onset&&Math.abs(p.d0)<1e-6&&Math.abs(p.d1-e.delay)<1e-6&&p.B<=e.onset+e.delay);if(k<0||Math.abs(plan.delay.get(e.id)-e.delay)>1e-6)throw Error("停止試験の前後運用を確保できません");ps.splice(k,1,{l:e.onset,h:e.refEnd,d0:0,d1:e.delay,A:e.onset,B:e.end,exercise:e});
+   }else {
     incident.setEnabled(false);
     const seconds={delay5:300,delay10:600,delay20:1200}[value];
     if(!seconds&&value!=="custom")throw Error("Invalid scenario");
+    if(value==="custom"&&(!request||!Object.keys(request).length))throw Error("遅延対象を指定してください");
     plan=prepare(request||{[chosen]:seconds});
    }
+   if(plan)plan.verifiedIntervals=planner.validate(plan);
    mode=value;revision++;frameKey="";powerKey="";return plan;
+   }catch(error){exercise=null;plan=null;incident.setEnabled(false);mode="normal";revision++;frameKey="";powerKey="";throw error}
   }
   const enabled=()=>mode!=="normal",active=t=>!!plan||incident.active(t),affected=id=>plan?plan.delay.get(id)>1e-6:incident.enabled()&&id===incident.trip;
   function frame(t,day=0){
@@ -95,7 +151,7 @@ const HavareikiTimetableDispatch=(()=>{
   }
   function mapPosition(day,t,trip){if(!plan)return model.mapPosition(day,t,trip);
    const tau=referenceTime(trip.id,t),p=model.mapPosition(day,tau,trip);
-   if(!p)return null;return {...p,delaySeconds:Math.max(0,t-tau)};
+   if(!p)return null;const s=frame(t,day).find(s=>s.tripId===trip.id);return {...p,...(s?{speed:s.speed,atsPhase:s.atsPhase,status:s.status}:{}),delaySeconds:Math.max(0,t-tau)};
   }
   function mapReturn(t,day=0){if(!plan)return model.mapReturn(t,day);const tau=referenceTime(incident.trip,t),r=model.mapReturn(tau,day);return r?{...r,delaySeconds:Math.max(0,t-tau)}:null}
   function replayDetail(day,t,source){return plan?planner.frame(plan,t,day,source):source(t,day)}
@@ -114,9 +170,9 @@ const HavareikiTimetableDispatch=(()=>{
    }
    const kw=loads.get(d.id)||0;return {district:d.id,kw,installedKw:d.installedKw,nMinusOneKw:d.nMinusOneKw,marginKw:d.nMinusOneKw-kw,...c.voltageAt(d,kw)};
   }
-  const dispatch={...incident,setScenario,setEnabled:value=>setScenario(value?"hvR01":"normal"),enabled,active,affected,revision:()=>revision,interval,frame,closed:(id,t)=>mode==="hvR01"&&incident.closed(id,t),mode:()=>mode,plan:()=>plan,referenceTime,actualTrip,replayDetail,unitForTrip:(day,id)=>fleet.unitFor(day,id),summary:()=>plan?{affected:plan.affected,maxDelay:plan.maxDelay,requested:plan.request}:null,state:(t,day)=>plan?null:incident.state(t,day)};
+  const dispatch={...incident,setScenario,setEnabled:value=>setScenario(value?"hvR01":"normal"),enabled,active,affected,revision:()=>revision,interval,frame,closed:(id,t)=>mode==="hvR01"&&incident.closed(id,t)||!!exercise&&id===exercise.fault&&t>=exercise.onset&&t<exercise.clear,mode:()=>mode,plan:()=>plan,referenceTime,actualTrip,replayDetail,unitForTrip:(day,id)=>fleet.unitFor(day,id),jobs:()=>fleet.jobs.map(j=>({...j})),summary:()=>plan?{affected:plan.affected,maxDelay:plan.maxDelay,requested:plan.request,exercise}:null,state:(t,day)=>exercise?{...exercise,unit:fleet.unitFor(day,exercise.id),phase:t<exercise.onset?"normal":t<exercise.end?exercise.sample(t).phase:"delayed",speed:frame(t,day).find(s=>s.tripId===exercise.id)?.speed||0,closed:t>=exercise.onset&&t<exercise.clear,delaySeconds:Math.max(0,t-referenceTime(exercise.id,t))}:plan?null:incident.state(t,day)};
   c.bindDispatch(dispatch);
   return {...model,frame,mapPosition,mapReturn,actualTrip,dispatch,control:{...c,liveSupply}};
  }
- return {create,extend};
+ return {create,extend,passengerExercise};
 })();if(typeof module!=="undefined")module.exports=HavareikiTimetableDispatch;
