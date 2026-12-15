@@ -41,7 +41,7 @@ const SeranCorridor=(()=>{
   const S=new Map(stations.map(s=>[s.code,s])),marks=stations.map(s=>s.x),span=marks.at(-1);
   if(stations.length!==7||span!==237020)throw Error("Seran station chainage mismatch: "+stations.length+" stations, "+span+" m");
   const spec={station:"seran",name:"セラン線",chainageKm:0,lengthM:span,gaugeMm:klvDesign.gauge_mm,
-   voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,platformLength:180,clearance:30,
+   voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,localHeading:true,platformLength:180,clearance:30,
    designSpeedKmh:100,vertical:{datumM:0}};
 
   // --- Alignment: source-map trace + metric engineering axis -------------
@@ -365,6 +365,22 @@ const SeranCorridor=(()=>{
     platforms.push({id:st.code+"-U-loop2",x:st.x,y:20.2,edgeSide:-1,length:180});
    }
   }
+
+  // Shared-station premises: the other lines serving the same station
+  // are drawn inside the same station area (own track pair + platforms),
+  // so switching the route filter never makes the station lose lines.
+  function otherLine(cx,id,yDown,westDy,eastDy){
+   for(const [suffix,y] of [["D",yDown],["U",yDown+4.2]]){
+    addTrack(id+"-"+suffix,"boundary",
+     [...curve(cx-900,cx-300,y+westDy,y,24),[cx+300,y],...curve(cx+300,cx+900,y,y+eastDy,24).slice(1)],
+     {locked:true});
+   }
+   platforms.push({id:id+"-D-plat",x:cx,y:yDown,edgeSide:-1,length:220});
+   platforms.push({id:id+"-U-plat",x:cx,y:yDown+4.2,edgeSide:1,length:220});
+  }
+  otherLine(0,"SR-0E-XCOAST",27,14,14);
+  otherLine(0,"SR-0E-XKIRT",-31.2,-14,0);
+  otherLine(span,"SR-27-XHV",27,14,18);
   const stationPositions=Object.fromEntries(stations.map(s=>[s.code,[s.x,2.1]]));
   function addRoad(id,label,p){roads.push({id,label});nodes[id]=p}
   for(const code of terminals){
@@ -390,12 +406,16 @@ const SeranCorridor=(()=>{
   const facilities={surfaces:[],buildings:[],equipment:[],sites:[],stock:[]};
   for(const code of terminals){
    const d=depotRoads[code],x0=d.side>0?d.baseX-190:d.baseX-370;
-   facilities.surfaces.push({x:x0,y:22,w:560,d:d.count*6+8,kind:"ballast"});
-   facilities.surfaces.push({x:x0,y:28+d.count*6+4,w:560,d:7,kind:"road"});
-   facilities.buildings.push({x:x0+210,y:36,w:250,d:17,h:8.5,kind:"workshop"});
-   facilities.buildings.push({x:x0+210,y:55,w:250,d:8,h:6.5,kind:"shed"});
-   facilities.equipment.push({x:x0+475,y:30,w:34,d:22,h:9,kind:"gantry"});
-   facilities.equipment.push({x:x0+70,y:28+d.count*6-2,w:18,d:8,h:3.2,kind:"charger"});
+   // Workshop / washing shed stand clear beyond the outermost storage
+   // road: no building footprint may overlap a road (trains stabled on
+   // the roads were drawn over the workshop roof before this fix).
+   const outerY=28+(d.count-1)*6;
+   facilities.surfaces.push({x:x0,y:22,w:560,d:outerY+46,kind:"ballast"});
+   facilities.surfaces.push({x:x0,y:outerY+43,w:560,d:7,kind:"road"});
+   facilities.buildings.push({x:x0+210,y:outerY+7,w:250,d:17,h:8.5,kind:"workshop"});
+   facilities.buildings.push({x:x0+210,y:outerY+27,w:250,d:8,h:6.5,kind:"shed"});
+   facilities.equipment.push({x:d.side>0?d.baseX+345:d.baseX-379,y:30,w:34,d:22,h:9,kind:"gantry"});
+   facilities.equipment.push({x:x0+70,y:outerY+9,w:18,d:8,h:3.2,kind:"charger"});
    facilities.sites.push({id:"SR-depot-"+code,
     switches:d.ys.map((y,i)=>({x:d.baseX-d.side*(60-i*12),y}))});
   }

@@ -78,7 +78,7 @@ for(const code of ["0E","40","42","45","27","44"])
  ok(model.tracks.some(t=>t.id==="SR-"+code+"-D-loop")&&model.tracks.some(t=>t.id==="SR-"+code+"-U-loop"),
   code+" passing loops");
 ok(!model.tracks.some(t=>t.id==="SR-41-D-loop"),"Kikaan main-line stop only");
-ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked).length===4,"locked boundaries");
+ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked).length===10,"locked boundaries incl. shared-station other lines");
 ok(model.tracks.filter(t=>t.kind==="boundary"&&!t.locked).length===6,"coast/KMRT connections in service");
 ok(model.observations.length===6,"places");
 for(const code of ["0E","27"])
@@ -212,7 +212,7 @@ ok(retained>0,"car nodes retained "+retained);
 view.place("overview");
 ok(+els.root.attrs.viewBox.split(" ")[2]>100000,"overview width");
 ok(walk(rolling,"circle").length>0,"overview markers");
-view.place("42");ok(+els.root.attrs.viewBox.split(" ")[2]===460,"return detail");
+view.place("42");ok(Math.abs(+els.root.attrs.viewBox.split(" ")[2]-460/1.5)<1e-6,"return detail");
 const beforeZoom=els.root.attrs.viewBox;
 els.root.emit("wheel",{deltaY:-120,deltaMode:0});
 ok(+els.root.attrs.viewBox.split(" ")[2]<+beforeZoom.split(" ")[2],"wheel zoom");

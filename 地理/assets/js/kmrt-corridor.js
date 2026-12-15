@@ -29,7 +29,7 @@ const KmrtCorridor=(()=>{
   const S=new Map(stations.map(s=>[s.code,s])),marks=stations.map(s=>s.x),span=marks.at(-1);
   if(stations.length!==7||span!==341570)throw Error("KMRT station chainage mismatch: "+stations.length+" stations, "+span+" m");
   const spec={station:"kmrt",name:"KMRTゴネイキ線",chainageKm:0,lengthM:span,gaugeMm:f12Design.gauge_mm,
-   voltage:f12Design.voltage_v,throughTracks:2,explicitPlatforms:true,platformLength:180,clearance:30,
+   voltage:f12Design.voltage_v,throughTracks:2,explicitPlatforms:true,localHeading:true,platformLength:180,clearance:30,
    designSpeedKmh:120,vertical:{datumM:0}};
 
   // --- Alignment: source-map trace + metric engineering axis -------------
@@ -115,6 +115,12 @@ const KmrtCorridor=(()=>{
   const bilDepotX=1050;
   [34,40].forEach((y,i)=>addTrack("KM-B"+(i+1),"storage",[[bilDepotX,y],[bilDepotX+330,y]]));
   addTrack("KM-53-depot-lead","throat",curve(620,bilDepotX,12.2,34,24));
+  // Same Bilaytsa premises as the KIRT scene: full six-road depot and
+  // the freight station south of the passenger tracks, so switching
+  // route filter never shows a different station.
+  [28,46,52,58].forEach((y,i)=>addTrack("KM-BX"+(i+1),"storage",[[bilDepotX,y],[bilDepotX+330,y]]));
+  addTrack("KM-53-FRT-lead","freight",[...curve(-900,-250,0,-30),[900,-30]],{locked:true,wire:false,freight:true});
+  addTrack("KM-53-FRT-2","freight",[[-250,-36],[900,-36]],{locked:true,wire:false,freight:true});
   for(const st of stations){
    const length=st.code==="53"?300:st.code==="64"?220:["62","63"].includes(st.code)?200:st.code==="42"?180:160;
    const dy=st.code==="53"?-8:0,uy=st.code==="53"?12.2:4.2;
@@ -147,21 +153,33 @@ const KmrtCorridor=(()=>{
   for(const o of observations)nodes[o.id]=o.p;
   const facilities={
    surfaces:[
-    {x:depotX-190,y:22,w:560,d:46,kind:"ballast"},
-    {x:depotX-190,y:68,w:560,d:7,kind:"road"},
-    {x:bilDepotX-190,y:28,w:560,d:20,kind:"ballast"},
+    {x:depotX-190,y:22,w:560,d:76,kind:"ballast"},
+    {x:depotX-190,y:101,w:560,d:7,kind:"road"},
+    {x:bilDepotX-190,y:22,w:560,d:76,kind:"ballast"},
+    {x:bilDepotX-190,y:101,w:560,d:7,kind:"road"},
+    {x:-320,y:-44,w:1240,d:18,kind:"ballast"},
+    {x:-320,y:-50,w:1240,d:5,kind:"road"},
     {x:S.get("63").x-260,y:-46,w:520,d:18,kind:"road"},
+    {x:S.get("63").x-300,y:-30,w:600,d:9,kind:"road"},
+    {x:S.get("63").x-90,y:-21,w:180,d:3,kind:"quay"},
     {x:marianei-320,y:-44,w:640,d:14,kind:"ballast"}
    ],
    buildings:[
-    {x:depotX+20,y:36,w:250,d:17,h:8.5,kind:"workshop"},
-    {x:depotX+20,y:55,w:250,d:8,h:6.5,kind:"shed"},
-    {x:S.get("63").x-120,y:-42,w:160,d:10,h:5,kind:"shed"}
+    {x:depotX+20,y:66,w:250,d:17,h:8.5,kind:"workshop"},
+    {x:depotX+20,y:86,w:250,d:8,h:6.5,kind:"shed"},
+    {x:S.get("63").x-120,y:-42,w:160,d:10,h:5,kind:"shed"},
+    {x:S.get("63").x-30,y:-24.5,w:60,d:3.5,h:3.4,kind:"shed"},
+    {x:bilDepotX+20,y:66,w:250,d:17,h:8.5,kind:"workshop"},
+    {x:bilDepotX+20,y:86,w:250,d:8,h:6.5,kind:"shed"},
+    {x:80,y:-54,w:180,d:10,h:6,kind:"workshop"},
+    {x:-40,y:-24,w:80,d:5,h:6,kind:"workshop"}
    ],
    equipment:[
-    {x:depotX+285,y:30,w:34,d:22,h:9,kind:"gantry"},
+    {x:depotX+345,y:30,w:34,d:22,h:9,kind:"gantry"},
     {x:depotX-120,y:62,w:18,d:8,h:3.2,kind:"charger"},
-    {x:bilDepotX+285,y:34,w:26,d:16,h:7,kind:"gantry"}
+    {x:bilDepotX+345,y:30,w:34,d:22,h:9,kind:"gantry"},
+    {x:bilDepotX-120,y:62,w:18,d:8,h:3.2,kind:"charger"},
+    {x:620,y:-48,w:42,d:10,h:3,kind:"container"}
    ],
    sites:[{id:"KM-goneiki-depot",switches:depotRoadY.map((y,i)=>({x:depotX-60+i*24,y}))}],
    stock:[]

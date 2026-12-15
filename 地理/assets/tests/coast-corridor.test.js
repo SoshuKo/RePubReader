@@ -97,7 +97,7 @@ ok(platform("00-D").length===220&&platform("01-D").length===200&&platform("02-D"
 for(const st of model.stations)
  ok(model.tracks.some(t=>t.id==="CB-"+st.code+"-D-loop")&&model.tracks.some(t=>t.id==="CB-"+st.code+"-U-loop"),
   st.code+" passing loops");
-ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked).length===9,"locked boundaries");
+ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked).length===19,"locked boundaries incl. shared-station other lines");
 ok(model.tracks.filter(t=>t.kind==="boundary"&&!t.locked).length===2,"Seran connection in service");
 ok(model.observations.length===8,"places");
 for(const code of ["00","05","0E","11"])
@@ -234,7 +234,7 @@ ok(retained>0,"car nodes retained "+retained);
 view.place("overview");
 ok(+els.root.attrs.viewBox.split(" ")[2]>300000,"overview width");
 ok(walk(rolling,"circle").length>0,"overview markers");
-view.place("05");ok(+els.root.attrs.viewBox.split(" ")[2]===460,"return detail");
+view.place("05");ok(Math.abs(+els.root.attrs.viewBox.split(" ")[2]-460/1.5)<1e-6,"return detail");
 const beforeZoom=els.root.attrs.viewBox;
 els.root.emit("wheel",{deltaY:-120,deltaMode:0});
 ok(+els.root.attrs.viewBox.split(" ")[2]<+beforeZoom.split(" ")[2],"wheel zoom");

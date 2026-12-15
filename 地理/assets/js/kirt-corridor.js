@@ -30,7 +30,7 @@ const KirtCorridor=(()=>{
   }));
   const S=new Map(stations.map(s=>[s.code,s])),marks=stations.map(s=>s.x),span=marks.at(-1);
   if(stations.length!==9||span!==316220)throw Error("KIRT station chainage mismatch: "+stations.length+" stations, "+span+" m");
-  const spec={station:"kirt",name:"KIRT旅客短絡線",chainageKm:0,lengthM:span,gaugeMm:klvDesign.gauge_mm,voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,platformLength:160,clearance:30,designSpeedKmh:160,vertical:{datumM:0}};
+  const spec={station:"kirt",name:"KIRT旅客短絡線",chainageKm:0,lengthM:span,gaugeMm:klvDesign.gauge_mm,voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,localHeading:true,platformLength:160,clearance:30,designSpeedKmh:160,vertical:{datumM:0}};
 
   // --- Alignment: source-map trace + metric engineering axis -------------
   const poly=ps=>{const cum=[0];for(let i=1;i<ps.length;i++)cum.push(cum.at(-1)+dist(ps[i],ps[i-1]));return {ps,cum,len:cum.at(-1)}};
@@ -117,6 +117,23 @@ const KirtCorridor=(()=>{
     platforms.push({id:st.code+"-U-loop2",x:st.x,y:20.2,edgeSide:-1,length:180});
    }
   }
+
+  // Shared-station premises: the other lines serving the same station
+  // are drawn inside the same station area (own track pair + platforms),
+  // so switching the route filter never makes the station lose lines.
+  function otherLine(cx,id,yDown,westDy,eastDy){
+   for(const [suffix,y] of [["D",yDown],["U",yDown+4.2]]){
+    addTrack(id+"-"+suffix,"boundary",
+     [...curve(cx-900,cx-300,y+westDy,y,24),[cx+300,y],...curve(cx+300,cx+900,y,y+eastDy,24).slice(1)],
+     {locked:true});
+   }
+   platforms.push({id:id+"-D-plat",x:cx,y:yDown,edgeSide:-1,length:220});
+   platforms.push({id:id+"-U-plat",x:cx,y:yDown+4.2,edgeSide:1,length:220});
+  }
+  otherLine(0,"KI-05-XCOAST",27,14,14);
+  otherLine(0,"KI-05-XHV",38.2,14,18);
+  otherLine(span,"KI-0E-XCOAST",27,14,14);
+  otherLine(span,"KI-0E-XSERAN",-31.2,0,-18);
   const stationPositions=Object.fromEntries(stations.map(s=>[s.code,[s.x,2.1]]));
   function addRoad(id,label,p){roads.push({id,label});nodes[id]=p}
   depotRoadY.forEach((y,i)=>addRoad("KI-D"+(i+1),"ビライツァ車両基地 "+(i+1)+"番線",[depotX+165,y]));
@@ -134,18 +151,19 @@ const KirtCorridor=(()=>{
   for(const o of observations)nodes[o.id]=o.p;
   const facilities={
    surfaces:[
-    {x:depotX-190,y:22,w:560,d:46,kind:"ballast"},
-    {x:depotX-190,y:68,w:560,d:7,kind:"road"},
+    {x:depotX-190,y:22,w:560,d:76,kind:"ballast"},
+    {x:depotX-190,y:101,w:560,d:7,kind:"road"},
     {x:bilaytsa-320,y:-44,w:1240,d:18,kind:"ballast"},
     {x:bilaytsa-320,y:-50,w:1240,d:5,kind:"road"}
    ],
    buildings:[
-    {x:depotX+20,y:36,w:250,d:17,h:8.5,kind:"workshop"},
-    {x:depotX+20,y:55,w:250,d:8,h:6.5,kind:"shed"},
-    {x:bilaytsa+80,y:-43,w:180,d:10,h:6,kind:"workshop"}
+    {x:depotX+20,y:66,w:250,d:17,h:8.5,kind:"workshop"},
+    {x:depotX+20,y:86,w:250,d:8,h:6.5,kind:"shed"},
+    {x:bilaytsa+80,y:-54,w:180,d:10,h:6,kind:"workshop"},
+    {x:bilaytsa-40,y:-24,w:80,d:5,h:6,kind:"workshop"}
    ],
    equipment:[
-    {x:depotX+285,y:30,w:34,d:22,h:9,kind:"gantry"},
+    {x:depotX+345,y:30,w:34,d:22,h:9,kind:"gantry"},
     {x:depotX-120,y:62,w:18,d:8,h:3.2,kind:"charger"},
     {x:bilaytsa+620,y:-48,w:42,d:10,h:3,kind:"container"}
    ],
@@ -382,7 +400,10 @@ const KirtCorridor=(()=>{
    // terminal's loop between trips.
    const code=!prev||!next?slot.code:prev.run.events.at(-1).code;
    const st=S.get(code),off=slot.x-S.get(slot.code).x;
-   const loopY=(next?.run.dir||prev?.run.dir||1)>0?-8:12.2;
+   // International units wait on the second loop so they never share
+   // the turnback loop slot with a KIRT local at the same terminal.
+   const dirNext=(next?.run.dir||prev?.run.dir||1)>0;
+   const loopY=role.pool==="intl"?(dirNext?-16:20.2):(dirNext?-8:12.2);
    const home=!prev||!next?[slot.x,slot.y]:[st.x+off,loopY];
    let p=home,status="折返し留置";
    if(next&&t>=actualStart(next.run)-move&&t<actualStart(next.run)){

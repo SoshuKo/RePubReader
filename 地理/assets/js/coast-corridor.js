@@ -45,7 +45,7 @@ const CoastCorridor=(()=>{
   const S=new Map(stations.map(s=>[s.code,s])),marks=stations.map(s=>s.x),span=marks.at(-1);
   if(stations.length!==18||span!==568800)throw Error("Coast station chainage mismatch: "+stations.length+" stations, "+span+" m");
   const spec={station:"coast",name:"湾岸線",chainageKm:0,lengthM:span,gaugeMm:klvDesign.gauge_mm,
-   voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,platformLength:180,clearance:30,
+   voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,localHeading:true,platformLength:180,clearance:30,
    designSpeedKmh:160,vertical:{datumM:0}};
 
   // --- Alignment: source-map trace + metric engineering axis -------------
@@ -405,6 +405,24 @@ const CoastCorridor=(()=>{
   addTrack("CB-0E-SERAN-U","boundary",curve(seran+320,seran+1700,-11.8,-33.8,24));
   addTrack("CB-00-INTL","boundary",[[-2600,2.1],[-950,2.1]],{locked:true});
   addTrack("CB-11-INTL","boundary",[[span+950,2.1],[span+2600,2.1]],{locked:true});
+
+  // Shared-station premises: the other lines serving the same station
+  // are drawn inside the same station area (own track pair + platforms),
+  // so switching the route filter never makes the station lose lines.
+  function otherLine(cx,id,yDown,westDy,eastDy){
+   for(const [suffix,y] of [["D",yDown],["U",yDown+4.2]]){
+    addTrack(id+"-"+suffix,"boundary",
+     [...curve(cx-900,cx-300,y+westDy,y,24),[cx+300,y],...curve(cx+300,cx+900,y,y+eastDy,24).slice(1)],
+     {locked:true});
+   }
+   platforms.push({id:id+"-D-plat",x:cx,y:yDown,edgeSide:-1,length:220});
+   platforms.push({id:id+"-U-plat",x:cx,y:yDown+4.2,edgeSide:1,length:220});
+  }
+  otherLine(ira,"CB-05-XHV",27,18,18);
+  otherLine(ira,"CB-05-XKIRT",-31.2,0,-18);
+  otherLine(seran,"CB-0E-XKIRT",27,18,10);
+  otherLine(seran,"CB-0E-XSERAN",-31.2,0,-18);
+  otherLine(darigi,"CB-0A-XTSAPA",-24,6,-14);
   // Depots / stabling at the four terminals, sized from overnight demand.
   const depotSpec={
    "00":{name:"ギュラベイ車両基地",side:-1,extra:Math.max(2,slotRoadsNeeded["00"]-slotCount["00"]+2)},
@@ -462,12 +480,16 @@ const CoastCorridor=(()=>{
   const facilities={surfaces:[],buildings:[],equipment:[],sites:[],stock:[]};
   for(const code of terminals){
    const d=depotRoads[code],x0=d.side>0?d.baseX-190:d.baseX-370;
-   facilities.surfaces.push({x:x0,y:22,w:560,d:d.count*6+8,kind:"ballast"});
-   facilities.surfaces.push({x:x0,y:28+d.count*6+4,w:560,d:7,kind:"road"});
-   facilities.buildings.push({x:x0+210,y:36,w:250,d:17,h:8.5,kind:"workshop"});
-   facilities.buildings.push({x:x0+210,y:55,w:250,d:8,h:6.5,kind:"shed"});
-   facilities.equipment.push({x:x0+475,y:30,w:34,d:22,h:9,kind:"gantry"});
-   facilities.equipment.push({x:x0+70,y:28+d.count*6-2,w:18,d:8,h:3.2,kind:"charger"});
+   // Workshop / washing shed stand clear beyond the outermost storage
+   // road: no building footprint may overlap a road (trains stabled on
+   // the roads were drawn over the workshop roof before this fix).
+   const outerY=28+(d.count-1)*6;
+   facilities.surfaces.push({x:x0,y:22,w:560,d:outerY+46,kind:"ballast"});
+   facilities.surfaces.push({x:x0,y:outerY+43,w:560,d:7,kind:"road"});
+   facilities.buildings.push({x:x0+210,y:outerY+7,w:250,d:17,h:8.5,kind:"workshop"});
+   facilities.buildings.push({x:x0+210,y:outerY+27,w:250,d:8,h:6.5,kind:"shed"});
+   facilities.equipment.push({x:d.side>0?d.baseX+345:d.baseX-379,y:30,w:34,d:22,h:9,kind:"gantry"});
+   facilities.equipment.push({x:x0+70,y:outerY+9,w:18,d:8,h:3.2,kind:"charger"});
    facilities.sites.push({id:"CB-depot-"+code,
     switches:d.ys.map((y,i)=>({x:d.baseX-d.side*(60-i*12),y}))});
   }
@@ -475,16 +497,27 @@ const CoastCorridor=(()=>{
   // and portal cranes on the seaward side of the station.
   for(const code of ["00","0E","11"]){
    const st=S.get(code);
-   facilities.surfaces.push({x:st.x-420,y:-64,w:840,d:22,kind:"water"});
-   facilities.surfaces.push({x:st.x-420,y:-42,w:840,d:10,kind:"quay"});
+   // At Seran Central the Seran-line connection diverges south-east
+   // across the seaward side, so the port equipment sits west of it.
+   const shift=code==="0E"?-650:0,shiftY=code==="0E"?-22:0;
+   facilities.surfaces.push({x:st.x-420+shift,y:-64+shiftY,w:840,d:22,kind:"water"});
+   facilities.surfaces.push({x:st.x-420+shift,y:-42+shiftY,w:840,d:10,kind:"quay"});
    for(let i=0;i<6;i++)
-    facilities.equipment.push({x:st.x-360+i*120,y:-38,w:44,d:7,h:3.4,kind:"container"});
+    facilities.equipment.push({x:st.x-360+shift+i*120,y:-38+shiftY,w:44,d:7,h:3.4,kind:"container"});
    for(const dx of [-240,60])
-    facilities.equipment.push({x:st.x+dx,y:-46,w:70,d:16,h:26,kind:"crane"});
-   facilities.buildings.push({x:st.x-160,y:-34,w:190,d:9,h:7,kind:"shed"});
+    facilities.equipment.push({x:st.x+shift+dx,y:-46+shiftY,w:70,d:16,h:26,kind:"crane"});
+   facilities.buildings.push({x:st.x-160+shift,y:-34+shiftY,w:190,d:9,h:7,kind:"shed"});
   }
   facilities.surfaces.push({x:S.get("10").x-260,y:-46,w:520,d:18,kind:"road"});
   facilities.buildings.push({x:S.get("10").x-120,y:-42,w:160,d:10,h:5,kind:"shed"});
+  // BRT busway and boarding shelter inside the same station premises
+  // (BRT operation itself is outside this stage; no BRT vehicles run).
+  for(const code of ["10","11"]){
+   const st=S.get(code);
+   facilities.surfaces.push({x:st.x-300,y:-30,w:600,d:9,kind:"road"});
+   facilities.surfaces.push({x:st.x-90,y:-21,w:180,d:3,kind:"quay"});
+   facilities.buildings.push({x:st.x-30,y:-24.5,w:60,d:3.5,h:3.4,kind:"shed"});
+  }
   facilities.surfaces.push({x:darigi-320,y:-44,w:640,d:14,kind:"ballast"});
 
   const localServices=new Set(["north","central","rush","south"]);

@@ -214,7 +214,7 @@ ok(retained>0,"car nodes retained "+retained);
 view.place("overview");
 ok(+els.root.attrs.viewBox.split(" ")[2]>300000,"overview width");
 ok(walk(rolling,"circle").length>0,"overview markers");
-view.place("53");ok(+els.root.attrs.viewBox.split(" ")[2]===460,"return detail");
+view.place("53");ok(Math.abs(+els.root.attrs.viewBox.split(" ")[2]-460/1.5)<1e-6,"return detail");
 const beforeZoom=els.root.attrs.viewBox;
 els.root.emit("wheel",{deltaY:-120,deltaMode:0});
 ok(+els.root.attrs.viewBox.split(" ")[2]<+beforeZoom.split(" ")[2],"wheel zoom");
