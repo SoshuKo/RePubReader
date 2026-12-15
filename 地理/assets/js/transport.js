@@ -206,7 +206,7 @@ if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
    if(!s)return;clearSelection();const line=lines.find(l=>l.stations.some(st=>st[2]===code));if((rail&&mode==="rail")||(!rail&&mode==="metro")){selectedStation={code,name:line.stations.find(st=>st[2]===code)[0]};stationInfo()}
    navigate(s.key,()=>{if(s.key==="border")borderView.place(s.place);else{views[s.key].normal?.();views[s.key].selectPlace(s.place,rail?"mainline":"metro")}});return
   }
-  navigate(item.key,()=>{if(item.key==="border")borderView.place(item.code);else views[item.key].selectPlace(item.code)})
+  const p=item.key==="border"?borderModel.nodes[item.code]:null;if(p&&(sharedUrban?.owns(p[0])||sharedArkei?.owns(p[0]))){const key=sharedArkei?.owns(p[0])?"metro2":"metro1",a=key==="metro2"?sharedArkei:sharedUrban,[x,y]=a.toDetail(...p);navigate(key,()=>{views[key].normal?.();views[key].focus(x,y,"",1,$(key+"Camera").value||"oblique")});return}navigate(item.key,()=>{if(item.key==="border")borderView.place(item.code);else views[item.key].selectPlace(item.code)})
  }
  unifiedNav=SharedSceneNavigation.mount(document,$("sharedScenePanel"),views,lines,{seek,place},SceneGestures);
 }

@@ -27,7 +27,7 @@ const SharedSceneNavigation=(()=>{
   controls.place.replaceChildren(opt("","移動先を選択"));for(const g of groups){const group=doc.createElement("optgroup");group.label=g.label;for(const o of g.items)group.append(opt(o.value,o.label));controls.place.append(group)}
   function fire(el,type){el.dispatchEvent(new Event(type,{bubbles:true}))}
   function refresh(){
-   if(!active)return;const a=legacy[active],s=views[active].navState(),main=s.main,branch=!main;
+   if(!active)return;const a=legacy[active],s=views[active].navState(),main=s.main;
    controls.location.textContent=(main?"ハヴァレイキ線 全線｜":"")+a.location.textContent;
    controls.caption.textContent=a.caption.textContent;
    const min=main?0:Number(a.position.min),end=main?max:Number(a.position.max),v=main?s.meters:Number(a.position.value);

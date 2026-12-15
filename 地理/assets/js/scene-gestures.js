@@ -18,10 +18,10 @@ const SceneGestures=(()=>{
    else change({dx:q.x-old.x,dy:q.y-old.y,x:q.x,y:q.y,scale:1});active.set(e.pointerId,{...q,start:old.start});
   });
   const end=(e,up=false)=>{if(!active.delete(e.pointerId))return;if(up&&!moved&&tap?.isConnected&&typeof MouseEvent!=="undefined"){tap.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}));suppress=Date.now()+450}else if(moved)suppress=Date.now()+450;if(!active.size){tap=null;moved=false;if(root.style)root.style.cursor="grab"}};
-  listen("pointerup",e=>end(e,true));for(const n of ["pointercancel","lostpointercapture","pointerleave"])listen(n,e=>{if(n!=="pointerleave"||!root.hasPointerCapture?.(e.pointerId))end(e)});
+  listen("pointerup",e=>end(e,true));for(const n of ["pointercancel","lostpointercapture","pointerleave"])listen(n,e=>{if(n==="lostpointercapture"&&e.target&&e.target!==root)return;if(n!=="pointerleave"||!root.hasPointerCapture?.(e.pointerId))end(e)});
   listen("click",e=>{if(Date.now()<suppress){e.preventDefault();e.stopImmediatePropagation()}},true);
   listen("wheel",e=>{e.preventDefault();const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?300:1);change({dx:0,dy:0,x:e.clientX,y:e.clientY,scale:Math.exp(-clamp(delta,-200,200)*.0025)})},{passive:false});
-  listen("keydown",e=>{if(e.key==="+"||e.key==="="||e.key==="-"){e.preventDefault();change(centered(root,e.key==="-"?1/1.25:1.25))}else if(e.key==="0"){e.preventDefault();reset()}else if(arrows&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();const step=e.shiftKey?120:40;change(centered(root,1,e.key==="ArrowLeft"?step:e.key==="ArrowRight"?-step:0,e.key==="ArrowUp"?step:e.key==="ArrowDown"?-step:0))}});
+  listen("keydown",e=>{if(e.defaultPrevented)return;if(e.key==="+"||e.key==="="||e.key==="-"){e.preventDefault();change(centered(root,e.key==="-"?1/1.25:1.25))}else if(e.key==="0"){e.preventDefault();reset()}else if(arrows&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();const step=e.shiftKey?120:40;change(centered(root,1,e.key==="ArrowLeft"?step:e.key==="ArrowRight"?-step:0,e.key==="ArrowUp"?step:e.key==="ArrowDown"?-step:0))}});
   const controller={zoom:scale=>change(centered(root,scale)),reset,change};controllers.set(root,controller);return controller;
  }
  function localBox(root,g,bounds,minWidth=35){const b=box(root),w=clamp(b[2]/g.scale,minWidth,bounds[2]),ratio=b[2]/w,h=b[3]/ratio,[dx,dy]=shift(root,g,ratio),cx=b[0]+b[2]/2+dx,cy=b[1]+b[3]/2+dy;
