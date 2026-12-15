@@ -3,18 +3,18 @@ const SharedSceneNavigation=(()=>{
  const fields=["place","position","km","location","camera","zoom","follow","jump","caption","root"],cap=k=>k[0].toUpperCase()+k.slice(1);
  function catalog(lines,views,legacy){
   const groups=[],seen=new Set();
-  for(const [line,label] of [["ハヴァレイキ線","ハヴァレイキ線・旅客駅"],["地下鉄1号線","地下鉄1号線・旅客駅"],["地下鉄2号線","地下鉄2号線・旅客駅"]]){
-   const key=line==="ハヴァレイキ線"?"border":line==="地下鉄1号線"?"metro1":"metro2";if(!views[key])continue;
-   const items=(lines.find(l=>l.name===line)?.stations||[]).map(([name,,id])=>({value:"station:"+id,label:name+"駅"+(line==="ハヴァレイキ線"&&["20","05","27"].includes(id)?"（幹線）":id==="M1-0"?"（地下鉄1号線）":""),key,code:id}));groups.push({label,items});
+  for(const [line,label] of [["ハヴァレイキ線","ハヴァレイキ線・旅客駅"],["KIRT貨物短絡線","KIRT旅客短絡線・旅客駅"],["地下鉄1号線","地下鉄1号線・旅客駅"],["地下鉄2号線","地下鉄2号線・旅客駅"]]){
+   const key=line==="ハヴァレイキ線"?"border":line==="KIRT貨物短絡線"?"kirt":line==="地下鉄1号線"?"metro1":"metro2";if(!views[key])continue;
+   const items=(lines.find(l=>l.name===line)?.stations||[]).map(([name,,id])=>({value:"station:"+id,label:name+"駅"+(line==="ハヴァレイキ線"&&["20","05","27"].includes(id)?"（幹線）":line==="KIRT貨物短絡線"&&id==="05"?"（KIRT）":id==="M1-0"?"（地下鉄1号線）":""),key,code:id}));groups.push({label,items});
   }
-  for(const [key,label] of [["metro1","都市圏・地下鉄1号線の施設"],["metro2","アーケイ・地下鉄2号線の施設"],["border","幹線・貨物駅・機関区・保線基地・車庫・支線など"]]){
+  for(const [key,label] of [["metro1","都市圏・地下鉄1号線の施設"],["metro2","アーケイ・地下鉄2号線の施設"],["border","幹線・貨物駅・機関区・保線基地・車庫・支線など"],["kirt","KIRT・車両基地・待避線・KMRT接続境界など"]]){
    if(!views[key])continue;const items=[];
    for(const o of legacy[key].place.options){const id=o.value;if(!id||id==="free"||id==="overview"||id.startsWith("line:")||/^M[12]-\d+$/.test(id)||["triportMain","yila","maridia","gijeikini","arkei"].includes(id)||lines.some(l=>l.name==="ハヴァレイキ線"&&l.stations.some(s=>s[2]===id)))continue;
     if(key==="border"&&seen.has(id))continue;seen.add(id);items.push({value:key+":"+id,label:o.textContent,key,code:id});
    }
    if(items.length)groups.push({label,items});
   }
-  if(views.border)groups.push({label:"全体表示",items:[{value:"border:overview",label:"ハヴァレイキ線 全線俯瞰",key:"border",code:"overview"}]});
+  const overview=[];if(views.border)overview.push({value:"border:overview",label:"ハヴァレイキ線 全線俯瞰",key:"border",code:"overview"});if(views.kirt)overview.push({value:"kirt:overview",label:"KIRT旅客短絡線 全線俯瞰",key:"kirt",code:"overview"});if(overview.length)groups.push({label:"全体表示",items:overview});
   return groups;
  }
  function mount(doc,host,views,lines,callbacks,gestures){
@@ -28,24 +28,24 @@ const SharedSceneNavigation=(()=>{
   function fire(el,type){el.dispatchEvent(new Event(type,{bubbles:true}))}
   function refresh(){
    if(!active)return;const a=legacy[active],s=views[active].navState(),main=s.main;
-   controls.location.textContent=(main?"ハヴァレイキ線 全線｜":"")+a.location.textContent;
+   controls.location.textContent=(main?(s.lineLabel||"ハヴァレイキ線")+" 全線｜":"")+a.location.textContent;
    controls.caption.textContent=a.caption.textContent;
-   const min=main?0:Number(a.position.min),end=main?max:Number(a.position.max),v=main?s.meters:Number(a.position.value);
+   const lineMax=s.maxMeters||max,min=main?0:Number(a.position.min),end=main?lineMax:Number(a.position.max),v=main?s.meters:Number(a.position.value);
    if(!rangeActive){controls.position.min=String(min);controls.position.max=String(end);controls.position.value=String(Math.max(min,Math.min(end,Math.round(v))))}
-   controls.km.min=String(main?0:a.km.min);controls.km.max=String(main?max/1000:a.km.max);if(!editing)controls.km.value=main?(s.meters/1000).toFixed(3):a.km.value;
+   controls.km.min=String(main?0:a.km.min);controls.km.max=String(main?lineMax/1000:a.km.max);if(!editing)controls.km.value=main?(s.meters/1000).toFixed(3):a.km.value;
    controls.camera.value=a.camera.value;
    const z=String(a.zoom.value||"1");if(!Array.from(controls.zoom.options).some(o=>o.value===z)){const el=opt(z,z+"倍");el.dataset.gesture="yes";controls.zoom.append(el)}for(const o of Array.from(controls.zoom.options))if(o.dataset.gesture==="yes"&&o.value!==z)o.remove();controls.zoom.value=z;
    const follow=Array.from(a.follow.options).map(o=>[o.value,o.textContent,o.disabled]);
-   if(main&&callbacks.mainlineUnits){
+   if(main&&active!=="kirt"&&callbacks.mainlineUnits){
     const existing=new Set(follow.map(o=>o[0]));
     for(const unit of callbacks.mainlineUnits)if(!existing.has(unit))follow.push([unit,unit,false]);
    }
    const sig=JSON.stringify(follow);
    if(sig!==followKey){followKey=sig;controls.follow.replaceChildren(...follow.map(([v,l,d])=>{const o=opt(v,l);o.disabled=d;return o}))}controls.follow.value=a.follow.value;
-   controls.position.setAttribute("aria-label",main?"ハヴァレイキ線 全線観察位置":"観察位置");
+   controls.position.setAttribute("aria-label",main?(s.lineLabel||"ハヴァレイキ線")+" 全線観察位置":"観察位置");
   }
   function activate(key){const next=legacy[key]?key:"";if(next===active)return;active=next;host.hidden=!active;for(const [k,a] of Object.entries(legacy)){a.root.hidden=k!==active;a.root.style.display=k===active?"block":"none"}if(active){followKey="";refresh()}}
-  function seek(value,isKm){if(!active||!Number.isFinite(value))return;const a=legacy[active],s=views[active].navState();controls.place.value="";if(s.main)callbacks.seek(Math.max(0,Math.min(max,value*(isKm?1000:1))));else{const el=isKm?a.km:a.position;el.value=String(value);fire(el,isKm?"change":"input")}refresh()}
+  function seek(value,isKm){if(!active||!Number.isFinite(value))return;const a=legacy[active],s=views[active].navState();controls.place.value="";if(s.main)callbacks.seek(Math.max(0,Math.min(s.maxMeters||max,value*(isKm?1000:1))),active,s);else{const el=isKm?a.km:a.position;el.value=String(value);fire(el,isKm?"change":"input")}refresh()}
   controls.position.addEventListener("pointerdown",()=>{rangeActive=true});for(const e of ["pointerup","pointercancel","lostpointercapture","change","blur"])controls.position.addEventListener(e,()=>{rangeActive=false;refresh()});controls.position.addEventListener("input",()=>seek(Number(controls.position.value),false));
   controls.km.addEventListener("focus",()=>{editing=true});controls.km.addEventListener("blur",()=>{editing=false;refresh()});controls.km.addEventListener("change",()=>{editing=false;seek(Number(controls.km.value),true)});
   controls.place.addEventListener("change",()=>{const item=items.get(controls.place.value);if(item){callbacks.place(item);refresh()}});

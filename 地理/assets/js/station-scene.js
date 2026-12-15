@@ -7,6 +7,7 @@ const StationScene={
  select(code,mode,a){
   if(mode==="metro"){if(a.metro1&&/^M1-[0-6]$/.test(code))return {key:"metro1",place:code};if(a.metro2&&/^M2-[0-4]$/.test(code))return {key:"metro2",place:code};return null}
   if(code==="27"&&a.arkei&&a.metro2)return {key:"metro2",place:"arkei"};
+  if(a.kirt&&(a.kirtPreferred&&code==="05"||["50","51","52","53","54","55","56","0E"].includes(code)))return {key:"kirt",place:code};
   const shared=code==="23"&&a.gij?"gijeikini":StationScene.sharedPlaces[code];if(shared&&a.metro1)return {key:"metro1",place:shared};
   if(a.border&&(a.urban&&["20","05"].includes(code)||["30","D0","31","32","33","34"].includes(code)||a.mountain&&["29","2A","2B","2C","2D","2E","2F"].includes(code)||a.central&&["22","23","24","25","26","27","28"].includes(code)))return {key:"border",place:code};
   if(a.rail&&["0A","70","71","72","73","74"].includes(code))return {key:"rail",place:code};
