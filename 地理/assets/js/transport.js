@@ -89,8 +89,8 @@ function drawMap(){map.replaceChildren();stationNodes=new Map();trainNodes=new M
  $("legend").replaceChildren(...lines.filter(l=>metro(l.name)===(mode==="metro")&&activeLine(l.name)).map(l=>{const el=document.createElement("span");el.className="line-key";el.style.setProperty("--line",l.color);const bar=document.createElement("i");el.append(bar,document.createTextNode(l.name));return el}));fit();tick(false);
 }
 function selectedMetroEngine(){return metroDispatch[$("metro2Scenario")?.value]||metroEngine;}
-function actualTrain(t){if(borderModel?.dispatch?.plan?.()&&["ハヴァレイキ線","Á-Lĭnar"].includes(t.line))return borderModel.actualTrip(t);if(metroEngine&&t.line==="地下鉄2号線")return selectedMetroEngine().actualTrip(t);return operationEngine&&t.line==="ツァパ線"?operationEngine.actualTrip(operationDay,t):t;}
-function position(t,m){if(metro1Engine&&t.line==="地下鉄1号線")return metro1Engine.position(metro1Day,m*60,t);if(metroEngine&&t.line==="地下鉄2号線")return selectedMetroEngine().position(metroDay,m*60,t);if(operationEngine&&t.line==="ツァパ線"){const p=operationEngine.mapPosition(operationDay,m*60,t);if(p?.at==="キラゴー"&&operationEngine.frame(operationDay,m*60).filter(s=>s.kind==="dwell"&&s.station==="71").length===2)p.x+=t.service==="tsapa-down"?-8:8;return p;}if(borderModel&&["ハヴァレイキ線","Á-Lĭnar"].includes(t.line)){const q=borderModel.mapPosition(metro1Day,m*60,t);if(q)return q;if(borderModel.dispatch?.plan?.())m=borderModel.dispatch.referenceTime(t.id,m*60)/60;if(borderModel.operatingDelay)m-=borderModel.operatingDelay(t)/60}const e=t.events;if(m<e[0].dep||m>=e.at(-1).arr)return null;for(let i=0;i<e.length-1;i++){const a=e[i],b=e[i+1];if(m>=a.arr&&m<a.dep)return {x:a.xy[0],y:a.xy[1],at:a.name,next:e.slice(i+1).find(x=>x.stop)?.name};if(m>=a.dep&&m<b.arr){let f=(m-a.dep)/(b.arr-a.dep),u=a.xy,v=b.xy,mid=t.segments[i].mid;if(mid){if(f<.5){v=mid;f*=2}else{u=mid;f=(f-.5)*2}}return {x:u[0]+(v[0]-u[0])*f,y:u[1]+(v[1]-u[1])*f,from:a.name,to:b.name,next:e.slice(i+1).find(x=>x.stop)?.name}}}return null}
+function actualTrain(t){if(borderModel?.dispatch&&["ハヴァレイキ線","Á-Lĭnar"].includes(t.line))return borderModel.actualTrip(t);if(metroEngine&&t.line==="地下鉄2号線")return selectedMetroEngine().actualTrip(t);return operationEngine&&t.line==="ツァパ線"?operationEngine.actualTrip(operationDay,t):t;}
+function position(t,m){if(metro1Engine&&t.line==="地下鉄1号線")return metro1Engine.position(metro1Day,m*60,t);if(metroEngine&&t.line==="地下鉄2号線")return selectedMetroEngine().position(metroDay,m*60,t);if(operationEngine&&t.line==="ツァパ線"){const p=operationEngine.mapPosition(operationDay,m*60,t);if(p?.at==="キラゴー"&&operationEngine.frame(operationDay,m*60).filter(s=>s.kind==="dwell"&&s.station==="71").length===2)p.x+=t.service==="tsapa-down"?-8:8;return p;}if(borderModel&&["ハヴァレイキ線","Á-Lĭnar"].includes(t.line)){const q=borderModel.mapPosition(metro1Day,m*60,t);if(q)return q;if(borderModel.dispatch?.plan?.())m=borderModel.dispatch.referenceTime(t.id,m*60)/60;if(borderModel.operatingDelay)m-=borderModel.operatingDelay(t)/60;t=borderModel.maridiaArrival?.(t)||t}const e=t.events;if(m<e[0].dep||m>=e.at(-1).arr)return null;for(let i=0;i<e.length-1;i++){const a=e[i],b=e[i+1];if(m>=a.arr&&m<a.dep)return {x:a.xy[0],y:a.xy[1],at:a.name,next:e.slice(i+1).find(x=>x.stop)?.name};if(m>=a.dep&&m<b.arr){let f=(m-a.dep)/(b.arr-a.dep),u=a.xy,v=b.xy,mid=t.segments[i].mid;if(mid){if(f<.5){v=mid;f*=2}else{u=mid;f=(f-.5)*2}}return {x:u[0]+(v[0]-u[0])*f,y:u[1]+(v[1]-u[1])*f,from:a.name,to:b.name,next:e.slice(i+1).find(x=>x.stop)?.name}}}return null}
 function clearSelection(){selectedReturn=false;lcd.close();selectedStation=null;selectedTrain=null;following=false;$("followTools").hidden=true;$("announce").checked=false;$("announcement").hidden=true;$("details").innerHTML="<p>地図上の駅または列車を選択してください。</p>"}
 function showStation(code,name){if(typeof sharedPending!=="undefined")sharedPending=null;clearSelection();selectedStation={code,name};stationInfo();const s=StationScene.select(code,mode,{rail:!!operationView,metro1:!!metro1View,metro2:!!metroView,radeiki:!!radeikiView,havareiki:!!havareikiView,yashaan:!!yashaanView,darfley:!!darfleyView,border:!!borderView,mountain:!!borderModel?.west,central:!!borderModel?.central,urban:!!borderModel?.urban,arkei:typeof sharedArkei!=="undefined"&&!!sharedArkei,gij:typeof sharedUrban!=="undefined"&&!!sharedUrban?.extension});selectedDetail=s?.key||null;if(s){const id={rail:"railOperation",metro1:"metro1Panel",metro2:"metro2Panel",radeiki:"radeikiPanel",havareiki:"havareikiPanel",yashaan:"yashaanPanel",darfley:"darfleyPanel",border:"borderPanel"}[s.key],panel=$(id);panel.hidden=false;if(s.key==="metro1"){if(mode==="rail")metro1View.normal?.();metro1View.selectPlace(s.place,mode==="rail"?"mainline":"metro");tick(false)}else if(s.key==="border"){borderView.place(s.place);tick(false)}else if(s.key==="metro2"){if(mode==="rail")metroView.normal?.();metroView.selectPlace(s.place);tick(false)}else{tick(false);if(s.key==="rail")operationView.selectPlace(s.place);else ({radeiki:radeikiView,havareiki:havareikiView,yashaan:yashaanView,darfley:darfleyView})[s.key].place(s.place)}}else tick(false)}
 function stationInfo(){if(!selectedStation)return;const {code,name}=selectedStation,pair=StationScene.stationLabel(code,lines);const departures=trains.filter(visible).filter(t=>t.type!=="freight").map(actualTrain).flatMap(t=>t.events.slice(0,-1).filter(e=>e.code===code&&e.stop&&e.dep>=minute).map(e=>({t,e}))).sort((a,b)=>a.e.dep-b.e.dep).slice(0,7);$("details").innerHTML="<strong>"+(pair?pair.own.name+"（"+pair.own.line+"）":name)+"</strong>"+(pair?"<p class=\"fine\">乗換："+pair.other.line+" "+pair.other.name+"駅</p>":"")+"<p>次の発車</p>"+(departures.length?'<ul class="departures">'+departures.map(({t,e})=>"<li><time>"+fmt(e.dep)+"</time><span>"+title(t)+"<br>"+terminal(t)+" 行</span></li>").join("")+"</ul>":"<p>本日の運行は終了しました。</p>")+"<button id='stationRoute'>この駅から検索</button>";$("stationRoute").onclick=()=>{$("from").value=name;location.hash="route"}}
@@ -102,7 +102,7 @@ $("follow").onclick=()=>{following=!following;$("follow").textContent=following?
 let infoKey="";
 const returnPosition=()=>borderModel?borderModel.mapReturn(minute*60,metro1Day):borderReturn?.mapFrame(minute*60,metro1Day);
 function returnInfo(p){$("details").innerHTML="<strong>国境回送 HV-R01</strong><p>ヤシャーン 00:30 発<br>ハヴァレイキ 03:13 着（計画）</p><p>"+(p?"KLV-9形　"+p.unit+"<br>"+(p.at?p.at+" 停車中":p.from+" → "+p.to)+"<br>"+p.speed.toFixed(1)+" km/h"+(p.atsPhase&&p.atsPhase!=="normal"?"<br>"+p.status+"・遅れ "+Math.ceil(p.delaySeconds)+" 秒":""):"運行時間外")+"</p><p>非営業列車</p>"}
-let unifiedNav=null;
+let unifiedNav=null,followHvFleetUnit=()=>false;
 function tick(advance=true){const t=performance.now();if(advance&&!paused){if($("mode").value==="live"&&+$("speed").value===1)minute=now();else minute=(minute+(t-last)/60000*(+$("speed").value))%1440;}last=t;if(advance&&!paused&&operationLastMinute!==null&&operationLastMinute-minute>720){if(operationEngine)operationDay=(operationDay+1)%operationEngine.days.length;if(metroEngine)metroDay=(metroDay+1)%metroEngine.cycleDays;if(metro1Engine)metro1Day=(metro1Day+1)%metro1Engine.cycleDays;clearSelection();operationView?.reset();infoKey="";}operationLastMinute=minute;$("clock").textContent=fmt(minute);$("clockMode").textContent=$("mode").value==="live"&&+$("speed").value===1&&!paused?"現在時刻":paused?"停止中":"表示時刻";if(!trainsGroup)return;unifiedNav?.activate(selectedDetail);const live=new Set();let count=0;
  for(const tr of trains){if(!visible(tr))continue;const p=position(tr,minute);if(!p)continue;count++;live.add(tr.id);let n=trainNodes.get(tr.id);if(!n){n=svg("g",{class:"map-train",role:"button",tabindex:0,"aria-label":title(tr)+" "+terminal(tr)+"行"});n.append(svg("circle",{r:mode==="metro"?10:7,fill:tr.color}),svg("title",{},title(tr)+" "+terminal(tr)+"行"));activate(n,()=>showTrain(tr));trainNodes.set(tr.id,n);trainsGroup.append(n)}n.setAttribute("transform","translate("+p.x+" "+p.y+")");n.firstChild.setAttribute("stroke",selectedTrain?.id===tr.id?"#141b17":"#fff");if(following&&selectedTrain?.id===tr.id){view.x=p.x-view.w/2;view.y=p.y-view.h/2;applyView()}}
  const rp=mode==="rail"&&activeLine("ハヴァレイキ線")?(returnPosition()):null;if(rp){const id="HV-R01";live.add(id);let n=trainNodes.get(id);if(!n){n=svg("g",{class:"map-train",role:"button",tabindex:0,"aria-label":"国境回送 HV-R01"});n.append(svg("circle",{r:7,fill:"#fff",stroke:"#4e5550","stroke-width":2,"stroke-dasharray":"3 2"}),svg("title",{},"国境回送 HV-R01"));activate(n,()=>{clearSelection();selectedReturn=true;returnInfo(returnPosition())});trainsGroup.append(n);trainNodes.set(id,n)}n.setAttribute("transform","translate("+rp.x+" "+rp.y+")");n.lastChild.textContent="国境回送 "+rp.unit+"　"+rp.speed.toFixed(1)+" km/h"}
@@ -198,6 +198,7 @@ const mask=new Image();mask.onload=()=>{const c=document.createElement("canvas")
 function switchTab(){sharedPending=null;const key=location.hash.slice(1),articleMatch=/^geo\/(\d+)$/.exec(key),tab=articleMatch?"geo":["rail","metro","route","geo"].includes(key)?key:"rail";for(const a of document.querySelectorAll("[data-tab]")){if(a.dataset.tab===tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}$("operation").hidden=!["rail","metro"].includes(tab);if($("operation").hidden){selectedDetail=null;for(const [key,v] of [["radeiki",radeikiView],["havareiki",havareikiView],["yashaan",yashaanView],["darfley",darfleyView],["border",borderView]]){$(key+"Panel").hidden=true;v?.stop()}operationView?.render(operationDay,minute*60,false,false,0);metroView?.sync(metroDay,minute*60,false,0);metro1View?.sync(metro1Day,minute*60,false,0);}$("route").hidden=tab!=="route";$("geo").hidden=tab!=="geo";if(tab==="geo"){if(articleMatch&&parishDatabase[articleMatch[1]]?.pageUrl){showParish(articleMatch[1]);openParishArticle(articleMatch[1],true)}else hideParishArticle()}if(tab==="rail"||tab==="metro"){mode=tab;selectedDetail=null;operationView?.reset();$("mapTitle").textContent=tab==="metro"?"地下鉄運行図":"鉄道運行マップ";clearSelection();lineOptions();drawMap()}}
 // Global chainage remains independent of the renderer's local coordinate system.
 if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
+ const mainlineUnits=new Set((borderModel.dispatch?.roster?.(0,0)||[]).map(row=>row.unit).filter(id=>!id.startsWith("AL-")));
  const views={border:borderView,metro1:metro1View,metro2:metroView},base=Math.round(borderModel.spec.chainageKm*1000);
  function navigate(key,action){sharedPending=null;const old=selectedDetail;sharedSwitching=true;try{selectedDetail=key;unifiedNav?.activate(key);action(old);tick(false)}finally{sharedSwitching=false}}
  function seek(m){
@@ -212,12 +213,63 @@ if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
   }
   const p=item.key==="border"?borderModel.nodes[item.code]:null;if(p&&(sharedUrban?.owns(p[0])||sharedArkei?.owns(p[0]))){const key=sharedArkei?.owns(p[0])?"metro2":"metro1",a=key==="metro2"?sharedArkei:sharedUrban,[x,y]=a.toDetail(...p);navigate(key,()=>{views[key].normal?.();views[key].focus(x,y,"",1,$(key+"Camera").value||"oblique")});return}navigate(item.key,()=>{if(item.key==="border")borderView.place(item.code);else{if(item.code.startsWith("TF-")||item.code.startsWith("MWB-"))views[item.key].normal?.();views[item.key].selectPlace(item.code)}})
  }
- unifiedNav=SharedSceneNavigation.mount(document,$("sharedScenePanel"),views,lines,{seek,place},SceneGestures);
+ followHvFleetUnit=unit=>{
+  if(!mainlineUnits.has(unit))return false;
+  const state=borderModel.frame(minute*60,metro1Day).find(s=>s.unit===unit);
+  const previous=views[selectedDetail]?.navState();
+  const x=state?.p[0]??(previous?.meters??0)-base,y=state?.p[1]??2.1;
+  const key=sharedArkei?.owns(x)?"metro2":sharedUrban?.owns(x)?"metro1":"border";
+  const camera=$(selectedDetail+"Camera")?.value||"oblique";
+  const scale=(key==="border"?460:960/4.15)/(selectedDetail==="border"?460:960/4.15);
+  const zoom=Math.max(1,Math.min(8,(previous?.zoom||1)*scale));
+  navigate(key,()=>{
+   if(key==="border")borderView.focus(x,y,unit,zoom,camera);
+   else{
+    const [detailX,detailY]=(key==="metro1"?sharedUrban:sharedArkei).toDetail(x,y);
+    views[key].normal?.();views[key].focus(detailX,detailY,unit,zoom,camera);
+   }
+  });
+  return true;
+ };
+ unifiedNav=SharedSceneNavigation.mount(document,$("sharedScenePanel"),views,lines,{seek,place,mainlineUnits,follow:followHvFleetUnit},SceneGestures);
 }
 function hvYardMeters(fallback){const site=$("hvYardSite")?.value;if(!site)return fallback;const st=borderModel?.stations.find(s=>s.code===site);return st?st.x+({"20":-800,"22":-200,"29":1000,"30":1000,"D0":350,"34":400}[site]||0):fallback}
 function updateHvBattery(){if(!hvBattery)return;const report=hvBattery.report(minute*60),el=$("hvBatterySummary"),rows=$("hvBatteryRows");if(!el||!rows)return;const key=String(hvBattery.enabled())+":"+Math.floor(minute);if(key===hvBatteryKey)return;hvBatteryKey=key;el.textContent=report.active?"充電試験：初期40%・対象"+report.eligible+"両・充電中"+report.charging+"両・地上電源 "+report.gridKw.toFixed(1)+" kW":"通常運用：KLV-9は架線車。固定留置の蓄電池車両は実残量未設定。";rows.replaceChildren(...report.rows.map(s=>{const r=document.createElement("tr");for(const v of [s.id,s.type,s.track,s.capacity+" kWh",s.soc===null?"未設定":(s.soc*100).toFixed(1)+"%",s.status,s.gridKw.toFixed(1)+" kW"]){const d=document.createElement("td");d.textContent=v;r.append(d)}return r}))}
 let hvBatteryKey="",hvRosterKey="";
-function updateHvRoster(){const el=$("hvRosterRows");if(!el||!$("hvRoster")?.open||!borderModel?.dispatch?.roster)return;const key=metro1Day+":"+Math.floor(minute*60)+":"+borderModel.dispatch.revision();if(key===hvRosterKey)return;hvRosterKey=key;el.replaceChildren(...borderModel.dispatch.roster(metro1Day,minute*60).map(s=>{const tr=document.createElement("tr");for(const v of [s.unit,s.trip||"—",s.track||"—",s.waitReason||s.status,s.speed===null?"—":s.speed.toFixed(1)+" km/h",s.delay===null?"—":Math.ceil(s.delay/60)+"分",s.nextDeparture===null?"—":fmt(s.nextDeparture/60)]){const td=document.createElement("td");td.textContent=v;tr.append(td)}return tr}))}
+const hvRosterRows=new Map();
+function updateHvRoster(){
+ const table=$("hvRosterRows");
+ if(!table||!$("hvRoster")?.open||!borderModel?.dispatch?.roster)return;
+ const key=metro1Day+":"+Math.floor(minute*60)+":"+borderModel.dispatch.revision();
+ if(key===hvRosterKey)return;
+ const roster=borderModel.dispatch.roster(metro1Day,minute*60);
+ hvRosterKey=key;
+ const rows=[];
+ for(const s of roster){
+  let entry=hvRosterRows.get(s.unit);
+  if(!entry){
+   const row=document.createElement("tr"),name=document.createElement("th");
+   name.scope="row";
+   if(s.unit.startsWith("AL-"))name.textContent=s.unit;
+   else{
+    const follow=document.createElement("button");
+    follow.type="button";
+    follow.textContent=s.unit;
+    follow.setAttribute("aria-label",s.unit+"を追跡");
+    follow.addEventListener("click",()=>followHvFleetUnit(s.unit));
+    name.append(follow);
+   }
+   const cells=Array.from({length:6},()=>document.createElement("td"));
+   row.append(name,...cells);
+   entry={row,cells};hvRosterRows.set(s.unit,entry);
+  }
+  const values=[s.trip||"—",s.track||"—",s.waitReason||s.status,s.speed===null?"—":s.speed.toFixed(1)+" km/h",
+   s.delay===null?"—":Math.ceil(s.delay/60)+"分",s.nextDeparture===null?"—":fmt(s.nextDeparture/60)];
+  for(const [i,value] of values.entries())if(entry.cells[i].textContent!==value)entry.cells[i].textContent=value;
+  rows.push(entry.row);
+ }
+ if(rows.some((r,i)=>table.children[i]!==r))table.replaceChildren(...rows);
+}
 function updateHvDispatch(){
  const el=$("hvDispatchStatus"),d=borderModel?.dispatch?.state(minute*60,metro1Day),summary=borderModel?.dispatch?.summary?.();
  if(!el)return;

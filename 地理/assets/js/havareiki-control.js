@@ -42,7 +42,7 @@ const HavareikiControl=(()=>{
   const source=(day,t)=>dispatch?.active(t)?dispatch.frame(t,day):model.frame(t,day);
   const project=p=>[engine.mainlineX(p[0])-base,p[1]-origin[1]],routes=[];
   for(const [name,service] of [["トライポート幹線留置所",mainline.triportService],["イラー・マリディア総合車庫",mainline.depotService]])for(const [i,m] of (service?.moves||[]).entries()){
-    routes.push({id:(name.startsWith("トライ")?"HTP":"MD")+"-move-"+i,name,trip:m.trip,kind:m.kind,role:m.role,start:m.start,end:m.end,points:m.p.points.map(project)});
+    routes.push({id:(name.startsWith("トライ")?"HTP":"MD")+"-move-"+i,name,trip:m.trip,kind:m.kind,role:m.role,start:m.start,end:m.end,points:m.p.points.map(project),stationLanes:m.stationLanes?.map(lane=>({...lane,y:lane.y-origin[1]}))});
   }
   for(const sig of stationSignals.values())for(const [i,r] of sig.routes.entries()){
     const st=model.stations?.find(s=>s.code===sig.station),run=model.models?.[sig.station]?.runs.find(q=>q.trip===r.trip&&q.kind===r.kind&&Math.abs(q.end-r.end)<1e-5),points=st&&run?.p?.points?run.p.points.map(p=>[p[0]+st.x-base,p[1]]):[];
@@ -65,7 +65,15 @@ const HavareikiControl=(()=>{
     const unit=mainline.fleet?.unitFor(day,r.trip),[start,end]=windowOf(r,r.start,r.end),other=yardRoutes.filter(q=>q.resource===r.resource&&q.id!==r.id&&inRoute(q,t)&&mainline.fleet?.unitFor(day,q.trip)!==unit);
     const throat=r.resource==="yard:20"?r.points.filter(p=>p[0]<Math.min(...engine.tracks.filter(t=>/^HV-TP-P[12]$/.test(t.id)).flatMap(t=>t.points.map(p=>project(p)[0])))):r.points;
     const xs=throat.map(p=>p[0]),lo=Math.min(...xs)-30,hi=Math.max(...xs)+30;
-    const occupied=states.filter(s=>s.unit!==unit&&s.cars?.some(c=>c.p[0]>=lo&&c.p[0]<=hi&&throat.some((b,i)=>i&&pointDistance(c.p,throat[i-1],b)<1.5))).map(s=>s.unit);
+    // A Maridia platform can be released after the shunt clears its lane.
+    // The single depot throat stays locked across the entire move.
+    const lanes=r.stationLanes?.map(lane=>({...lane,protected:inRoute({...lane,trip:r.trip},t)}));
+    const occupied=states.filter(s=>s.unit!==unit&&s.cars?.some(c=>{
+     if(c.p[0]<lo||c.p[0]>hi)return false;
+     const lane=lanes?.find(l=>Math.abs(l.y-c.p[1])<1.6);
+     if(lane&&!lane.protected)return false;
+     return throat.some((b,i)=>i&&pointDistance(c.p,throat[i-1],b)<1.5);
+    })).map(s=>s.unit);
     result.push({...r,start,end,unit,locked:true,conflict:other.length>0||occupied.length>0,conflicts:[...new Set([...other.map(q=>mainline.fleet?.unitFor(day,q.trip)),...occupied])].filter(Boolean)});
    }
    return result;

@@ -99,6 +99,11 @@ function createMetro1(data,trips,options){
  register("MD-east-lead",surf(exit,split),"external");
  register("MD-east-down",surf(split,p(station-250,Y)),"external");
  register("MD-east-up",surf(split,p(station-180,Y+4.2)),"external");
+ // Electrified turnback siding on the north side of the east lead.
+ const turnback=p(station-980,57),buffer=p(station-1160,57);
+ register("MD-T1",[buffer,turnback],"storage");
+ register("MD-T1-east",surf(turnback,split),"yard_throat");
+ nodes.set("MD-T1",p(station-1070,57));
  nodes.set("MD-east-split",split);
  nodes.set("MD-center",p(fan[0]+420,18));
  }
