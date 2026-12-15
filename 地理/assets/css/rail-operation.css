@@ -75,3 +75,10 @@
 
 /* Keep the current map position on station selection. */
 .station-operation{overflow-anchor:none}
+
+/* The common viewport owns pointer capture across renderer swaps. No native pan inside scenes. */
+.op-diorama-window,.op-diorama-window svg,.op-diorama-window svg[data-zoom]{touch-action:none!important;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.shared-scene-original[hidden],#sharedSceneViewport svg[hidden]{display:none!important}
+#sharedScenePanel .op-diorama{margin-top:0;border-top:0;padding-top:0}
+#sharedSceneViewport{touch-action:none;aspect-ratio:960/350;overflow:hidden}
+#sharedSceneViewport svg{width:100%;height:100%;min-width:0}
