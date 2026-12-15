@@ -22,6 +22,7 @@ function testView(engine,source,html,assert,mainline){
  assert(els.mainline.textContent.includes("マガセ"),"Actual time display");assert(find(els.blocks,"circle").length===60,"Signal count");els.zoom.value="2.5";els.zoom.handlers.change();assert(els.root.attrs.viewBox.split(" ").slice(2).join(" ")==="384.000 140.000","Zoom");
  els.position.value="4000";els.position.handlers.input();assert(els.follow.value===""&&+els.root.attrs["data-chainage"]===4000,"Manual");
  els.day.value="3";els.day.handlers.change();els.open.handlers.click();assert(chosenDay===3&&opened,"Callbacks");
+ for(const [place,route,label] of [["M1-0","mainline","タネイ・トライポート駅（幹線）"],["M1-0","metro","タネイ・トライポート駅（地下鉄1号線）"],["yila","mainline","イラー中央駅（幹線）"],["M1-1","metro","ナラター駅（地下鉄1号線）"],["maridia","mainline","マリディア駅（幹線）"]]){ui.selectPlace(place,route);ui.sync(0,0,true,0);assert(els.location.textContent.startsWith(label),"Station identity "+label+" "+els.location.textContent)}
  ui.sync(0,18000,true,1);assert(callbacks.size===1,"Animation");const [key,fn]=callbacks.entries().next().value;callbacks.delete(key);now+=40;fn(now);assert(callbacks.size===1,"Animation frame");ui.sync(0,18000,false,0);assert(els.panel.hidden&&callbacks.size===0,"Stop hidden");
  return {scenes:cases,followCount,signals:60,rows:17,zoom:true,animation:true};
 }
