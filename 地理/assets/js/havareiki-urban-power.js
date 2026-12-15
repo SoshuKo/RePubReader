@@ -2,7 +2,7 @@
 const HavareikiUrbanPower=(()=>{
  function create(main,engine,vehicle,base,seam,peaks=[10426,9771,562,559,558,483,558,558]){
   const limit=seam+base,edges=[-2500,2500,7500,12500,17500,22500,27500,32500,limit],centers=[0,5000,10000,15000,20000,25000,30000,33750],efficiency=.9,auxKw=120,electrical={sourceV:vehicle.voltage_v,minV:1200,loopOhmPerKm:.004,sourceOhm:.002,capacityMargin:1.25},clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-  if(limit!==35000)throw Error("Unexpected urban power boundary "+limit);
+  if(Math.abs(limit-35000)>1e-5)throw Error("Unexpected urban power boundary "+limit);
   const districts=centers.map((x,i)=>({id:"UR-P"+String(i+1).padStart(2,"0"),line:"HV",start:edges[i]-base,end:edges[i+1]-base,center:x-base,peakKw:peaks?.[i]||0,unitKw:3000}));
   function districtAt(x){return districts.find(d=>x>=d.start&&x<d.end)||(x<districts[0].start?districts[0]:districts.at(-1))}
   const raw=(t,day)=>main.frame(t,day).concat(main.triportService?.frame(t,day)||[],main.depotService?.frame(t,day)||[]);
