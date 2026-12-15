@@ -41,14 +41,14 @@ const StationScene={
   function location(x){const v=toCommon(x,centerY)[0];return Math.abs(v-gijX)<180?"ギジェイキニ駅（幹線）":v<gijX?"ハヴァレイキ線 マリディア―ギジェイキニ":"ハヴァレイキ線 ギジェイキニ―ティナレイキ"}
   const signalSource=(x0,x1)=>extension&&model.control?(model.control.nearbySignals(toCommon(x0,0)[0],toCommon(x1,0)[0],false)||[]).filter(s=>(s.id.startsWith("CE-")&&s.x>=w.lo&&s.x<=drawEnd||s.urban)).map(s=>({...s,p:s.urban?[...toDetail(s.x,s.y),s.z]:project([s.x,s.y])})):[];
   let frameKey="",raw=[],signalKey="",signalCache=new Map();
-  function source(day,t){const k=day+":"+t;if(k!==frameKey){frameKey=k;raw=w.frame(t,day)}return raw}
-  function aspect(day,t,id){const k=day+":"+Math.floor(t);if(k!==signalKey){signalKey=k;signalCache=new Map()}if(!signalCache.has(id))signalCache.set(id,model.control.liveAspect?model.control.liveAspect(id,Math.floor(t),model.control.snapshot?model.control.snapshot(day,t).states:source(day,Math.floor(t)),day).aspect:model.control.aspect(id,Math.floor(t)).aspect);return signalCache.get(id)}
+  function source(day,t){const k=(model.control?.dispatchRevision?.()||0)+":"+day+":"+t;if(k!==frameKey){frameKey=k;raw=model.dispatch?.plan?.()?model.frame(t,day):w.frame(t,day)}return raw}
+  function aspect(day,t,id){const k=(model.control?.dispatchRevision?.()||0)+":"+day+":"+Math.floor(t);if(k!==signalKey){signalKey=k;signalCache=new Map()}if(!signalCache.has(id))signalCache.set(id,model.control.liveAspect?model.control.liveAspect(id,Math.floor(t),model.control.snapshot?model.control.snapshot(day,t).states:source(day,Math.floor(t)),day).aspect:model.control.aspect(id,Math.floor(t)).aspect);return signalCache.get(id)}
   function supply(day,t,x,y){if(!extension||!model.control)return "";const [cx,cy]=toCommon(x,y);if(cx< -base&&y< -205)return "　｜　非電化貨物・保線構内（充電運用未設定）";const q=model.control.liveSupply?.(t,day,cx,cy);return q?"　｜　幹線給電 "+q.district+"　推定 "+Math.round(q.voltage)+" V・"+Math.round(q.kw)+" kW"+(q.ok===false?"（給電限界超過）":""):""}
   const byTrip=new Map(trips.map(t=>[t.id,t])),typeNames={local:"普通",semi:"区間特急",rapid:"急行",airport:"空港急行",limited:"特急"};
   function toState(s,t){
-   const trip=byTrip.get(s.tripId),run=model.central.runs.find(r=>r.id===s.tripId),events=run?.events||trip?.events||[],delay=trip?model.operatingDelay?.(trip)||0:0;
+   const trip=byTrip.get(s.tripId),run=model.central.runs.find(r=>r.id===s.tripId),actual=model.dispatch?.plan?.()&&trip?model.actualTrip(trip):null,events=actual?.events||run?.events||trip?.events||[],delay=actual?0:trip?model.operatingDelay?.(trip)||0:0;
    const i=events.findIndex((e,i)=>i<events.length-1&&t>=e.arr*60+delay&&t<events[i+1].arr*60+delay),a=events[Math.max(0,i)],b=events[Math.max(0,i)+1];
-   return {...s,mainline:true,physicalUnit:s.unit,kind:s.speed>.1?"run":"dwell",typeName:trip?.name||typeNames[trip?.type]||"幹線",from:a?.name||"マリディア",to:b?.name||"マリディア",delaySeconds:delay,actualDeparture:a?a.dep*60+delay:t,actualArrival:b?b.arr*60+delay:t,p:project(s.p),cars:s.cars.map((c,i)=>{const u=c.u,p=project(c.p),q=project([c.p[0]+u[0],c.p[1]+u[1]]),physicalU=[u[0],u[1],q[2]-p[2]];return {...c,p,physicalU,u:q.map((v,i)=>v-p[i]),family:"KLV-9",type:i===0||i===s.cars.length-1?"Mc":"M",flip:i===s.cars.length-1}})};
+   return {...s,mainline:true,physicalUnit:s.unit,kind:s.speed>.1?"run":"dwell",typeName:trip?.name||typeNames[trip?.type]||"幹線",from:a?.name||"マリディア",to:b?.name||"マリディア",delaySeconds:actual?s.delaySeconds||0:delay,actualDeparture:a?a.dep*60+delay:t,actualArrival:b?b.arr*60+delay:t,p:project(s.p),cars:s.cars.map((c,i)=>{const u=c.u,p=project(c.p),q=project([c.p[0]+u[0],c.p[1]+u[1]]),physicalU=[u[0],u[1],q[2]-p[2]];return {...c,p,physicalU,u:q.map((v,i)=>v-p[i]),family:"KLV-9",type:i===0||i===s.cars.length-1?"Mc":"M",flip:i===s.cars.length-1}})};
   }
   // Fill only Maridia's existing central handoff/dwell states, never replace a detailed state.
   function supplement(day,t,states){
@@ -57,7 +57,7 @@ const StationScene={
    return states.concat(extra);
   }
   function outside(day,t,unit){const s=model.frame(t,day).find(q=>q.unit===unit);return s&&!owns(s.p[0])?s:null}
-  return {end,edge,owns,toDetail,toCommon,supplement,outside,extension,places,maxX,detailStart,detailEnd,stationX,centerY,tracks,platforms,localZ,location,signalSource,aspect,supply,landscape:x=>model.landscape?.(toCommon(x,centerY)[0],0)};
+  return {end,edge,owns,toDetail,toCommon,supplement,outside,replayDetail:(day,t,source)=>model.dispatch?.replayDetail?model.dispatch.replayDetail(day,t,source):source(t,day),extension,places,maxX,detailStart,detailEnd,stationX,centerY,tracks,platforms,localZ,location,signalSource,aspect,supply,landscape:x=>model.landscape?.(toCommon(x,centerY)[0],0)};
  },
  sharedArkei(engine,model,design){
   const c=engine?.data.transfer_link?.connection,j=engine?.nodes.get("HV-MZ-J"),w=model?.central;
@@ -84,12 +84,12 @@ const StationScene={
   const platforms=model.platforms.filter(p=>String(p.id).startsWith(st.code+"-")).map(p=>({...p,x:localX(p.x),y:downY(localX(p.x))-p.y,edgeSide:-(p.edgeSide||1),length:p.length||model.spec.platformLength||340,z:surfaceZ(localX(p.x))}));
   function car(c,i,s){const p=toDetail(...c.p),q=toDetail(c.p[0]+c.u[0],c.p[1]+c.u[1]),u=q.map((v,j)=>v-p[j]),mag=Math.hypot(...u)||1;return {...c,p,u:u.map(v=>v/mag),family:"KLV-9",type:i===0||i===s.cars.length-1?"Mc":"M",flip:i===s.cars.length-1,panUp:i===1}}
   let key="",raw=[];
-  function source(day,t){const k=day+":"+t;if(k!==key){key=k;raw=w.frame(t,day)}return raw}
+  function source(day,t){const k=(model.control?.dispatchRevision?.()||0)+":"+day+":"+t;if(k!==key){key=k;raw=model.dispatch?.plan?.()?model.frame(t,day):w.frame(t,day)}return raw}
   function frame(day,t){return source(day,t).filter(s=>owns(s.p[0])||Math.abs(s.p[0]-lo)<150||Math.abs(s.p[0]-hi)<150).map(s=>({...s,p:toDetail(...s.p),mainline:true,kind:s.speed>.1?"run":"dwell",cars:s.cars.map((c,i)=>car(c,i,s))}))}
   function outside(day,t,unit){const s=model.frame(t,day).find(s=>s.unit===unit);return s&&!owns(s.p[0])?s:null}
   const signalSource=(x0,x1)=>(model.control?.nearbySignals(commonX(x0),commonX(x1),false)||[]).filter(s=>s.id.startsWith("CE-")).map(s=>({...s,p:toDetail(s.x,s.y)}));
   let signalKey="",signalStates=[],signalCache=new Map();
-  function aspect(day,t,id){const k=day+":"+Math.floor(t);if(k!==signalKey){signalKey=k;signalStates=model.control?.snapshot?model.control.snapshot(day,t).states:source(day,Math.floor(t));signalCache=new Map()}if(!signalCache.has(id))signalCache.set(id,model.control.liveAspect?model.control.liveAspect(id,Math.floor(t),signalStates,day).aspect:model.control.aspect(id,Math.floor(t)).aspect);return signalCache.get(id)}
+  function aspect(day,t,id){const k=(model.control?.dispatchRevision?.()||0)+":"+day+":"+Math.floor(t);if(k!==signalKey){signalKey=k;signalStates=model.control?.snapshot?model.control.snapshot(day,t).states:source(day,Math.floor(t));signalCache=new Map()}if(!signalCache.has(id))signalCache.set(id,model.control.liveAspect?model.control.liveAspect(id,Math.floor(t),signalStates,day).aspect:model.control.aspect(id,Math.floor(t)).aspect);return signalCache.get(id)}
   function supply(day,t,x,y){if(!model.control)return "";const [cx,cy]=toCommon(x,y),d=model.control.districtAt(cx,cy),q=model.control.liveSupply?.(t,day,cx,cy);return "幹線給電区 "+d.id+(q?"　推定 "+Math.round(q.voltage)+" V・"+Math.round(q.kw)+" kW":"")}
   return {station,junction,stationX,minX,maxX,lo,hi,owns,toDetail,toCommon,surfaceZ,tracks,platforms,frame,outside,signalSource,aspect,supply,design,centerY:x=>downY(x)-2.1,chainage:x=>(commonX(x)+base)/1000,landscape:x=>model.landscape?.(commonX(x),0)};
  }
