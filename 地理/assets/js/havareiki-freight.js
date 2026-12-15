@@ -4,7 +4,7 @@ function extendFreight(old,loco){
  if(!old.control||!loco)throw Error("Freight requires the existing mainline control and L16 design");
  const designs={
   L16:{id:"KLV-L16",length:loco.length_over_couplers_mm/1000,width:loco.width_mm/1000,height:loco.roof_height_mm/1000,mass:loco.mass_t,kind:"locomotive",assets:loco.assets,gauge:loco.gauge_mm},
-  FC20:{id:"KLV-FC20",length:20,width:2.8,height:3.936,mass:22,payload:48,kind:"container",axles:[-7.4,-5,5,7.4],gauge:1468.5,axleLoad:17.5,deck:1.04,containers:[{length:12.192,width:2.438,height:2.896},{length:6.058,width:2.438,height:2.896}],coupler:"自動連結器",brake:"連続空気ブレーキ"}
+  FC20:{id:"KLV-FC20",length:20,width:2.8,height:3.936,mass:22,payload:48,kind:"container",axles:[-7.4,-5,5,7.4],gauge:1468.5,axleLoad:17.5,deck:1.04,containers:[{start:-9.15,length:12.192,width:2.438,height:2.896},{start:3.25,length:6.058,width:2.438,height:2.896}],coupler:"自動連結器",brake:"連続空気ブレーキ"}
  };
  const layout=[["24",12.2,"CE--1-1"],["2C",12.2,"MT--1-1"],["31",4.2,"31-P2"]],smooth=u=>u*u*(3-2*u);
  function yAt(t,x){for(let i=1;i<t.points.length;i++){const a=t.points[i-1],b=t.points[i];if(x>=Math.min(a[0],b[0])&&x<=Math.max(a[0],b[0])&&a[0]!==b[0])return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return NaN}
