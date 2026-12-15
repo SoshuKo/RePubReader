@@ -128,7 +128,7 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario){
   if(Math.abs(det)>1e-8&&(Math.abs(dx)+Math.abs(dy)>1e-8)){manual(toX(xx+(dx*by-dy*bx)/det),y+(ax*dy-ay*dx)/det)}applyView()
  },()=>{SceneGestures.setZoom(els.zoom,1);applyView()});
  els.root.addEventListener("keydown",e=>{const p={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];if(p){e.preventDefault();manual(x+p[0],y+p[1])}});
- return {sync,stop,render,manual,startFollow,selectPlace(code){const p=shortcuts.get(code);if(p)manual(p[0],p[1],(["yila","mainland","maridia","maridiaDepot"].includes(code)||code.startsWith("MD-")||code.startsWith("HTP"))?"mainline":"metro");}};
+ return {sync,stop,render,manual,startFollow,hasPlace(code){return shortcuts.has(code)},selectPlace(code){const p=shortcuts.get(code);if(p)manual(p[0],p[1],(["yila","mainland","maridia","maridiaDepot"].includes(code)||code.startsWith("MD-")||code.startsWith("HTP"))?"mainline":"metro");}};
 }
 const Metro1View={mount:mountMetro1};
 if(typeof module!=='undefined')module.exports=Metro1View;
