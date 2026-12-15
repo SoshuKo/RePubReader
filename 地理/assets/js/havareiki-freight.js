@@ -1,11 +1,15 @@
-// Havareiki freight infrastructure and parked vehicles. No train timetable or jobs.
-function extendFreight(old,loco){
- const tracks=old.tracks.slice(),nodes={...old.nodes},roads=old.roads.slice(),sites=[],stock=[],signals=[],buildings=[],surfaces=[],equipment=[],base=Math.round(old.spec.chainageKm*1000);
- if(!old.control||!loco)throw Error("Freight requires the existing mainline control and L16 design");
+function freightDesigns(loco){
  const designs={
   L16:{id:"KLV-L16",length:loco.length_over_couplers_mm/1000,width:loco.width_mm/1000,height:loco.roof_height_mm/1000,mass:loco.mass_t,kind:"locomotive",assets:loco.assets,gauge:loco.gauge_mm},
   FC20:{id:"KLV-FC20",length:20,width:2.8,height:3.936,mass:22,payload:48,kind:"container",axles:[-7.4,-5,5,7.4],gauge:1468.5,axleLoad:17.5,deck:1.04,containers:[{start:-9.15,length:12.192,width:2.438,height:2.896},{start:3.25,length:6.058,width:2.438,height:2.896}],coupler:"自動連結器",brake:"連続空気ブレーキ"}
  };
+ return designs;
+}
+// Havareiki freight infrastructure and parked vehicles. No train timetable or jobs.
+function extendFreight(old,loco){
+ const tracks=old.tracks.slice(),nodes={...old.nodes},roads=old.roads.slice(),sites=[],stock=[],signals=[],buildings=[],surfaces=[],equipment=[],base=Math.round(old.spec.chainageKm*1000);
+ if(!old.control||!loco)throw Error("Freight requires the existing mainline control and L16 design");
+ const designs=freightDesigns(loco);
  const layout=[["24",12.2,"CE--1-1"],["2C",12.2,"MT--1-1"],["31",4.2,"31-P2"]],smooth=u=>u*u*(3-2*u);
  function yAt(t,x){for(let i=1;i<t.points.length;i++){const a=t.points[i-1],b=t.points[i];if(x>=Math.min(a[0],b[0])&&x<=Math.max(a[0],b[0])&&a[0]!==b[0])return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return NaN}
  for(const [idx,[code,mainY,mainId]] of layout.entries()){
@@ -45,4 +49,4 @@ function extendFreight(old,loco){
  const control={...prior,signals:[...prior.signals,...signals],aspect:(id,t)=>signalIds.has(id)?red:prior.aspect(id,t),liveAspect:(id,t,states)=>signalIds.has(id)?red:prior.liveAspect?prior.liveAspect(id,t,states):prior.aspect(id,t),nearbySignals:(lo,hi,branch)=>prior.nearbySignals(lo,hi,branch).concat(branch?[]:signals.filter(s=>s.x>=lo&&s.x<=hi))};
  return {...old,tracks,roads,nodes,control,freight:{sites,stock,signals,buildings,surfaces,equipment,designs,observations:sites.flatMap(s=>s.places),routeState:()=>({locked:true,permitted:false,reason:"運行未設定・本線側鎖錠"}),policy:"既存旅客・回送ダイヤ不変。貨物時刻、運行本数、入換イベントは未設定。固定留置のみ。"}};
 }
-const HavareikiFreight={extend:extendFreight};if(typeof module!=="undefined")module.exports=HavareikiFreight;
+const HavareikiFreight={extend:extendFreight,designs:freightDesigns};if(typeof module!=="undefined")module.exports=HavareikiFreight;
