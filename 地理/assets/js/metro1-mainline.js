@@ -43,26 +43,56 @@ function createCorridor(engine,design,trips){
  function profile(p,duration){const a=D.accel_m_s2,b=D.brake_m_s2,k=1/a+1/b,disc=duration*duration-2*k*p.length;if(disc<0)throw Error("Insufficient time");const v=2*p.length/(duration+Math.sqrt(disc));if(v*3.6>C.design_speed_kmh+1e-7)throw Error("Speed limit");return {p,T:duration,a,b,v,ta:v/a,tb:v/b}}
  function motion(p,t){t=clamp(t,0,p.T);if(t<p.ta)return [p.a*t*t/2,p.a*t,p.a];if(t>p.T-p.tb){const r=p.T-t;return [p.p.length-p.b*r*r/2,p.b*r,-p.b]}return [p.v*(t-p.ta/2),p.v,0]}
  function timeAt(p,d){d=clamp(d,0,p.p.length);if(d<p.v*p.ta/2)return Math.sqrt(2*d/p.a);if(p.p.length-d<p.v*p.tb/2)return p.T-Math.sqrt(2*(p.p.length-d)/p.b);return d/p.v+p.ta/2}
+ // Reprofile six trips that terminate at Maridia. Their last legs have
+ // sufficient running-time reserve to clear the platform before the next train.
+ // No departure or through service time changes in the source schedule.
+ const maridiaRecovery=new Map([
+  ["hav-maridia-down-390",40],["hav-rush-down-530",95],["hav-maridia-down-570",40],
+  ["hav-maridia-down-750",40],["hav-maridia-down-930",40],["hav-rush-down-1070",95]
+ ]);
+ function runningResources(j,run){
+  const length=run.p.length,count=Math.ceil(length/500);
+  return Array.from({length:count},(_,i)=>({
+   key:j.seg+":"+j.dir+":"+i,
+   start:j.plannedStart+timeAt(run,i*length/count-half),
+   end:j.plannedStart+timeAt(run,(i+1)*length/count+half)+30
+  }));
+ }
+ function platformResources(g,arrival){
+  const a=g.legs[0],b=g.legs.at(-1);
+  const rows=[{key:"platform:"+a.fromCode+":"+g.dir,start:g.start,end:a.plannedStart+30},
+   {key:"platform:"+b.toCode+":"+g.dir,start:arrival-30,end:arrival+60}];
+  if(g.legs.length===2)rows.push({key:"platform:05:"+g.dir,start:a.plannedEnd-30,end:b.plannedStart+30});
+  return rows;
+ }
  const groups=[],jobs=[],reservations=[];let peakSpeed=0,peakForce=0,peakPower=0,peakDuration=0,maxLateral=0;
  for(const t of trips){
-  const legs=t.events.slice(1).flatMap((b,i)=>{const a=t.events[i],seg=[a.code,b.code].sort().join(",");if(!["05,20","05,22"].includes(seg))return [];const dir=a.code==="20"||a.code==="05"&&b.code==="22"?"down":"up",p=paths[seg+":"+dir],plannedStart=a.dep*60,plannedEnd=b.arr*60;return [{id:t.id,trip:t,type:t.type,seg,dir,from:a.name,to:b.name,fromCode:a.code,toCode:b.code,plannedStart,plannedEnd,profile:profile(p,plannedEnd-plannedStart)}]});
+  const legs=t.events.slice(1).flatMap((b,i)=>{const a=t.events[i],seg=[a.code,b.code].sort().join(",");if(!["05,20","05,22"].includes(seg))return [];const dir=a.code==="20"||a.code==="05"&&b.code==="22"?"down":"up",p=paths[seg+":"+dir],plannedStart=a.dep*60,terminalRecovery=b===t.events.at(-1)&&b.code==="22"?(maridiaRecovery.get(t.id)||0):0,plannedEnd=b.arr*60-terminalRecovery;return [{id:t.id,trip:t,type:t.type,seg,dir,from:a.name,to:b.name,fromCode:a.code,toCode:b.code,plannedStart,plannedEnd,terminalRecovery,profile:profile(p,plannedEnd-plannedStart)}]});
   if(!legs.length)continue;
   const g={id:t.id,trip:t,dir:legs[0].dir,legs,start:legs[0].plannedStart-30,end:legs.at(-1).plannedEnd+30,resources:[]};groups.push(g);
   for(const j of legs){
-   const p=j.profile,path=p.p,n=Math.ceil(path.length/500);
-   for(let k=0;k<n;k++){const lo=k*path.length/n,hi=(k+1)*path.length/n;g.resources.push({key:j.seg+":"+j.dir+":"+k,start:j.plannedStart+timeAt(p,lo-half),end:j.plannedStart+timeAt(p,hi+half)+30})}
+   const p=j.profile,path=p.p;
+   g.resources.push(...runningResources(j,p));
    const mass=D.loaded_mass_t*1000;let high=0;
    for(let i=0;i<=Math.ceil(p.T*4);i++){const t=Math.min(p.T,i/4),[d,v,a]=motion(p,t),q=engine.sample(path,d),force=mass*(a+9.81*(q.u[2]+D.rolling_resistance_permille/1000))/1000,power=Math.max(0,force*v);peakForce=Math.max(peakForce,force);peakPower=Math.max(peakPower,power);peakSpeed=Math.max(peakSpeed,v*3.6);if(power>D.motors*D.continuous_motor_kw)high+=.25;const qa=engine.sample(path,Math.max(0,d-5)),qb=engine.sample(path,Math.min(path.length,d+5)),theta=Math.abs(Math.atan2(qa.u[0]*qb.u[1]-qa.u[1]*qb.u[0],qa.u[0]*qb.u[0]+qa.u[1]*qb.u[1]));if(theta>1e-8)maxLateral=Math.max(maxLateral,v*v*theta/dist(qa.p,qb.p))}
    peakDuration=Math.max(peakDuration,high);
   }
-  const a=legs[0],b=legs.at(-1);g.resources.push({key:"platform:"+a.fromCode+":"+g.dir,start:g.start,end:a.plannedStart+30},{key:"platform:"+b.toCode+":"+g.dir,start:b.plannedEnd-30,end:g.end+30});
-  if(legs.length===2)g.resources.push({key:"platform:05:"+g.dir,start:a.plannedEnd-30,end:b.plannedStart+30});
+  const last=legs.at(-1);
+  g.resources.push(...platformResources(g,last.plannedEnd));
+  if(last.terminalRecovery){
+   g.baseline=legs.flatMap(j=>runningResources(j,j===last?profile(j.profile.p,j.profile.T+j.terminalRecovery):j.profile));
+   g.baseline.push(...platformResources(g,last.plannedEnd+last.terminalRecovery));
+  }
  }
- // Conservative fixed order, preserving all original station dwell and run times.
- const free=new Map();
+ // Keep the previously established release times for other services, even if
+ // the faster terminating train frees a western block ahead of that release.
+ const free=new Map(),baselineFree=new Map();
  const yila=g=>g.resources.find(r=>r.key==="platform:05:"+g.dir).start;
  for(const g of groups.sort((a,b)=>a.dir.localeCompare(b.dir)||(a.dir==="up"?yila(a)-yila(b):a.start-b.start)||a.id.localeCompare(b.id))){
-  g.delaySeconds=Math.max(0,...g.resources.map(r=>(free.get(r.key)||0)-r.start));
+  const baseline=g.baseline||g.resources;
+  const baselineDelay=Math.max(0,...baseline.map(r=>(baselineFree.get(r.key)||0)-r.start));
+  for(const r of baseline)baselineFree.set(r.key,r.end+baselineDelay);
+  g.delaySeconds=Math.max(baselineDelay,...g.resources.map(r=>(free.get(r.key)||0)-r.start));
   g.start+=g.delaySeconds;g.end+=g.delaySeconds;
   for(const r of g.resources){const start=r.start+g.delaySeconds,end=r.end+g.delaySeconds;free.set(r.key,end);reservations.push({key:r.key,id:g.id,start,end})}
   for(const j of g.legs){j.start=j.plannedStart+g.delaySeconds;j.end=j.plannedEnd+g.delaySeconds;j.delaySeconds=g.delaySeconds;jobs.push(j)}
@@ -78,7 +108,7 @@ function createCorridor(engine,design,trips){
    return {unit:g.id,tripId:g.id,mainline:true,kind,typeName:g.trip.name||({local:"普通",semi:"区間特急",rapid:"急行",airport:"空港急行",limited:"特急"})[g.trip.type],p:show(q.p),cars,speed:speed*3.6,delaySeconds:g.delaySeconds,dir:g.dir,from:j.from,to:j.to,actualDeparture:j.start,actualArrival:j.end};
   });
  }
- return {frame,groups,jobs,reservations,design,paths,report:{trips:groups.length,legs:jobs.length,affected:groups.filter(g=>g.delaySeconds>1e-6).length,maxDelay:Math.max(...groups.map(g=>g.delaySeconds)),lastArrival:Math.max(...groups.map(g=>g.end)),peakSpeed,peakForce,peakPower,peakDuration,maxLateral,mainlandLength:paths["05,22:down"].length,bridgeLength:paths["05,20:down"].length}};
+ return {frame,groups,jobs,reservations,design,paths,maridiaRecovery,report:{trips:groups.length,legs:jobs.length,affected:groups.filter(g=>g.delaySeconds>1e-6).length,maxDelay:Math.max(...groups.map(g=>g.delaySeconds)),lastArrival:Math.max(...groups.map(g=>g.end)),peakSpeed,peakForce,peakPower,peakDuration,maxLateral,mainlandLength:paths["05,22:down"].length,bridgeLength:paths["05,20:down"].length}};
 }
 const Metro1Mainline={create:createMainline,createCorridor};
 if(typeof module!=='undefined')module.exports=Metro1Mainline;

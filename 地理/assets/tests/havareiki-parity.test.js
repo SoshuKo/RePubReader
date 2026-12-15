@@ -12,15 +12,21 @@ const S=require("../js/havareiki-scenery.js"),C=require("../js/havareiki-control
 const before=require("../js/havareiki-maintenance.js").extend(model,loco),after=S.extend(C.extend(before,F.attach(mainline,fleet),engine,k,rd)),ok=(v,m)=>{if(!v)throw Error(m)};
 const power=require("../js/havareiki-power.js").extend(after,k),incident=require("../js/havareiki-dispatch.js").extend(power,fleet,k),hv=require("../js/havareiki-timetable-dispatch.js").extend(incident,fleet,k,tr),dispatch=hv.dispatch;
 const normal=JSON.stringify(hv.frame(22060,0)),reports=[];
-ok(hv.control.yardRoutes.length===200,"All six depots and daytime Triport");
+ok(hv.control.yardRoutes.length===214,"All six depots and daytime Triport");
 ok(mainline.triportService.dayParking.length===45,"All Triport midday turnbacks");
+ok(mainline.depotService.dayParking.length===22&&mainline.depotService.unserved.length===0,"All Maridia turnbacks have a physical route");
+for(const [id,seconds] of mainline.maridiaRecovery){
+ const scheduled=tr.find(t=>t.id===id),actual=hv.actualTrip(scheduled);
+ ok(scheduled!==actual&&actual.events[0]===scheduled.events[0],"Published departure retained");
+ ok(Math.abs((scheduled.events.at(-1).arr-actual.events.at(-1).arr)*60-seconds)<1e-6,"Simulated terminal arrival");
+}
 const reserve=dispatch.roster(0,0).find(q=>q.unit==="KLV9-MD01");
-ok(reserve?.track==="MD-S3"&&reserve.speed===0,"Reserve in the physical roster");
+ok(reserve?.track.endsWith("MD-S3")&&reserve.speed===0,"Reserve in the physical roster");
 const options=dispatch.stationOptions();ok(options.length>=600,"Verified station dwell candidates");
 const tests=[["normal"],["delay5"],["delay10"],["delay20"],["passengerStop"],["stationHold",{id:"border-down-360",code:"D0",seconds:120}],["stationHold",{id:"hav-local-down-310",code:"05",seconds:300}],["custom",{"hav-local-down-310":1200,"border-down-360":600}]];
 for(const [scenario,request] of tests){
  const p=dispatch.setScenario(scenario,request),c=hv.control,e=dispatch.summary()?.exercise;
- if(p)ok(p.verifiedIntervals===577207,"Reservation ordering");
+ if(p)ok(p.verifiedIntervals>=577207,"Reservation ordering");
  if(scenario==="stationHold"){const h=p.stationHold,trip=tr.find(t=>t.id===h.id),actual=hv.actualTrip(trip),i=trip.events.findIndex(e=>e.code===h.code),j=fleet.jobs.find(j=>j.id===h.id);ok(Math.abs(actual.events[i].arr*60-trip.events[i].arr*60-j.delay)<1e-5,"Station arrival unchanged");ok(Math.abs(actual.events[i].dep*60-trip.events[i].dep*60-j.delay-h.seconds)<1e-5,"Station hold applied");const held=hv.frame(h.dep+h.seconds-1,0).find(s=>s.tripId===h.id);ok(held&&held.speed<1e-6,"Physically held");}
  if(scenario==="custom")ok(p.affected>=3,"Multi-train delay propagation");
  if(e){

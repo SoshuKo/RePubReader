@@ -3,7 +3,7 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
 const d=require("../railway/metro1-design.js"),k=require("../railway/klv-9-design.js"),l=require("../railway/klv-l16-design.js"),n=load("rail-network.js","RailNetwork"),tr=load("rail-timetable.js","RailTimetable").build(n.lines,n.ST,n.BT),e=require("../js/metro1-operation.js").create(d,tr),m=require("../js/metro1-mainline.js").createCorridor(e,k,tr),F=require("../js/havareiki-fleet.js"),fleet=F.create(tr,m),mf=F.attach(m,fleet),x=require("../js/metro1-transfer.js").create(e,l,tr);x.depot=require("../js/metro1-transfer.js").createDepot(e,l,tr);x.workshop=require("../js/metro1-workshop.js").create(e,k,l,tr);
 const dep=require("../js/maridia-depot-service.js").create(e,m,fleet,k);
 function verifyDepotService(e,m,mf,fleet,dep,workshop,assert){
- assert(dep.dayParking.length===15&&dep.unserved.length===7,"Maridia turnback coverage");
+ assert(dep.dayParking.length===22&&dep.unserved.length===0,"Maridia turnback coverage");
  for(const {incoming,outgoing} of dep.dayParking){
   const unit=fleet.unitFor(0,incoming.trip),parked=dep.frame((incoming.end+outgoing.start)/2,0).find(s=>s.unit===unit);
   assert(unit===fleet.unitFor(0,outgoing.trip)&&parked?.track===incoming.id&&parked.speed===0,"Same stock during turnback");
@@ -32,7 +32,7 @@ function testDepotView(engine,source,html,assert,mainline,transfer,depot){
  ui.sync(0,0,true,0);assert(els.rows.children.length===20,"Night stock");
  ui.startFollow("KLV9-MD01");
  assert(find(els.root,"g").filter(g=>g.attrs["data-car"]?.startsWith("KLV9-MD01-")).length===4,"Reserve in normal operation");assert(els.fleetRows.children.length===46,"Fleet count");
- for(const key of ["MD-S1","MD-S2","MD-S3","MD-S4","MD-east-split"]){els.place.value=key;els.place.handlers.change();assert(Math.abs(+els.root.attrs["data-chainage"]-engine.nodes.get(key)[0])<1e-6,"Shortcut "+key)}
+ for(const key of ["MD-S1","MD-S2","MD-T1","MD-S3","MD-S4","MD-east-split"]){els.place.value=key;els.place.handlers.change();assert(Math.abs(+els.root.attrs["data-chainage"]-engine.nodes.get(key)[0])<1e-6,"Shortcut "+key)}
  els.scenario.value="workshop";els.scenario.handlers.change();ui.sync(0,9000,true,0);assert(els.rows.children.length===21,"Workshop with stock");
  assert(find(els.root,"g").filter(g=>g.attrs["data-car"]?.startsWith("KLV9-MD01-")).length===4,"Workshop reuses the same reserve");els.scenario.value="normal";els.scenario.handlers.change();ui.sync(0,3600,true,0);assert(els.rows.children.length===20,"Normal return");
  return {cases,nightRows:20,fleetRows:46,workshopRows:21};

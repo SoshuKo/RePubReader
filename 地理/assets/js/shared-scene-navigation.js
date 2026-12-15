@@ -35,7 +35,12 @@ const SharedSceneNavigation=(()=>{
    controls.km.min=String(main?0:a.km.min);controls.km.max=String(main?max/1000:a.km.max);if(!editing)controls.km.value=main?(s.meters/1000).toFixed(3):a.km.value;
    controls.camera.value=a.camera.value;
    const z=String(a.zoom.value||"1");if(!Array.from(controls.zoom.options).some(o=>o.value===z)){const el=opt(z,z+"倍");el.dataset.gesture="yes";controls.zoom.append(el)}for(const o of Array.from(controls.zoom.options))if(o.dataset.gesture==="yes"&&o.value!==z)o.remove();controls.zoom.value=z;
-   const follow=Array.from(a.follow.options).map(o=>[o.value,o.textContent,o.disabled]),sig=JSON.stringify(follow);
+   const follow=Array.from(a.follow.options).map(o=>[o.value,o.textContent,o.disabled]);
+   if(main&&callbacks.mainlineUnits){
+    const existing=new Set(follow.map(o=>o[0]));
+    for(const unit of callbacks.mainlineUnits)if(!existing.has(unit))follow.push([unit,unit,false]);
+   }
+   const sig=JSON.stringify(follow);
    if(sig!==followKey){followKey=sig;controls.follow.replaceChildren(...follow.map(([v,l,d])=>{const o=opt(v,l);o.disabled=d;return o}))}controls.follow.value=a.follow.value;
    controls.position.setAttribute("aria-label",main?"ハヴァレイキ線 全線観察位置":"観察位置");
   }
@@ -44,7 +49,7 @@ const SharedSceneNavigation=(()=>{
   controls.position.addEventListener("pointerdown",()=>{rangeActive=true});for(const e of ["pointerup","pointercancel","lostpointercapture","change","blur"])controls.position.addEventListener(e,()=>{rangeActive=false;refresh()});controls.position.addEventListener("input",()=>seek(Number(controls.position.value),false));
   controls.km.addEventListener("focus",()=>{editing=true});controls.km.addEventListener("blur",()=>{editing=false;refresh()});controls.km.addEventListener("change",()=>{editing=false;seek(Number(controls.km.value),true)});
   controls.place.addEventListener("change",()=>{const item=items.get(controls.place.value);if(item){callbacks.place(item);refresh()}});
-  for(const key of ["camera","zoom","follow"])controls[key].addEventListener("change",()=>{if(!active)return;const el=legacy[active][key],value=controls[key].value;if(key==="zoom"&&gestures)gestures.setZoom(el,Number(value));else el.value=value;fire(el,"change");refresh()});
+  for(const key of ["camera","zoom","follow"])controls[key].addEventListener("change",()=>{if(!active)return;const el=legacy[active][key],value=controls[key].value;if(key==="follow"&&views[active].navState().main&&callbacks.follow?.(value)){refresh();return}if(key==="zoom"&&gestures)gestures.setZoom(el,Number(value));else el.value=value;fire(el,"change");refresh()});
   controls.jump.addEventListener("click",()=>{if(active){fire(legacy[active].jump,"click");refresh()}});
   if(gestures)gestures.bridge(surface,available.map(k=>legacy[k].root),()=>legacy[active]?.root,()=>{controls.place.value="";refresh()});
   // The active renderer updates its camera during RAF, including train following.

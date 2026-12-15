@@ -197,9 +197,9 @@ const HavareikiTimetableDispatch=(()=>{
   }
   function interval(id,a,b){return plan?planner.interval(plan,id,a,b):incident.interval(id,a,b)}
   function referenceTime(id,t){const role=fleet.byTrip.get(id);return plan&&role!==undefined?planner.reference(plan,role,t):t}
-  function actualTrip(trip){if(!plan||!fleet.byTrip.has(trip.id))return trip;
+  function actualTrip(trip){const adjusted=model.maridiaArrival?.(trip)||trip;if(!plan||!fleet.byTrip.has(trip.id))return adjusted;
    const role=fleet.byTrip.get(trip.id),delay0=model.operatingDelay?.(trip)||fleet.jobs.find(j=>j.id===trip.id)?.delay||0;
-   return {...trip,events:trip.events.map(e=>({...e,arr:planner.real(plan,role,e.arr*60+delay0)/60,dep:planner.real(plan,role,e.dep*60+delay0)/60}))};
+   return {...adjusted,events:adjusted.events.map(e=>({...e,arr:planner.real(plan,role,e.arr*60+delay0)/60,dep:planner.real(plan,role,e.dep*60+delay0)/60}))};
   }
   function mapPosition(day,t,trip){if(!plan)return model.mapPosition(day,t,trip);
    const tau=referenceTime(trip.id,t),p=model.mapPosition(day,tau,trip);
