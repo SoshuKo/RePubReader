@@ -78,7 +78,31 @@ function createCorridor(engine,design,trips){
    return {unit:g.id,tripId:g.id,mainline:true,kind,typeName:g.trip.name||({local:"普通",semi:"区間特急",rapid:"急行",airport:"空港急行",limited:"特急"})[g.trip.type],p:show(q.p),cars,speed:speed*3.6,delaySeconds:g.delaySeconds,dir:g.dir,from:j.from,to:j.to,actualDeparture:j.start,actualArrival:j.end};
   });
  }
- return {frame,groups,jobs,reservations,design,paths,report:{trips:groups.length,legs:jobs.length,affected:groups.filter(g=>g.delaySeconds>1e-6).length,maxDelay:Math.max(...groups.map(g=>g.delaySeconds)),lastArrival:Math.max(...groups.map(g=>g.end)),peakSpeed,peakForce,peakPower,peakDuration,maxLateral,mainlandLength:paths["05,22:down"].length,bridgeLength:paths["05,20:down"].length}};
+ // In the shared station scene retain its surveyed in-world bridge/platform
+ // geometry; use the same physical train IDs, positions and stops as the map.
+ function frameReplay(states){
+  return states.flatMap(v=>{
+   const id=v.tripId||v.id, g=groups.find(g=>g.id===id);
+   if(!g||v.trip?.cars)return [];
+   let j=g.legs.find(j=>j.fromCode===v.from&&j.toCode===v.to);
+   let f=v.progress;
+   if(v.at){
+    j=g.legs.find(j=>j.fromCode===v.at)||g.legs.find(j=>j.toCode===v.at);
+    if(j)f=j.fromCode===v.at?0:1;
+   }
+   if(!j)return [];
+   const footprint=full[g.dir],offset=(j.seg===(g.dir==="down"?"05,20":"05,22")?0:paths[(g.dir==="down"?"05,20":"05,22")+":"+g.dir].length)+(engine.data.triport_mainline_depot&&g.dir==="down"?80:0);
+   const stop=v.at?(v.at==="20"?N*L/2:0):0;
+   const d=clamp(f,0,1)*j.profile.p.length+offset+stop;
+   const q=engine.sample(footprint,d),sign=q.u[0]<0?-1:1;
+   const cars=Array.from({length:N},(_,i)=>{
+    const k=engine.sample(footprint,d+(i-(N-1)/2)*L*sign),u=k.u[0]<0?k.u.map(x=>-x):k.u;
+    return {id:v.unit+"-"+(i+1),type:i===0||i===N-1?"Mc":"M",family:"KLV-9",flip:i===N-1,p:show(k.p),u:visualU(k.p,u),physicalU:u};
+   });
+   return [{unit:v.unit,tripId:id,mainline:true,kind:v.speed>0?"run":"dwell",typeName:g.trip.name||({local:"普通",semi:"区間特急",rapid:"急行",airport:"空港急行",limited:"特急"})[j.type],p:show(q.p),cars,speed:v.speed||0,delaySeconds:(v.delayMinutes||0)*60,dir:g.dir,from:j.from,to:j.to,...(v.reason?{transferStatus:v.reason}:{})}];
+  });
+ }
+ return {frame,frameReplay,groups,jobs,reservations,design,paths,report:{trips:groups.length,legs:jobs.length,affected:groups.filter(g=>g.delaySeconds>1e-6).length,maxDelay:Math.max(...groups.map(g=>g.delaySeconds)),lastArrival:Math.max(...groups.map(g=>g.end)),peakSpeed,peakForce,peakPower,peakDuration,maxLateral,mainlandLength:paths["05,22:down"].length,bridgeLength:paths["05,20:down"].length}};
 }
 const Metro1Mainline={create:createMainline,createCorridor};
 if(typeof module!=='undefined')module.exports=Metro1Mainline;

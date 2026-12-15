@@ -6,7 +6,7 @@
 })(globalThis, function () {
   "use strict";
   const DAY = 1440, LINE = "ハヴァレイキ線";
-  const PASS = new Set(["22", "24", "27", "29"]);
+  const PASS = new Set(["22", "24", "27", "29", "2C", "2F"]);
   const ASPECTS = new Set(["red", "yellow", "green"]);
   const direction = (x) => x > 0 ? "down" : "up";
   const mod = (n) => ((n % DAY) + DAY) % DAY;

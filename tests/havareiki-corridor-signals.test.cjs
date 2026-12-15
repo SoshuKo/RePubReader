@@ -41,7 +41,7 @@ test('covers every domestic station and adjacent segment; existing weekday timet
   const c = signals.create(network,{trains: railTrips,east:eastStub()});
   assert.equal(c.stations.length,22);
   assert.equal(c.segments.length,21);
-  assert.deepEqual(c.stations.filter(s=>s.passing).map(s=>s.code),['22','24','27','29']);
+  assert.deepEqual(c.stations.filter(s=>s.passing).map(s=>s.code),['22','24','27','29','2C','2F']);
   assert.deepEqual(c.stations.map(x=>x.code),line.stations.map(x=>x[2]));
   assert.equal(new Set(c.blocks.map(x=>x.id)).size,c.blocks.length);
   assert(!c.blocks.some(x=>x.id.startsWith('DT-')||x.id.startsWith('JH-')));

@@ -6,7 +6,7 @@
   else root.HavareikiCorridorReplay = api;
 })(globalThis, function () {
   "use strict";
-  const LINE="ハヴァレイキ線", PASS=new Set(["22","24","27","29"]), DAY=86400;
+  const LINE="ハヴァレイキ線", PASS=new Set(["22","24","27","29","2C","2F"]), DAY=86400;
   const scheduleSecond=m=>Math.round(m*60);
   const duration=(a,b)=>Math.max(1,Math.ceil(b-a));
   const clip=(u,a,b)=>Math.min(b,Math.max(a,u));
@@ -85,7 +85,7 @@
     for(const trip of trains){
       if(!trip?.id||!Array.isArray(trip.events)||trip.events.length<2)continue;
       const events=trip.events.map(e=>({code:e.code,name:e.name??byCode.get(e.code)?.name,
-        plannedArr:Number(e.arr),plannedDep:Number(e.dep),actualArr:null,actualDep:null,track:e.track}));
+        plannedArr:Number(e.arr),plannedDep:Number(e.dep),actualArr:null,actualDep:null,track:e.track,stop:e.stop!==false}));
       if(events.some(e=>!byCode.has(e.code))){
         if(trip.line===LINE)issues.push({id:trip.id,reason:"線外進路"});
         continue;
@@ -101,13 +101,14 @@
       const q={id,trip,unit:trip.unit==null?null:String(trip.unit),predecessor:trip.predecessor??null,events,route,
         first:scheduleSecond(events[0].plannedDep),i:0,j:-1,stage:"pending", held:[],odo:0,
         lengthKm:clip(Number(trip.lengthM??trip.length_m??(trip.type==="freight"?210:80))||80,1,1000)/1000,
+        runs:route.map((l,i)=>scheduleSecond(events[i+1].plannedArr-events[i].plannedDep)),
         pieces:[],reason:"",current:null,platform:null,doneAt:null};
       indexed.set(id,q);roster.push(q);
     }
     for(const q of roster)if(duplicates.has(q.id))q.stage="reject";
     const dayEnd=finite(maxMinute)?Math.max(DAY,scheduleSecond(maxMinute)):108000;
     roster.sort((a,b)=>a.first-b.first||a.id.localeCompare(b.id,"en"));
-    const fleet=new Map(),departures=new Map(),futureTimed=[],pending=roster.filter(q=>q.stage!=="reject");
+    const fleet=new Map(),unitReady=new Map(),departures=new Map(),futureTimed=[],pending=roster.filter(q=>q.stage!=="reject");
     const active=[], heldReasons={}, holdExamples=[], stationRoutes=new Map();
     let scans=0, advances=0, maxDelay=0, maxArrivalDelay=0, holds=0, completed=0, maxSimTime=0;
     function setOwner(r,q,t){
@@ -166,7 +167,7 @@
         // Existing entrants must be able to drain; work activation remains pending.
       }
       if(entering)for(const w of l.works)if(!w.allow.has(q.id)&&!w.allow.has(q.unit)){
-        const seconds=scheduleSecond(q.events[q.i+1].plannedArr-q.events[q.i].plannedDep)+40;
+        const seconds=q.runs[q.i]+40;
         const wstart=w.start;
         if(wstart>t&&wstart<=t+seconds)return "保線閉鎖前の進路保護";
       }
@@ -177,7 +178,7 @@
       const list=platforms.get(pair(st.code,dir));
       const wantsPassing=q.events[q.i+(arrival?1:0)]?.track==="passing";
       if(wantsPassing)return list?.find(x=>x.kind==="passing"&&!x.owner);
-      if(st.passing&&["local","freight"].includes(q.trip.type)){
+      if(st.passing&&["local","freight","semi","rapid","airport"].includes(q.trip.type)){
         return list?.find(x=>x.kind==="passing"&&!x.owner)||list?.find(x=>!x.owner);
       }
       return list?.find(x=>!x.owner);
@@ -192,11 +193,13 @@
     function moveInto(q, leg, block, t){
       setOwner(block,q,t);
       const startKm=block.entryKm,endKm=block.exitKm,d=block.lengthKm;
-      const segmentRun=scheduleSecond(q.events[q.i+1].plannedArr-q.events[q.i].plannedDep);
-      const sec=Math.max(1,Math.round(segmentRun*d/leg.len));
+      const segmentRun=q.runs[q.i];
+      // Apportion integer seconds by cumulative chainage, not independent block rounding.
+      const sec=Math.max(1,Math.round(segmentRun*Math.abs(endKm-leg.from.km)/leg.len)
+        -Math.round(segmentRun*Math.abs(startKm-leg.from.km)/leg.len));
       const easing=Math.min(.19,4/sec), next=leg.blocks[q.j+1];
-      const rampIn=q.stage==="station"||q.reason?easing:0;
-      const rampOut=!next||(next.owner&&next.owner!==q)?easing:0;
+      const rampIn=(q.stage==="station"&&q.events[q.i].stop)||q.reason?easing:0;
+      const rampOut=(!next&&q.events[q.i+1].stop)||(next?.owner&&next.owner!==q)?easing:0;
       q.drive={start:t,end:t+sec,odo0:q.odo,odo1:q.odo+d,rampIn,rampOut};
       addPiece(q,{start:t,end:t+sec,x:startKm,y:endKm,from:leg.from.code,to:leg.to.code,rampIn,rampOut,
         direction:leg.dir,phase:"running",reason:"",at:null,blockId:block.id,
@@ -231,14 +234,17 @@
         ev.actualDep=ev.actualArr;q.stage="terminal";
         snap(q,t,"arrived","",ev.code,ev.plannedArr);
       }else{
+        // A through train crosses the platform without a scheduled stop; the
+        // inbound blocks and turnout are still retained while its tail clears.
+        if(!ev.stop)q.clearAt=t;
         q.stage="station";
-        snap(q,t,"dwell","",ev.code);
+        snap(q,t,ev.stop?"dwell":"pass","",ev.code);
       }
       return "";
     }
     function spawn(q,t){
       if(q.predecessor&&indexed.get(String(q.predecessor))?.stage!=="done")return false;
-      if(q.unit&&fleet.has(q.unit))return false;
+      if(q.unit&&(fleet.has(q.unit)||(unitReady.get(q.unit)??-Infinity)+(q.trip.outsideBeforeSec||0)>t))return false;
       const l=q.route[0],p=stationPlatform(l.from,l.dir,q);
       if(!p)return false;
       setOwner(p,q,t);if(q.unit)fleet.set(q.unit,q);
@@ -251,22 +257,36 @@
     function passingHold(q,l,t){
       if(!l.from.passing||q.platform?.kind!=="passing")return false;
       if(q.passingIndex===q.i&&t>=q.passingUntil)return false;
-      // The cleared second platform can hold a slower service for a higher-priority
-      // service already on the last approach. Limit this to a short real replay wait.
+      // At an existing loop, give way if the following faster train is
+      // predicted to catch this service before the next passing station.
+      const horizon=(x,i)=>{
+        const at=x.events[i].code;let run=0;
+        for(let j=i;j<x.route.length;j++){
+          run+=x.runs[j];
+          if(x.route[j].to.passing||j===x.route.length-1)return [x.route[j].to.code,run];
+          run+=scheduleSecond(x.events[j+1].plannedDep-x.events[j+1].plannedArr);
+        }
+        return [at,run];
+      };
+      const [limit,own]=horizon(q,q.i);
       const follower=active.some(x=>{
-        if(x===q||priority(x)<=priority(q))return false;
-        const incoming=x.route[x.i];
-        if(!incoming)return false;
-        if(x.stage==="station")return incoming.key===l.key
-          &&scheduleSecond(x.events[x.i].plannedDep)<=t+30;
-        if((x.stage!=="moving"&&x.stage!=="edge")||incoming.to.code!==l.from.code||incoming.dir!==l.dir)return false;
-        const block=x.current;
-        const remain=Math.abs(incoming.to.km-(x.stage==="edge"?block.exitKm:block.entryKm));
-        const durationSec=scheduleSecond(x.events[x.i+1].plannedArr-x.events[x.i].plannedDep);
-        return remain/incoming.len*durationSec<=300;
+        if(x===q||priority(x)<=priority(q)||x.stage==="terminal")return false;
+        const at=x.events.findIndex((ev,i)=>i>=x.i&&ev.code===l.from.code);
+        if(at<0||!x.route[at]||x.route[at].dir!==l.dir)return false;
+        const [end,express]=horizon(x,at);
+        if(end!==limit)return false;
+        let eta=0;
+        if(x.i===at)eta=Math.max(0,scheduleSecond(x.events[at].plannedDep)-t);
+        else {
+          const incoming=x.route[x.i];if(!incoming)return false;
+          const remain=x.current?Math.abs(incoming.to.km-x.current.exitKm)/incoming.len:1;
+          eta=x.runs[x.i]*remain;
+          for(let j=x.i+1;j<at;j++)eta+=x.runs[j]+scheduleSecond(x.events[j].plannedDep-x.events[j].plannedArr);
+        }
+        return eta<=840&&eta+express+headway(l.from.code,l.to.code,t)<own+120;
       });
       if(!follower)return false;
-      if(q.passingIndex!==q.i){q.passingIndex=q.i;q.passingUntil=t+360;}
+      if(q.passingIndex!==q.i){q.passingIndex=q.i;q.passingUntil=t+900;}
       return t<q.passingUntil;
     }
     function advanceStation(q,t){
@@ -308,7 +328,10 @@
       for(let i=active.length-1;i>=0;i--){
         const q=active[i];
         if(q.stage==="terminal"&&t>=q.clearAt){
-          release(q.platform,q,t);if(q.unit)fleet.delete(q.unit);
+          release(q.platform,q,t);if(q.unit){
+            fleet.delete(q.unit);
+            unitReady.set(q.unit,Math.max(t,scheduleSecond(q.events.at(-1).actualArr)+(q.trip.turnSeconds||0)+(q.trip.outsideAfterSec||0)));
+          }
           const p=q.pieces.at(-1);if(p&&p.end==null)p.end=t;
           q.stage="done";q.doneAt=t;completed++;active.splice(i,1);continue;
         }

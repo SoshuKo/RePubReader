@@ -88,13 +88,13 @@ const HavareikiFullLine = (() => {
    if(s.x>=offset)break;
    for(const y of [0,4.2])tracks.push({id:"HV-W-"+s.code+"-"+y,kind:"main",points:[[i===0?-650:s.x,y],[stations[i+1].x-(stations[i+1].x===offset?1350:0),y]]});
   }
-  const passengerFacilities=[];
+  const passengerFacilities=[], passingAt=code=>freight.passing.has(code)||["2C","2F"].includes(code);
   const platforms=east.platforms.map(p=>({...p,x:(p.x||0)+offset}));
   for(const s of stations.filter(s=>s.x<offset)){
    passengerFacilities.push({station:s.code,x:s.x,kind:s.kind,length:s.kind==="hub"?156:s.kind==="local"?92:122,
-    passing:freight.passing.has(s.code),special:s.code==="20"?"terminal":s.code==="05"?"interchange":s.code==="22"?"museum":""});
+    passing:passingAt(s.code),special:s.code==="20"?"terminal":s.code==="05"?"interchange":s.code==="22"?"museum":""});
    platforms.push({id:s.code+"-P1",x:s.x,y:0,edgeSide:-1},{id:s.code+"-P2",x:s.x,y:4.2,edgeSide:1});
-   if(!freight.passing.has(s.code))continue;
+   if(!passingAt(s.code))continue;
    for(const [lane,y] of [[0,-11],[4.2,15.2]]){
     const x=s.x,pts=[[-630,lane],[-510,lane],[-395,y],[-180,y],[180,y],[395,y],[510,lane],[630,lane]].map(p=>shift(p,x));
     tracks.push({id:s.code+"-loop-"+lane,kind:"loop",points:pts});

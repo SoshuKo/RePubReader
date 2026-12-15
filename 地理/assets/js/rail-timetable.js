@@ -67,16 +67,17 @@ const RailTimetable = {build: function build(lines,ST,BT){
   }
  }
  return result.sort((a,b)=>a.events[0].dep-b.events[0].dep);
-}, journey: function journey(trains,from,to,minute,ordinary=false){
+}, journey: function journey(trains,from,to,minute,ordinary=false,scheduled=(t)=>t){
  const canonical=n=>({"ナラター":"イラー中央","マラゼイ":"アーケイ中央"}[n]||n);
  from=canonical(from);to=canonical(to);
  if(from===to)return [];
  let best=new Map([[from,{arr:minute,legs:[]}]]),answer=null;
  for(let round=0;round<8;round++){
   const next=new Map(best);
-  for(const tr of trains){
-   if(tr.type==="freight"||ordinary&&!["local","brt","airport"].includes(tr.type))continue;
+  for(const original of trains){
+   if(original.type==="freight"||ordinary&&!["local","brt","airport"].includes(original.type))continue;
    for(let day=0;day<=2;day++){
+    const tr=scheduled(original,day);
     let boarding=null;const offset=day*1440;
     for(let i=0;i<tr.events.length;i++){
      const e=tr.events[i];if(!e.stop)continue;const key=canonical(e.name), prior=best.get(key);

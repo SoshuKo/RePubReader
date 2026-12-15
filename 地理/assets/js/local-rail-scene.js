@@ -1,5 +1,16 @@
 function stableAttributes(el,attrs){const previous=el._railAttributes||(el._railAttributes=Object.create(null));for(const [key,value] of Object.entries(attrs)){const v=String(value);if(previous[key]!==v){el.setAttribute(key,v);previous[key]=v}}}
 function stableOrder(layer,nodes){const old=layer._railOrder||[];if(old.length===nodes.length&&old.every((n,i)=>n===nodes[i]))return;if(typeof layer.insertBefore==="function"&&typeof layer.removeChild==="function"){const wanted=new Set(nodes);for(const n of old)if(!wanted.has(n)&&n.parentNode===layer)layer.removeChild(n);for(let i=0;i<nodes.length;i++){const n=nodes[i],at=layer.children[i]||null;if(at!==n)layer.insertBefore(n,at)}}else layer.replaceChildren(...nodes);layer._railOrder=nodes.slice()}
+// The body silhouette is painted before individual shaded panels, so SVG
+// antialiasing cannot expose scenery through the closed skin at panel seams.
+function stockHull(points){
+ const ps=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ function half(q){const o=[];for(const p of q){while(o.length>=2&&cross(o.at(-2),o.at(-1),p)<=1e-9)o.pop();o.push(p)}return o.slice(0,-1)}
+ return half(ps).concat(half(ps.reverse()));
+}
+function stockView(A,B,C){
+ const v=[B[0]*C[1]-C[0]*B[1],C[0]*A[1]-A[0]*C[1],A[0]*B[1]-B[0]*A[1]];
+ return v[2]<0?v.map(x=>-x):v;
+}
 // Dimensioned solid KLV-9 shell; immutable geometry and cached projected faces.
 const klvMeshes=new WeakMap();
 function buildKLV9Mesh(design,mc,panUp=true){
@@ -58,18 +69,28 @@ function paintKLV9(g,svg,at,type,flip,design,panUp=true){
  const s=flip?-1:1,O=at(0,0,0),X=at(s,0,0),Y=at(0,s,0),Z=at(0,0,1),A=X.map((v,i)=>v-O[i]),B=Y.map((v,i)=>v-O[i]),C=Z.map((v,i)=>v-O[i]);
  stableAttributes(g,{transform:"translate("+O.map(v=>v.toFixed(6)).join(" ")+")","data-stock-model":"klv9-solid-v2","data-pantograph":mc?"none":panUp?"raised":"lowered"});
  const key=[...A,...B,...C].map(v=>v.toFixed(6)).join("|")+"|"+variant+"|"+flip;if(g._meshKey===key)return g;g._meshKey=key;
- const view=[B[0]*C[1]-C[0]*B[1],C[0]*A[1]-A[0]*C[1],A[0]*B[1]-B[0]*A[1]];if(view[2]<0)for(let i=0;i<3;i++)view[i]=-view[i];
+ const view=stockView(A,B,C);
  const dot=(a,b)=>a.reduce((v,q,i)=>v+q*b[i],0),project=p=>[A[0]*p[0]+B[0]*p[1]+C[0]*p[2],A[1]*p[0]+B[1]*p[1]+C[1]*p[2]],fmt=p=>p.map(v=>v.toFixed(5)).join(" "),nodes=g._meshNodes||(g._meshNodes=new Map()),visible=[];
+ let skin=nodes.get("closed-skin");
+ if(!skin){skin=svg("polygon");nodes.set("closed-skin",skin);}
+ const skinSource=mesh.filter(f=>f.id.startsWith("shell-")||f.id==="cab-front"||f.id.startsWith("gangway-end-"));
+ stableAttributes(skin,{points:stockHull(skinSource.flatMap(f=>f.pts.map(project))).map(fmt).join(" "),fill:design.livery.body,
+  "fill-opacity":1,"data-stock-shell":"opaque"});
+ visible.push({group:skin,layer:.5,depth:0,id:"closed-skin"});
  for(const f of mesh){if(dot(f.n,view)<=1e-7)continue;let group=nodes.get(f.id);if(!group){group=svg("g");nodes.set(f.id,group);stableAttributes(group,{"data-part":f.id});group.parts=[]}
   const parts=[f,...f.details];for(let i=0;i<parts.length;i++){const p=parts[i],tag=p.image?"image":p.open?"polyline":"polygon";let node=group.parts[i];if(!node){node=svg(tag);group.parts[i]=node;group.append(node)}
    if(p.image)stableAttributes(node,{href:"assets/railway/"+p.image,x:p.x,y:p.y,width:p.w,height:p.h,preserveAspectRatio:"none",transform:"matrix("+fmt([...project(p.u),...project(p.v),...project(p.origin)])+")"});
-   else stableAttributes(node,{points:p.pts.map(q=>fmt(project(q))).join(" "),fill:p.fill,stroke:p.stroke,"stroke-width":p.sw*Math.hypot(...C),"stroke-linecap":"round","stroke-linejoin":"round"});
+   else {
+    const solid=i===0&&p.fill!=="none",seal=solid&&p.stroke==="none";
+    stableAttributes(node,{points:p.pts.map(q=>fmt(project(q))).join(" "),fill:p.fill,stroke:seal?p.fill:p.stroke,
+     "fill-opacity":1,"stroke-width":(seal?.022:p.sw)*Math.hypot(...C),"stroke-linecap":"round","stroke-linejoin":"round"});
+   }
   }
   visible.push({group,layer:f.layer,depth:f.pts.reduce((v,p)=>v+dot(p,view),0)/f.pts.length,id:f.id});
  }
  visible.sort((a,b)=>a.layer-b.layer||a.depth-b.depth||a.id.localeCompare(b.id));stableOrder(g,visible.map(v=>v.group));return g;
 }
-const RailStockRenderer={attributes:stableAttributes,order:stableOrder,paintKLV9};
+const RailStockRenderer={attributes:stableAttributes,order:stableOrder,paintKLV9,hull:stockHull,view:stockView};
 // Physical rail/overhead assembly shared by the Tsapa and local dioramas.
 const RailTrackAssembly=(()=>{
  const ballast="#8c8d82",sleeper="#5d5e56",steel="#424b49",head="#b9bcb5",
@@ -103,7 +124,7 @@ function mountLocal(model,fleet,els,cfg){
  const aspect=960/350,baseW=460,gauge=model.spec.gaugeMm/1000,continuous=!!cfg.stations,alignment=continuous&&model.alignment;let x=0,y=15,z=1,view="oblique",target="",last="",latest=[0,0,false],P,rolling,minZoom,windowBounds=null,signalLamps=[],branchMode=false,overviewCenter=null;const carNodes=new Map();const trackBounds=model.tracks.map(t=>({t,lo:Math.min(...t.points.map(p=>p[0])),hi:Math.max(...t.points.map(p=>p[0]))}));
  const choices=new Map([["station",[0,15]],["west",cfg.west],["lead",cfg.lead],...model.roads.map(r=>[r.id,model.nodes[r.id]])]);if(cfg.east)choices.set("east",cfg.east);if(continuous){for(const o of model.observed||[])choices.set(o.id,o.p);for(const st of cfg.stations)choices.set(st.code,[st.x-cfg.km*1000,7]);for(const o of [...(model.spec.branch.observation||[{id:"DT-East",p:model.nodes["DT-East"]}]),...(model.spec.south?.observation||[])])choices.set(o.id,o.p);}
  function option(e,v,t){if(!e)return;const o=document.createElement("option");o.value=v;o.textContent=t;e.append(o)}
- if(continuous){for(const st of cfg.stations)option(els.place,st.code,st.name+"駅");for(const o of [...(model.spec.branch.observation||[{id:"DT-East",label:"デルタイ・テンカン国方面"}]),...(model.spec.south?.observation||[])])option(els.place,o.id,o.label);for(const o of model.observed||[])option(els.place,o.id,o.label);for(const r of model.roads)option(els.place,r.id,r.id+" 留置線")}else{option(els.place,"station","駅構内");option(els.place,"west",cfg.westName+"方面");if(cfg.east)option(els.place,"east",cfg.eastName+"方面");option(els.place,"lead","車庫連絡線");for(const [i,r] of model.roads.entries())option(els.place,r.id,"留置"+(i+1)+"番線");}option(els.place,"free","自由移動");option(els.place,"overview","全体");
+ if(continuous){for(const st of cfg.stations)option(els.place,st.code,st.name+"駅");for(const o of [...(model.spec.branch.observation||[{id:"DT-East",label:"デルタイ・テンカン国方面"}]),...(model.spec.south?.observation||[])])option(els.place,o.id,o.label);for(const o of model.observed||[])option(els.place,o.id,o.label);for(const r of model.roads)option(els.place,r.id,r.id+" 留置線")}else{option(els.place,"station","駅構内");option(els.place,"west",cfg.westName+"方面");if(cfg.east)option(els.place,"east",cfg.eastName+"方面");option(els.place,"lead","車庫連絡線");for(const [i,r] of model.roads.entries())option(els.place,r.id,"留置"+(i+1)+"番線");}option(els.place,"free","自由移動");
  option(els.follow,"","自由移動");for(const u of [...fleet.units,...fleet.reserves].filter(u=>u.pool==="domestic"))option(els.follow,u.id,u.id);for(const u of model.followUnits||[])option(els.follow,u.id,u.name||u.id);
  if(els.position){els.position.min=String(lo);els.position.max=String(hi)}if(els.km){els.km.min=String(cfg.km+lo/1000);els.km.max=String(cfg.km+hi/1000)}
  function polygon(g,ps,fill,stroke="none"){add(g,"polygon",{points:ps.map(p=>fmt(P(...p))).join(" "),fill,stroke,"stroke-width":.18})}
@@ -248,4 +269,4 @@ function mountLocal(model,fleet,els,cfg){
  if(typeof SceneGestures!=="undefined")SceneGestures.install(root,g=>{const old=z,next=clamp(z*g.scale,minZoom,8),ratio=next/old,[dx,dy]=SceneGestures.shift(root,g,ratio);z=next;if(els.zoom){if(next>=1)SceneGestures.setZoom(els.zoom,next);else els.zoom.value="1";}if(target&&!g.dx&&!g.dy){refresh();return}if(alignment&&windowBounds?.overview){const oldCenter=overviewCenter||P(x,y),p=[oldCenter[0]+dx,oldCenter[1]+dy];target="";els.follow.value="";els.place.value="free";if(baseW/z>3500){overviewCenter=p;refresh();return}const near=alignment.nearestMap(p.map(v=>v/alignment.mapScale));branchMode=near.branch;overviewCenter=null;manual(near.x,near.y);return}const o=P(x,y),px=P(x+1,y),py=P(x,y+1),a=[px[0]-o[0],px[1]-o[1]],b=[py[0]-o[0],py[1]-o[1]],det=a[0]*b[1]-a[1]*b[0];if(Math.abs(det)<1e-6){manual(x+dx,y+dy);return}manual(x+(dx*b[1]-dy*b[0])/det,y+(a[0]*dy-a[1]*dx)/det)},()=>place(continuous?cfg.stations[0].code:"station"),true);
  return {sync,place,stop};
 }
-const LocalRailScene={mount:mountLocal,trackAssembly:RailTrackAssembly};if(typeof module!=="undefined")module.exports=LocalRailScene;
+const LocalRailScene={mount:mountLocal,trackAssembly:RailTrackAssembly,stock:RailStockRenderer};if(typeof module!=="undefined")module.exports=LocalRailScene;
