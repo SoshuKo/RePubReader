@@ -41,10 +41,10 @@ if(sharedUrban){
  borderView.setSharedFocus(q=>{
   if(!sharedUrban.owns(q.x))return false;
   const [x,y]=sharedUrban.toDetail(q.x,q.y),place=StationScene.sharedPlaces[q.place];
-  return switchShared("border","metro1",()=>{metro1View.normal();if(place&&!q.unit){metro1View.selectPlace(place)}else metro1View.focus(x,y,q.unit,Math.max(1,q.zoom),q.camera)});
+  return switchShared("border","metro1",()=>{metro1View.normal();if(place&&!q.unit){metro1View.selectPlace(place)}else metro1View.focus(x,y,q.unit,Math.max(1,q.zoom*(960/4.15)/460),q.camera)});
  });
  metro1View.setShared({...sharedUrban,kmEnd:sharedUrban.end+Math.round(borderModel.spec.chainageKm*1000),
-  leave:q=>switchShared("metro1","border",()=>borderView.focus(q.x,q.y,q.unit||"",q.zoom,q.camera)),
+  leave:q=>switchShared("metro1","border",()=>borderView.focus(q.x,q.y,q.unit||"",Math.min(8,q.zoom*460/(960/4.15)),q.camera)),
   openLine:code=>{if(code==="overview"||byCode.has(code))switchShared("metro1","border",()=>borderView.place(code))}
  },borderModel.stations.filter(s=>!StationScene.sharedPlaces[s.code]));
 }
