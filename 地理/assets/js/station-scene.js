@@ -7,30 +7,57 @@ const StationScene={
  select(code,mode,a){
   if(mode==="metro"){if(a.metro1&&/^M1-[0-6]$/.test(code))return {key:"metro1",place:code};if(a.metro2&&/^M2-[0-4]$/.test(code))return {key:"metro2",place:code};return null}
   if(code==="27"&&a.arkei&&a.metro2)return {key:"metro2",place:"arkei"};
-  const shared=StationScene.sharedPlaces[code];if(shared&&a.metro1)return {key:"metro1",place:shared};
+  const shared=code==="23"&&a.gij?"gijeikini":StationScene.sharedPlaces[code];if(shared&&a.metro1)return {key:"metro1",place:shared};
   if(a.border&&(a.urban&&["20","05"].includes(code)||["30","D0","31","32","33","34"].includes(code)||a.mountain&&["29","2A","2B","2C","2D","2E","2F"].includes(code)||a.central&&["22","23","24","25","26","27","28"].includes(code)))return {key:"border",place:code};
   if(a.rail&&["0A","70","71","72","73","74"].includes(code))return {key:"rail",place:code};
   const local={"29":"radeiki","30":"havareiki","34":"yashaan","D0":"darfley"}[code];return local&&a[local]?{key:local,place:"station"}:null;
  },
  sharedUrban(engine,model,trips){
   if(!model?.urban||!model?.central||!engine?.nodes.has("MD-station"))return null;
-  const base=Math.round(model.spec.chainageKm*1000),origin=engine.nodes.get("MD-station"),end=model.urban.end,edge=end+100;
+  const base=Math.round(model.spec.chainageKm*1000),origin=engine.nodes.get("MD-station"),end=model.urban.end,w=model.central,gij=w.stations?.find(s=>s.code==="23"),extension=!!(gij&&model.tracks&&model.elevation&&w.laneY),gijX=extension?gij.x-base:end,edge=extension?gijX+1800:end+100,drawEnd=edge+(extension?350:0);
   const toDetail=(x,y)=>[engine.mainlineAxis(x+base),y+origin[1]],toCommon=(x,y)=>[engine.mainlineX(x)-base,y-origin[1]],owns=x=>x<=edge;
+  // Inherit existing central chainage/grade; the local urban elevation datum is
+  // anchored at Maridia, rather than introducing a vertical step at the join.
+  const datum=extension?model.elevation(end,0):0;
+  const surfaceZ=x=>x<=end||!extension?engine.mainlineSurface(engine.mainlineAxis(x+base))[2]:origin[2]+model.elevation(x,0)-datum;
+  const project=p=>[...toDetail(...p),surfaceZ(p[0])];
+  const tracks=[];
+  if(extension)for(const src of model.tracks.filter(q=>/^CE-[+-]?1-[01]$/.test(q.id))){
+   const lane=Number(src.id.at(-1)),dir=src.id.startsWith("CE--")?-1:1,old=engine.tracks.find(q=>q.id==="MD-main-HV-"+(dir===1?"D":"U"));
+   if(!lane&&!old)throw Error("Missing Maridia running track "+dir);
+   const lo=lane?w.lo:toCommon(...old.points.at(-1))[0],points=[];
+   for(let i=1;i<src.points.length;i++){const a=src.points[i-1],b=src.points[i],l=Math.max(lo,a[0]),h=Math.min(drawEnd,b[0]);if(h<=l)continue;
+    const n=Math.ceil((h-l)/25);
+    for(let j=0;j<=n;j++){if(j===0&&points.length)continue;const x=l+(h-l)*j/n,f=(x-a[0])/(b[0]-a[0]);points.push(project([x,a[1]+(b[1]-a[1])*f]))}
+   }
+   if(points.length>1)tracks.push({...src,kind:"external",points});
+  }
+  if(extension&&tracks.length!==4)throw Error("Incomplete central four-track geometry");
+  const platforms=extension?model.platforms.filter(p=>String(p.id).startsWith("23-")).map(p=>({...p,x:toDetail(p.x,p.y)[0],y:p.y+origin[1],z:surfaceZ(p.x),length:p.length||model.spec.platformLength||340})):[],
+   places={...StationScene.sharedPlaces,...(extension?{"23":"gijeikini"}:{})},
+   maxX=engine.mainlineAxis(edge+base),detailStart=engine.mainlineAxis(end+base),detailEnd=engine.mainlineAxis(drawEnd+base),
+   stationX=engine.mainlineAxis(gijX+base),centerY=origin[1]+2.1;
+  function localZ(x){return surfaceZ(toCommon(x,centerY)[0])}
+  function location(x){const v=toCommon(x,centerY)[0];return Math.abs(v-gijX)<180?"ギジェイキニ駅（幹線）":v<gijX?"ハヴァレイキ線 マリディア―ギジェイキニ":"ハヴァレイキ線 ギジェイキニ―ティナレイキ"}
+  const signalSource=(x0,x1)=>extension&&model.control?(model.control.nearbySignals(toCommon(x0,0)[0],toCommon(x1,0)[0],false)||[]).filter(s=>s.id.startsWith("CE-")&&s.x>=w.lo&&s.x<=drawEnd).map(s=>({...s,p:project([s.x,s.y])})):[];
+  let frameKey="",raw=[],signalKey="",signalCache=new Map();
+  function source(day,t){const k=day+":"+t;if(k!==frameKey){frameKey=k;raw=w.frame(t,day)}return raw}
+  function aspect(day,t,id){const k=day+":"+Math.floor(t);if(k!==signalKey){signalKey=k;signalCache=new Map()}if(!signalCache.has(id))signalCache.set(id,model.control.liveAspect?model.control.liveAspect(id,Math.floor(t),source(day,Math.floor(t))).aspect:model.control.aspect(id,Math.floor(t)).aspect);return signalCache.get(id)}
+  function supply(day,t,x,y){if(!extension||!model.control)return "";const [cx,cy]=toCommon(x,y),q=model.control.liveSupply?.(t,day,cx,cy);return q?"　｜　幹線給電 "+q.district+"　推定 "+Math.round(q.voltage)+" V・"+Math.round(q.kw)+" kW":""}
   const byTrip=new Map(trips.map(t=>[t.id,t])),typeNames={local:"普通",semi:"区間特急",rapid:"急行",airport:"空港急行",limited:"特急"};
   function toState(s,t){
    const trip=byTrip.get(s.tripId),run=model.central.runs.find(r=>r.id===s.tripId),events=run?.events||trip?.events||[],delay=trip?model.operatingDelay?.(trip)||0:0;
    const i=events.findIndex((e,i)=>i<events.length-1&&t>=e.arr*60+delay&&t<events[i+1].arr*60+delay),a=events[Math.max(0,i)],b=events[Math.max(0,i)+1];
-   const project=p=>{const [x,y]=toDetail(...p);return [x,y,engine.mainlineSurface(x)[2]]};
-   return {...s,mainline:true,physicalUnit:s.unit,kind:s.speed>.1?"run":"dwell",typeName:trip?.name||typeNames[trip?.type]||"幹線",from:a?.name||"マリディア",to:b?.name||"マリディア",delaySeconds:delay,actualDeparture:a?a.dep*60+delay:t,actualArrival:b?b.arr*60+delay:t,p:project(s.p),cars:s.cars.map((c,i)=>{const u=c.u,physicalU=[u[0],u[1],0],p=project(c.p);return {...c,p,physicalU,u:[engine.mainlineAxis(c.p[0]+base+u[0])-p[0],u[1],0],family:"KLV-9",type:i===0||i===s.cars.length-1?"Mc":"M",flip:i===s.cars.length-1}})};
+   return {...s,mainline:true,physicalUnit:s.unit,kind:s.speed>.1?"run":"dwell",typeName:trip?.name||typeNames[trip?.type]||"幹線",from:a?.name||"マリディア",to:b?.name||"マリディア",delaySeconds:delay,actualDeparture:a?a.dep*60+delay:t,actualArrival:b?b.arr*60+delay:t,p:project(s.p),cars:s.cars.map((c,i)=>{const u=c.u,p=project(c.p),q=project([c.p[0]+u[0],c.p[1]+u[1]]),physicalU=[u[0],u[1],q[2]-p[2]];return {...c,p,physicalU,u:q.map((v,i)=>v-p[i]),family:"KLV-9",type:i===0||i===s.cars.length-1?"Mc":"M",flip:i===s.cars.length-1}})};
   }
   // Fill only Maridia's existing central handoff/dwell states, never replace a detailed state.
   function supplement(day,t,states){
    const used=new Set(states.map(s=>s.unit)),extra=[];
-   for(const s of model.central.frame(t,day)){if(s.p[0]<end-2960||!owns(s.p[0])||used.has(s.unit)||!s.tripId)continue;extra.push(toState(s,t));used.add(s.unit)}
+   for(const s of source(day,t)){if(s.p[0]<end-2960||s.p[0]>drawEnd||used.has(s.unit)||!s.tripId)continue;extra.push(toState(s,t));used.add(s.unit)}
    return states.concat(extra);
   }
   function outside(day,t,unit){const s=model.frame(t,day).find(q=>q.unit===unit);return s&&!owns(s.p[0])?s:null}
-  return {end,edge,owns,toDetail,toCommon,supplement,outside};
+  return {end,edge,owns,toDetail,toCommon,supplement,outside,extension,places,maxX,detailStart,detailEnd,stationX,centerY,tracks,platforms,localZ,location,signalSource,aspect,supply};
  },
  sharedArkei(engine,model,design){
   const c=engine?.data.transfer_link?.connection,j=engine?.nodes.get("HV-MZ-J"),w=model?.central;
