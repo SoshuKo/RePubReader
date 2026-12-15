@@ -13,7 +13,7 @@ let checks=0;const ok=(v,m)=>{assert(v,m);checks++};
 assert.deepStrictEqual(model.stations.map(s=>s.code),
  ["0E","40","41","42","43","45","27"]);checks++;
 assert.deepStrictEqual(model.stations.map(s=>s.x),
- [0,42400,63200,85000,116300,166460,186860]);checks++;
+ [0,42400,63200,85000,116300,216620,237020]);checks++;
 for(const st of model.stations){
  const expected=st.code==="27"?[647,424]:network.ST[st.code];
  assert.deepStrictEqual(model.alignment.stationMap[st.code],expected,st.code+" map coordinate");
@@ -26,7 +26,7 @@ for(const st of model.stations){
  ok(Math.hypot(p[0]-expected[0],p[1]-expected[1])<1e-9,"trace station "+st.code);
 }
 // The signal box is not a passenger station.
-ok(model.signalBox.code==="44"&&model.signalBox.x===141380,"signal box chainage");
+ok(model.signalBox.code==="44"&&model.signalBox.x===166460,"signal box chainage");
 ok(!model.stations.some(s=>s.code==="44"),"signal box not a station");
 ok(!model.platforms.some(p=>p.id.startsWith("44-")),"signal box has no platform");
 ok(model.observations.some(o=>o.id==="SR-signalbox"),"signal box selectable as facility");
@@ -102,10 +102,10 @@ for(let t=0;t<86400;t+=60){
 ok(frameSamples===1440,"all-day samples");
 
 // Control, power and ATS.
-ok(control.blocks.length===748,"blocks "+control.blocks.length);
+ok(control.blocks.length===950,"blocks "+control.blocks.length);
 ok(Math.max(...control.blocks.map(b=>b.length))<=500,"block length");
-ok(control.signals.length===748,"signals");
-ok(control.districts.length===19,"power districts");
+ok(control.signals.length===950,"signals");
+ok(control.districts.length===24,"power districts");
 const power=control.powerAudit(0,300);
 ok(power.over===0&&power.minVoltage>=1200,"power audit "+JSON.stringify(power));
 ok(control.brakingDistance(100,0)>600&&control.allowedSpeedKmh(500,0)<100,"ATS limits");
@@ -128,14 +128,14 @@ const stopPlan=dispatch.setScenario("signalStop");
 ok(stopPlan.signalStop.stopEnd-stopPlan.signalStop.stopStart===120,"two minute signal stop");
 const stopped=model.frame((stopPlan.signalStop.stopStart+stopPlan.signalStop.stopEnd)/2,0)
  .find(s=>s.tripId==="seran-down-720");
-ok(stopped&&stopped.speed===0&&Math.abs(stopped.p[0]-141380)<1e-6,"signal stop at signal box");
+ok(stopped&&stopped.speed===0&&Math.abs(stopped.p[0]-166460)<1e-6,"signal stop at signal box");
 dispatch.setScenario("normal");
 
 // Map position uses the same physical unit and trace.
 const down=trips.find(t=>t.id==="seran-down-720");
 const mapPos=model.mapPosition(0,830*60,down);
 ok(mapPos&&mapPos.unit===model.unitFor(0,down.id),"map position unit");
-ok(mapPos.from==="マリアネイ"&&mapPos.to==="ハリアネイ","map position section");
+ok(mapPos.from==="ハリアネイ"&&mapPos.to==="ギリディウネイ","map position section");
 
 // Station-scene routing: Seran-only stations unconditional, shared
 // stations only when the Seran line is preferred.
@@ -189,7 +189,7 @@ for(const st of model.stations){
 for(const id of ["SR-depot-0E","SR-depot-27","SR-signalbox","SR-maria-boundary","SR-44-D-loop"]){
  view.place(id);ok(els.place.value===id,"place "+id);ok(!walk(els.root,"text").length,"no scene text "+id);
 }
-view.seekMain(141380);ok(view.navState().main&&view.navState().maxMeters===186860,"seek signal box");
+view.seekMain(166460);ok(view.navState().main&&view.navState().maxMeters===237020,"seek signal box");
 els.km.value="85.000";els.km.emit("change");
 ok(Math.abs(+els.root.attrs["data-camera-x"]-85000)<1e-6,"km input");
 let followCases=0;
@@ -203,9 +203,9 @@ for(const unit of ["SR-01","SR-03","SR-R01"]){
  }
 }
 ok(followCases>=6,"follow cases "+followCases);
-view.place("42");view.sync(0,815*60,true);
+view.place("42");view.sync(0,796*60,true);
 const beforeCars=new Map(walk(els.root,"g").filter(g=>g.attrs["data-car"]).map(g=>[g.attrs["data-car"],g]));
-view.sync(0,815*60+1,true);
+view.sync(0,796*60+1,true);
 const afterCars=new Map(walk(els.root,"g").filter(g=>g.attrs["data-car"]).map(g=>[g.attrs["data-car"],g]));
 let retained=0;for(const [id,node] of beforeCars)if(afterCars.get(id)===node)retained++;
 ok(retained>0,"car nodes retained "+retained);

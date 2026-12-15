@@ -366,7 +366,7 @@ const KmrtCorridor=(()=>{
     const cy=y+(laneY(cx,dir,service)-laneY(x,dir,service));
     const dy=(laneY(cx+1,dir,service)-laneY(cx-1,dir,service))/2,mag=Math.hypot(1,dy);
     out.push({id:unit+"-"+(i+1),p:[cx,cy],u:[1/mag,dy/mag],family:familyName,
-     type:fam.types[i],panUp:fam.panCars.has(i+1)&&(speed>0.1||!/留置|予備/.test(status||""))});
+     type:fam.types[i],panUp:!fam.panCars.has(i+1)?null:(speed>0.1||!/留置|予備/.test(status||""))});
    }
    return out;
   }
@@ -431,11 +431,26 @@ const KmrtCorridor=(()=>{
    if(terminal==="20")return null; // coupled portion is at Triport, outside this scene
    const idx=slotMap[role.id]?.[terminal]??0;
    const p=slotPositions[terminal][idx%slotPositions[terminal].length];
-   const status=terminal==="64"?"ゴネイキ車両基地留置":"ビライツァ車両基地留置";
-   return {unit,tripId:null,service:"reserve",dir:1,p,speed:0,accel:0,status,
+   let status=terminal==="64"?"ゴネイキ車両基地留置":"ビライツァ車両基地留置";
+   let pos=p,speed=0;
+   const move=180,st=S.get(terminal);
+   const throatX=terminal==="64"?depotX-160:bilDepotX-160;
+   const depotPath=(from,to,f)=>{
+    if(f<0.55){const g=smooth(f/0.55);return [from[0]+(throatX-from[0])*g,from[1]]}
+    const g=smooth((f-0.55)/0.45);
+    return [throatX+(to[0]-throatX)*g,from[1]+(to[1]-from[1])*g];
+   };
+   if(next&&startTerminal(next.run)===terminal&&t>=effectiveStart(next.run)+delayOf(next.run.id)-move&&t<effectiveStart(next.run)+delayOf(next.run.id)){
+    const f=(t-(effectiveStart(next.run)+delayOf(next.run.id)-move))/move;
+    pos=depotPath(p,[st.x,laneY(st.x,next.run.dir,next.run.service)],f);status="出庫回送";speed=8;
+   }else if(prev&&endTerminal(prev.run)===terminal&&t>=effectiveEnd(prev.run)+delayOf(prev.run.id)&&t<effectiveEnd(prev.run)+delayOf(prev.run.id)+move){
+    const f=(t-(effectiveEnd(prev.run)+delayOf(prev.run.id)))/move;
+    pos=depotPath(p,[st.x,laneY(st.x,prev.run.dir,prev.run.service)],1-f);status="入庫回送";speed=8;
+   }
+   return {unit,tripId:null,service:"reserve",dir:1,p:pos,speed,accel:0,status,
     track:(terminal==="64"?"ゴネイキ車両基地 KM-G":"ビライツァ車両基地 KM-B")+(idx+1),
     trackId:(terminal==="64"?"KM-G":"KM-B")+(idx+1),station:terminal,delaySeconds:0,waitReason:"",
-    cars:kmCars(unit,p[0],p[1],1,0,status)};
+    cars:kmCars(unit,pos[0],pos[1],1,speed,status)};
   }
   const frameCache={key:"",value:[]};
   function frame(t,day=0){

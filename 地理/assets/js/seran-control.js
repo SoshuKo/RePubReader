@@ -46,7 +46,7 @@ const SeranControl=(()=>{
       start:e.arr*60+model.delayAt(run,st.x-run.dir*1)-60,end:e.dep*60+model.delayAt(run,st.x+run.dir*1)+30,points:[[st.x-420,y],[st.x+420,y]],kind:"station"});
     }
    }
-   // Depot throat routes for seran-pool and Frikau units at terminals.
+   // Depot throat routes for Seran pool units at terminals.
    for(const unit of model.allUnits){
     const role=model.roleForUnit(day,unit);if(!role)continue;
     for(const {run} of model.jobsForUnit(day,unit)){

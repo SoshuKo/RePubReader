@@ -1,10 +1,12 @@
-// Seran line (Seran-sen): Seran Central to Arkei Central (186.86 km,
-// 7 passenger stations plus the Kinono desert signal box).  The current
-// timetable and rail-network distances are authoritative; the older
-// source lists the Haria--Giridiunei section as 50.16 km on each side of
-// the signal box (237.02 km in total), which does not match the current
-// network total, so the discrepancy is recorded in the design document
-// and the current 186.86 km is modelled.  Ordinary trains only, formed
+// Seran line (Seran-sen): Seran Central to Arkei Central (237.02 km,
+// 7 passenger stations plus the Kinono desert signal box).  The source
+// lists the Haria--Giridiunei section as 50.16 km on each side of the
+// signal box (237.02 km in total).  A map-trace audit (2026-12-16,
+// calibrated against the Havareiki/Tsapa sections) confirmed the source
+// total matches the canonical map scale (0.725 km/px vs the calibration
+// median 0.698), while the former network total of 186.86 km did not
+// (0.572 km/px, and 0.445 km/px on the Haria--Giridiunei section), so
+// the map-based source distance is modelled.  Ordinary trains only, formed
 // of the domestic-common KLV-9 four-car units (SR pool).
 const SeranCorridor=(()=>{
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -26,8 +28,8 @@ const SeranCorridor=(()=>{
  // coast design, Marianei 380 m matches the KMRT design and Arkei 150 m
  // matches the Havareiki design datum.
  const elevationKnots=[[0,15],[42400,60],[63200,140],[85000,380],[116300,430],
-  [141380,470],[166460,320],[186860,150]];
- const signalBox={code:"44",name:"キノノ砂漠信号場",x:141380};
+  [166460,470],[216620,320],[237020,150]];
+ const signalBox={code:"44",name:"キノノ砂漠信号場",x:166460};
 
  function create(network,trips,klvDesign){
   const line=network.lines.find(l=>l.name==="セラン線");
@@ -37,7 +39,7 @@ const SeranCorridor=(()=>{
   }));
   for(const st of stations)st.elevation=elevationKnots.find(k=>k[0]===st.x)?.[1];
   const S=new Map(stations.map(s=>[s.code,s])),marks=stations.map(s=>s.x),span=marks.at(-1);
-  if(stations.length!==7||span!==186860)throw Error("Seran station chainage mismatch: "+stations.length+" stations, "+span+" m");
+  if(stations.length!==7||span!==237020)throw Error("Seran station chainage mismatch: "+stations.length+" stations, "+span+" m");
   const spec={station:"seran",name:"セラン線",chainageKm:0,lengthM:span,gaugeMm:klvDesign.gauge_mm,
    voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,platformLength:180,clearance:30,
    designSpeedKmh:100,vertical:{datumM:0}};
@@ -76,7 +78,7 @@ const SeranCorridor=(()=>{
    if(Math.abs(x-signalBox.x)<900)return "station";
    if(x<63200)return "farmland";       // wet coastal plain inland from Seran
    if(x<116300)return "woodland";      // rising inland belt toward Marianei
-   if(x<166460)return "desert";        // Kinono desert section
+   if(x<216620)return "desert";        // Kinono desert section
    return "steppe";                    // dry inland approach to Arkei
   }
 
@@ -507,7 +509,7 @@ const SeranCorridor=(()=>{
     const cy=y+(laneY(cx,dir,"seran",run)-laneY(x,dir,"seran",run));
     const dy=(laneY(cx+1,dir,"seran",run)-laneY(cx-1,dir,"seran",run))/2,mag=Math.hypot(1,dy);
     out.push({id:unit+"-"+(i+1),p:[cx,cy],u:[1/mag,dy/mag],family:family.familyName,
-     type:family.types[i],panUp:family.panCars.has(i+1)&&(speed>0.1||!/留置|予備/.test(status||""))});
+     type:family.types[i],panUp:!family.panCars.has(i+1)?null:(speed>0.1||!/留置|予備/.test(status||""))});
    }
    return out;
   }

@@ -10,7 +10,7 @@ const SeranDispatch=(()=>{
    delay5:{label:"普通 セラン中央始発＋5分",tripId:"seran-down-360",seconds:300},
    delay10:{label:"普通 セラン中央始発＋10分",tripId:"seran-down-360",seconds:600},
    delay20:{label:"普通 セラン中央始発＋20分",tripId:"seran-down-360",seconds:1200},
-   signalStop:{label:"普通 キノノ砂漠信号場 信号停止（2分）",tripId:"seran-down-720",stopSeconds:120,stopX:141380}
+   signalStop:{label:"普通 キノノ砂漠信号場 信号停止（2分）",tripId:"seran-down-720",stopSeconds:120,stopX:166460}
   };
   let current="normal",summary={scenario:"normal",affected:[],maxDelay:0};
   const sections=model.stations.length-1;

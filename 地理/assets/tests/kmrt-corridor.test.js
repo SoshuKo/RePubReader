@@ -221,6 +221,31 @@ ok(+els.root.attrs.viewBox.split(" ")[2]<+beforeZoom.split(" ")[2],"wheel zoom")
 els.root.emit("pointerdown");els.root.emit("pointermove",{clientX:540});els.root.emit("pointerup");
 ok(els.place.value==="free","drag free move");
 
+// Depot entry/exit is a continuous 180 s movement, never a teleport:
+// sample every unit at 10 s intervals and bound the position jump.
+{
+ let prevPos=new Map(),maxJump=0,depotMoves=0;
+ for(let t=4*3600;t<=23*3600;t+=10){
+  const cur=new Map();
+  for(const s of model.frame(t,0)){
+   cur.set(s.unit,s.p);
+   if(s.status==="入庫回送"||s.status==="出庫回送")depotMoves++;
+   const q=prevPos.get(s.unit);
+   if(q)maxJump=Math.max(maxJump,Math.hypot(s.p[0]-q[0],s.p[1]-q[1]));
+  }
+  prevPos=cur;
+ }
+ ok(depotMoves>0,"depot movements modelled "+depotMoves);
+ ok(maxJump<600,"no teleport, max 10s jump "+maxJump.toFixed(1)+" m");
+}
+// Pantographs exist only on equipped cars (KLV-F12 cars 2 and 3);
+// non-equipped cars carry panUp === null so no lowered frame is drawn.
+{
+ const s=model.frame(450*60,0).find(q=>q.cars.length===4);
+ ok(s,"sample formation");
+ assert.deepStrictEqual(s.cars.map(c=>c.panUp===null),[true,false,false,true]);checks++;
+}
+
 console.log({checks,stations:model.stations.length,trips:model.runs.length,counts,
  units:model.allUnits.length,blocks:control.blocks.length,districts:control.districts.length,
  power:{peakKw:Math.round(power.peakKw),minVoltage:Math.round(power.minVoltage),over:power.over},

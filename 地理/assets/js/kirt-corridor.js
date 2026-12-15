@@ -321,7 +321,7 @@ const KirtCorridor=(()=>{
     const dy=(laneY(cx+1,dir,family===families.lrp?"kirt":"")-laneY(cx-1,dir,family===families.lrp?"kirt":""))/2;
     const mag=Math.hypot(1,dy);
     out.push({id:unit+"-"+(i+1),p:[cx,cy],u:[1/mag,dy/mag],family:family===families.lrp?"LRP-20000-5000":"KLV-9",
-     type:family.types[i],panUp:family.panCars.has(i+1)&&(speed>0.1||!/留置|予備/.test(status||""))});
+     type:family.types[i],panUp:!family.panCars.has(i+1)?null:(speed>0.1||!/留置|予備/.test(status||""))});
    }
    return out;
   }
