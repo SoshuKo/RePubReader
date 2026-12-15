@@ -1,6 +1,9 @@
 // The existing 3-D model owns the detailed scene of every shared urban location.
 const StationScene={
  sharedPlaces:{"20":"M1-0","05":"yila","22":"maridia"},
+ // Station identities remain distinct even when the physical scene is shared.
+ interchanges:[["20","M1-0"],["05","M1-1"],["27","M2-0"]],
+ stationLabel(code,lines){const pair=StationScene.interchanges.find(p=>p.includes(code));if(!pair)return null;const find=id=>{const line=lines.find(l=>l.stations.some(s=>s[2]===id)),s=line?.stations.find(s=>s[2]===id);return s?{code:id,name:s[0],line:id.startsWith("M")?line.name:"幹線"}:null};const own=find(code),other=find(pair.find(id=>id!==code));return own&&other?{own,other}:null},
  select(code,mode,a){
   if(mode==="metro"){if(a.metro1&&/^M1-[0-6]$/.test(code))return {key:"metro1",place:code};if(a.metro2&&/^M2-[0-4]$/.test(code))return {key:"metro2",place:code};return null}
   if(code==="27"&&a.arkei&&a.metro2)return {key:"metro2",place:"arkei"};
