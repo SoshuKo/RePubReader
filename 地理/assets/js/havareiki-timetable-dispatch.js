@@ -20,6 +20,7 @@ const HavareikiTimetableDispatch=(()=>{
   // reservations are ordered here. Parallel simultaneous movements stay parallel.
   const yards=new Map();for(const r of c.routes||[]){if(!byJob.has(r.trip))continue;const w=windows.get(r.trip);w[0]=Math.min(w[0],r.start);w[1]=Math.max(w[1],r.end);if(!yards.has(r.name))yards.set(r.name,[]);yards.get(r.name).push({trip:r.trip,enter:r.start,release:r.end})}
   for(const rs of yards.values())resource(rs);
+  for(const pair of c.maridiaProtection||[])resource(pair);
   function edge(a,b,gap){if(a===b)return;const key=a+"\0"+b;const old=constraints.get(key);if(!old||gap<old.gap)constraints.set(key,{a,b,gap})}
   // Preserve the published order and existing headway, allowing only unused slack.
   for(const rs of resources)for(let i=0;i<rs.length;i++){const a=rs[i];for(let j=i+1;j<rs.length;j++){const b=rs[j];if(b.trip!==a.trip&&b.enter>=a.release-eps){edge(a.trip,b.trip,Math.max(0,b.enter-a.release));break}}}
