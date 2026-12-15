@@ -44,3 +44,39 @@ test("whole-line signal frame is valid; active work protects both directions and
  assert(full.control.nearSubstations(0,20000,false).length>=1);
  assert(full.control.nearSubstations(514300,544300,false).length>=1);
 });
+
+const Replay=require(p+"js/havareiki-corridor-replay.js"),Bridge=require(p+"js/havareiki-operation-bridge.js");
+const real=Bridge.create(n,full,fleet,k,tr,ret,Replay);
+test("one controller stops the map marker and consist, then releases that same train",()=>{
+ const plan=real.forDay(0);
+ assert.deepEqual(plan.audit.issues,[]);assert.deepEqual(plan.audit.overlaps,[]);assert.equal(plan.audit.completed,plan.audit.trains);
+ const samples=plan.audit.todayHoldExamples||plan.audit.holdExamples.filter(q=>q.start>=0);
+ let p0=null,t0=0;
+ for(const q of samples){t0=q.start+.003;const current=real.get(0,t0*60);
+  p0=current.trains.find(s=>s.id===q.id&&s.phase==="held");if(p0)break;}
+ if(!p0)for(let t=320;t<1440;t+=.5){p0=real.get(0,t*60).trains.find(s=>s.phase==="held");if(p0){t0=t;break;}}
+ assert(p0,"a real hold example exists");
+ const snap=real.frame(t0*60,0).find(s=>s.unit===p0.unit),map=real.mapPosition(0,t0*60,{id:p0.tripId});
+ assert.equal(snap.speed,0);assert.equal(map.speed,0);assert(map.waitReason);
+ const nose=Math.max(...snap.cars.map(c=>c.p[0]+(c.design?.length||k.length_m)/2));
+ const tail=Math.min(...snap.cars.map(c=>c.p[0]-(c.design?.length||k.length_m)/2));
+ if(p0.direction==="down")assert(nose<=p0.xKm*1000+1e-5);
+ else assert(tail>=p0.xKm*1000-1e-5);
+ let released=false;
+ for(let t=t0+.1;t<Math.min(t0+180,1600);t+=.4){const s=real.get(0,t*60).trains.find(v=>v.id===p0.id);if(s?.phase==="running"&&s.speed>0){released=true;break;}}
+ assert(released,"the held train resumes");
+ const tr0=tr.find(t=>t.id===p0.tripId);if(tr0){
+   const a=real.actualTrip(0,tr0);
+   assert(a.events.some((e,i)=>Math.abs(e.arr-tr0.events[i].arr)>.01||Math.abs(e.dep-tr0.events[i].dep)>.01));
+ }
+});
+test("nonzero work day keeps protection, and work stock cannot run without its group lock",()=>{
+ const day=1,job=maint.schedule[day],t=(job.start+job.end)/2;
+ const plan=real.forDay(day),snap=real.get(day,t*60);
+ assert(snap.possessions.length>=1);
+ const rendered=real.frame(t*60,day).find(s=>s.unit===job.vehicle.id);
+ if(plan.workApproved){
+  assert(snap.possessions.every(w=>w.status==="active"));
+  for(const b of snap.blocks.filter(b=>b.possessionIds.length))assert.equal(b.aspect,"red");
+ }else assert.match(rendered.status,/基地待機/);
+});

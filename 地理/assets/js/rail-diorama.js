@@ -166,22 +166,29 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   const segments=[];
   for(const e of engine.edges.values()){const ps=edgePoints(e.a,e.b,coords,yard);if(!ps)continue;for(let i=1;i<ps.length;i++){const c=clip(ps[i-1],ps[i],range);if(c){const fullA=ps[i-1],fullB=ps[i],L=dist(fullA,fullB),lo=dist(fullA,c[0]),hi=dist(fullA,c[1]),cuts=[lo];if(lineSide)for(let j=Math.floor(lo/5+1)*5;j<hi-1e-7;j+=5)if(j-lo>1e-7)cuts.push(j);cuts.push(hi);for(let j=1;j<cuts.length;j++)if(cuts[j]-cuts[j-1]>1e-7)segments.push({a:mix(fullA,fullB,cuts[j-1]/L),b:mix(fullA,fullB,cuts[j]/L),id:e.id,e})}}}
   // Ballast, sleepers and both rails share exactly the same centreline.
-  const trackPaths=new Map(),wirePaths=new Map();
+  const trackPaths=new Map(),wirePaths=new Map(),assembly=typeof RailTrackAssembly!=="undefined"?RailTrackAssembly:null;
   function batch(map,key,d,attrs){let p=map.get(key);if(!p){p={d:[],attrs};map.set(key,p)}p.d.push(d)}
   function batchLine(map,a,b,color,w){batch(map,color+"|"+w,"M"+fmt(P(...a))+"L"+fmt(P(...b)),{stroke:color,"stroke-width":w,fill:"none","stroke-linecap":"round"})}
   function flush(g,map){for(const p of map.values())g.append(svg("path",{...p.attrs,d:p.d.join("")}))}
-  function segment(g,a,b){const L=dist(a,b);if(L<1e-7)return;const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],off=(p,d,z=0)=>[p[0]+n[0]*d,p[1]+n[1]*d,z];
-   batch(trackPaths,"ballast","M"+[off(a,-1.7,-.16),off(b,-1.7,-.16),off(b,1.7,-.16),off(a,1.7,-.16)].map(p=>fmt(P(...p))).join("L")+"Z",{fill:"#8c8d82"});
-   const step=scale>3?1.15:1.7;for(let s=.45;s<L;s+=step){const p=mix(a,b,s/L);batchLine(trackPaths,off(p,-1.21,-.045),off(p,1.21,-.045),"#5d5e56",Math.max(.6,scale*.20))}
-   for(const d of [-railGauge/2,railGauge/2]){batchLine(trackPaths,off(a,d,0),off(b,d,0),"#424b49",Math.max(.8,scale*.16));batchLine(trackPaths,off(a,d,0),off(b,d,0),"#b9bcb5",Math.max(.35,scale*.045))}
+  function segment(g,a,b){const L=dist(a,b);if(L<1e-7)return;
+   const common=assembly?.section(a,b),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]];
+   const point=common?.point||((d,s=0,z=0)=>[a[0]+u[0]*d+n[0]*s,a[1]+u[1]*d+n[1]*s,z]);
+   const bed=common?.bed||[point(0,-1.7,-.16),point(L,-1.7,-.16),point(L,1.7,-.16),point(0,1.7,-.16)];
+   batch(trackPaths,"ballast","M"+bed.map(p=>fmt(P(...p))).join("L")+"Z",{fill:assembly?.ballast||"#8c8d82"});
+   const step=scale>3?1.15:1.7;
+   for(let s=.45;s<L;s+=step)batchLine(trackPaths,point(s,-1.21,-.045),point(s,1.21,-.045),assembly?.sleeper||"#5d5e56",Math.max(.6,scale*.20));
+   for(const d of [-railGauge/2,railGauge/2]){
+    batchLine(trackPaths,point(0,d),point(L,d),assembly?.steel||"#424b49",Math.max(.8,scale*.16));
+    batchLine(trackPaths,point(0,d),point(L,d),assembly?.head||"#b9bcb5",Math.max(.35,scale*.045));
+   }
   }
   for(const {a,b} of segments)segment(rails,a,b);flush(rails,trackPaths);
   rails.setAttribute("data-edges",[...new Set(segments.map(s=>s.id))].join(" "));
   const contact=car.design_contact_wire_height_mm/1000,seenPoles=new Set();
   function wire(a,b){
    const L=dist(a,b);if(L<.01)return;
-   batchLine(wirePaths,[...a,contact],[...b,contact],"#626c66",.65);
-   batchLine(wirePaths,[...a,contact+.65],[...b,contact+.65],"#8a9288",.55);
+   batchLine(wirePaths,[...a,contact],[...b,contact],assembly?.contact||"#626c66",.65);
+   batchLine(wirePaths,[...a,contact+.65],[...b,contact+.65],assembly?.messenger||"#8a9288",.55);
    const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]];
    for(let d=lineSide?((8-(Math.min(a[0],b[0])%8))%8):4;d<L;d+=8){const p=mix(a,b,d/L);batchLine(wirePaths,[...p,contact],[...p,contact+.65],"#92988f",.42)}
    for(let d=lineSide?((35-(Math.min(a[0],b[0])%35))%35):5;d<L;d+=35){const p=mix(a,b,d/L),side=[p[0]-n[0]*3.3,p[1]-n[1]*3.3],key=side.map(x=>Math.round(x*2)).join("|");if(seenPoles.has(key))continue;seenPoles.add(key);
