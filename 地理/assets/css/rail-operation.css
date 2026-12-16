@@ -93,3 +93,7 @@
  #sharedScenePanel .op-follow label{min-width:0}
  #sharedScenePanel .op-follow select{max-width:100%;width:100%}
 }
+
+.rail-sound-toggle{min-height:36px;padding:6px 14px;border-radius:999px;cursor:pointer;font-size:13px}
+.rail-sound-toggle.rail-sound-on{font-weight:700}
+@media(max-width:760px){.rail-sound-toggle{min-height:40px;width:100%}}
