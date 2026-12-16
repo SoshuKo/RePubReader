@@ -122,6 +122,6 @@ const RailLCD=(()=>{
   dialog.addEventListener("close",()=>{t=null;key="";if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});});
   return {open(train,m){t=train;minute=m;returnFocus=document.activeElement;if(!dialog.open)dialog.showModal();render(true);},update(train,m){if(dialog.open&&t?.id===train?.id){minute=m;render();}},close(){if(dialog.open)dialog.close();}};
  }
- return {mount,karabal,station,line,model,ardiaName,numberDisplay};
+ return {mount,karabal,station,line,model,ardiaName,numberDisplay,translate,brand};
 })();
 if(typeof module!=="undefined")module.exports=RailLCD;

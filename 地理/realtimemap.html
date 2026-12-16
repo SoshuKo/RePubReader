@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="assets/css/transport.css?v=2">
 <link rel="stylesheet" href="assets/css/rail-operation.css?v=107">
 <link rel="stylesheet" href="assets/css/rail-lcd.css?v=5">
+<link rel="stylesheet" href="assets/css/rail-departure-board.css?v=2">
 <script>if(new URLSearchParams(location.search).get("preview")==="train"){document.documentElement.dataset.homeTrainPreview="true";window.__repubAnalytics=true}</script>
 <style>
 html[data-home-train-preview],html[data-home-train-preview] body{margin:0;padding:0;width:100%;height:100%;min-width:0;overflow:hidden;background:#e5e6de}
@@ -30,7 +31,8 @@ html[data-home-train-preview] body > :not(#homeTrainScene){display:none!importan
 <script defer src="assets/js/rail-timetable.js?v=recovery055"></script>
 <script defer src="assets/js/parishes.js"></script>
 <script defer src="assets/js/rail-lcd-data.js?v=2"></script>
-<script defer src="assets/js/rail-lcd.js?v=5"></script>
+<script defer src="assets/js/rail-lcd.js?v=6"></script>
+<script defer src="assets/js/rail-departure-board.js?v=2"></script>
 <script defer src="assets/js/rail-operation-data.js?v=1"></script>
 <script defer src="assets/js/rail-operation.js?v=091"></script>
 <script defer src="assets/js/rail-dispatch.js?v=2"></script>
@@ -109,7 +111,7 @@ html[data-home-train-preview] body > :not(#homeTrainScene){display:none!importan
 <script defer src="assets/js/shared-scene-navigation.js?v=108"></script>
 <script defer src="assets/js/rail-coordination.js?v=085"></script>
 <script defer src="assets/js/shared-scene-overlap.js?v=108"></script>
-<script defer src="assets/js/transport.js?v=109"></script>
+<script defer src="assets/js/transport.js?v=110"></script>
 <script defer src="assets/js/home-train-preview.js?v=2"></script>
 </head>
 <body>
@@ -184,6 +186,7 @@ html[data-home-train-preview] body > :not(#homeTrainScene){display:none!importan
 </article></section>
 </main>
 <dialog id="trainLCD" aria-labelledby="lcdTitle"><div class="lcd-controls"><strong id="lcdTitle">車内案内表示</strong><label>表示言語<select id="lcdLanguage"><option value="ja">日本語</option><option value="ar">アルディア語</option><option value="k">カラバル語</option></select></label><button type="button" id="lcdClose">閉じる</button></div><div class="lcd-screen" data-language="ja"><div class="lcd-content"></div></div></dialog>
+<dialog id="stationBoard" aria-labelledby="boardTitle"><div class="lcd-controls"><strong id="boardTitle">駅の発車標</strong><label>方面<select id="boardDirection"></select></label><label>表示言語<select id="boardLanguage"><option value="ja">日本語</option><option value="ar">アルディア語</option><option value="k">カラバル語</option></select></label><button type="button" id="boardClose">閉じる</button></div><div class="lcd-screen board-screen" data-language="ja"><header class="board-header"><div class="board-station"><h2 id="boardStation"></h2><p id="boardCaption"></p></div><time id="boardClock" class="lcd-num board-clock"></time></header><div class="board-content"></div></div></dialog>
 <footer class="shell footer"><span>カラベイ教導国　地理・交通資料</span><a href="assets/docs/カラベイの交通.txt">交通設定資料</a><a href="../index.html">RePubS</a></footer>
 <noscript><p>地図の操作と乗換検索にはJavaScriptが必要です。<a href="assets/docs/カラベイ_鉄道ダイヤ.txt">時刻表</a></p></noscript>
 </body></html>
