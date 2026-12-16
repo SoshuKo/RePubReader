@@ -9,6 +9,7 @@
 // the map-based source distance is modelled.  Ordinary trains only, formed
 // of the domestic-common KLV-9 four-car units (SR pool).
 const SeranCorridor=(()=>{
+ const yard=typeof RailYard!=="undefined"?RailYard:require("./rail-yard.js");
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -32,7 +33,7 @@ const SeranCorridor=(()=>{
  const signalBox={code:"44",name:"キノノ砂漠信号場",x:166460};
 
  function create(network,trips,klvDesign){
-  const line=network.lines.find(l=>l.name==="セラン線");
+  const line=(network.geometryLines||network.lines).find(l=>l.name==="セラン線");
   if(!line)throw Error("Seran line is missing from rail-network.js");
   const stations=line.stations.map(([name,mark,code],i)=>({
    name,mark,code,x:Math.round(line.segments.slice(0,i).reduce((s,a)=>s+a[0],0)*1000)
@@ -42,7 +43,7 @@ const SeranCorridor=(()=>{
   if(stations.length!==7||span!==237020)throw Error("Seran station chainage mismatch: "+stations.length+" stations, "+span+" m");
   const spec={station:"seran",name:"セラン線",chainageKm:0,lengthM:span,gaugeMm:klvDesign.gauge_mm,
    voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,northUp:true,platformLength:180,clearance:30,
-   designSpeedKmh:100,vertical:{datumM:0}};
+   designSpeedKmh:115,vertical:{datumM:0}};
 
   // --- Alignment: source-map trace + metric engineering axis -------------
   const poly=ps=>{const cum=[0];for(let i=1;i<ps.length;i++)cum.push(cum.at(-1)+dist(ps[i],ps[i-1]));return {ps,cum,len:cum.at(-1)}};
@@ -87,10 +88,10 @@ const SeranCorridor=(()=>{
    mass:klvDesign.loaded_mass_t*1000,accel:0.55,brake:0.65,cap:100/3.6,
    continuousKw:klvDesign.motors*klvDesign.continuous_motor_kw,
    types:klvDesign.formation,panCars:new Set([2]),familyName:"KLV-9"};
-  function profile(D,T,v0,v1){
+  function profile(D,T,v0,v1,cap){
    const a=family.accel,b=family.brake;
    function phases(v){const A=v>=v0?a:-b,B=v1>=v?a:-b,t1=(v-v0)/A,t3=(v1-v)/B,t2=T-t1-t3;return {t1,t2,t3,A,B,d:(v0+v)*t1/2+v*t2+(v+v1)*t3/2}}
-   let lo=0,hi=Math.min(family.cap,(T+v0/a+v1/b)/(1/a+1/b));
+   let lo=0,hi=Math.min(cap,(T+v0/a+v1/b)/(1/a+1/b));
    if(phases(lo).t2<-1e-7||phases(hi).t2<-1e-7||phases(lo).d>D+1e-4||phases(hi).d<D-1e-4)
     throw Error("Seran speed profile infeasible "+JSON.stringify({D,T,v0,v1}));
    for(let i=0;i<56;i++){const v=(lo+hi)/2;if(phases(v).d<D)lo=v;else hi=v}
@@ -112,7 +113,11 @@ const SeranCorridor=(()=>{
     stop:e.stop,v:e.stop?0:0}));
    const parts=[];
    for(let i=1;i<nodes.length;i++){const a=nodes[i-1],b=nodes[i],D=Math.abs(b.x-a.x),T=b.arr-a.dep;
-    parts.push({from:a.code,to:b.code,a,b,D,T,start:a.dep,end:b.arr,curve:profile(D,T,a.v,b.v)});}
+    // The two Kinono sections were remeasured after the timetable was
+    // set. Their existing times require 112.84 km/h, below KLV-9's limit.
+    const kinono=(a.code==="43"&&b.code==="45")||(a.code==="45"&&b.code==="43");
+    const cap=kinono?Math.min(115,klvDesign.max_speed_kmh)/3.6:family.cap;
+    parts.push({from:a.code,to:b.code,a,b,D,T,start:a.dep,end:b.arr,curve:profile(D,T,a.v,b.v,cap)});}
    const run={id:trip.id+"#0",tripId:trip.id,trip,service:"seran",family,dir,events,nodes,parts,
     legIndex:0,start:nodes[0].dep,end:nodes.at(-1).arr,
     entryArr:nodes[0].arr,exitDep:nodes.at(-1).dep,
@@ -340,17 +345,11 @@ const SeranCorridor=(()=>{
   for(const code of terminals){
    const st=S.get(code),d=depotSpec[code];
    const count=slotCount[code]+d.extra;
-   const baseX=st.x+d.side*1250;
+   const baseX=yard.depotBase(st.x,d.side,count);
    const ys=Array.from({length:count},(_,i)=>28+i*6);
    depotRoads[code]={baseX,ys,count,name:d.name,side:d.side};
-   addTrack("SR-"+code+"-depot-lead","throat",
-    [...curve(st.x+d.side*620,baseX,12.2,28,24),[baseX+d.side*330,28]]);
-   ys.forEach((y,i)=>{
-    const x0=d.side>0?baseX:baseX-330,x1=d.side>0?baseX+330:baseX;
-    addTrack("SR-"+code+"-G"+(i+1),"storage",[[x0,y],[x1,y]]);
-   });
-   for(let i=1;i<ys.length;i++)
-    addTrack("SR-"+code+"-ladder-"+i,"throat",curve(baseX-d.side*(160-i*12),baseX+d.side*40,ys[i-1],ys[i],18));
+   yard.layOut(addTrack,curve,"SR-"+code,st.x,baseX,d.side,
+    ys.map((y,i)=>({id:"SR-"+code+"-G"+(i+1),y})));
   }
   for(const st of stations){
    const length=st.mark==="hub"?220:st.mark==="rapid"?200:st.code==="42"?180:160;
@@ -366,31 +365,12 @@ const SeranCorridor=(()=>{
    }
   }
 
-  // Shared-station premises: the other lines serving the same station
-  // are drawn inside the same station area (own track pair + platforms),
-  // so switching the route filter never makes the station lose lines.
-  // Other-line pair inside the same premises. The pair is straight
-  // through the platforms, then bends away along the other line's true
-  // map heading (relDeg = other down heading - host down heading, from
-  // the source map) and continues 1.5 km into the inter-station
-  // sections; the other line's actual trains are injected onto it by
-  // transport.js via sharedPremises, so it is never a decorative stub.
-  const sharedPremises=[];
-  function otherLine(cx,id,yDown,relDeg,other,code,lineColor){
-   const rel=relDeg*Math.PI/180,dirSign=Math.cos(rel)<0?-1:1;
-   const bend=d=>12*Math.sin(rel)*Math.tanh(Math.max(0,Math.abs(d)-400)/700)*Math.sign(d);
-   for(const [suffix,y] of [["D",yDown],["U",yDown+4.2],["D-loop",yDown-8],["U-loop",yDown+12.2]]){
-    const points=[];for(let h=-1500;h<=1500;h+=75)points.push([cx+h,y+bend(h*dirSign)]);
-    addTrack(id+"-"+suffix,"boundary",points,{locked:true,otherLine:other});
-   }
-   platforms.push({id:id+"-D-plat",x:cx,y:yDown,edgeSide:-1,length:220,lineColor});
-   platforms.push({id:id+"-U-plat",x:cx,y:yDown+4.2,edgeSide:1,length:220,lineColor});
-   sharedPremises.push({code,other,cx,yDown,relDeg});
-  }
-  otherLine(0,"SR-0E-XCOAST",27,87.4,"coast","0E","#244ca3");
-  otherLine(0,"SR-0E-XKIRT",-31.2,101.8,"kirt","0E","#5754a3");
-  otherLine(span,"SR-27-XHV",27,86.6,"trunk","27","#31834e");
-  sharedPremises.push({code:"42",other:"kmrt",cx:mariaX,yDown:0,relDeg:75.1});
+  const sharedPremises=[
+   {code:"0E",other:"coast",cx:0,yDown:45,relDeg:87.4},
+   {code:"0E",other:"kirt",cx:0,yDown:-53,relDeg:101.8},
+   {code:"27",other:"trunk",cx:span,yDown:42,relDeg:86.6},
+   {code:"42",other:"kmrt",cx:mariaX,yDown:32,relDeg:75.1}
+  ];
   const stationPositions=Object.fromEntries(stations.map(s=>[s.code,[s.x,2.1]]));
   function addRoad(id,label,p){roads.push({id,label});nodes[id]=p}
   for(const code of terminals){
@@ -428,7 +408,7 @@ const SeranCorridor=(()=>{
    facilities.equipment.push({x:d.side>0?d.baseX+345:d.baseX-379,y:30,w:34,d:22,h:9,kind:"gantry"});
    facilities.equipment.push({x:x0+70,y:outerY+9,w:18,d:8,h:3.2,kind:"charger"});
    facilities.sites.push({id:"SR-depot-"+code,
-    switches:d.ys.map((y,i)=>({x:d.baseX-d.side*(60-i*12),y}))});
+    switches:d.ys.slice(0,-1).map((y,i)=>({x:d.baseX-d.side*(d.ys.length-1-i)*65,y}))});
   }
   facilities.surfaces.push({x:signalBox.x-320,y:-30,w:640,d:14,kind:"ballast"});
   facilities.buildings.push({x:signalBox.x-40,y:20,w:80,d:10,h:5,kind:"shed"});
@@ -572,6 +552,8 @@ const SeranCorridor=(()=>{
    if(role)return role.runs.map(run=>({run,role}));
    return [];
   }
+  const yardPaths=new Map(terminals.map(code=>[code,yard.pathFinder(
+   tracks.filter(track=>!track.otherLine&&track.kind!=="boundary"),S.get(code).x)]));
   function slotState(unit,role,t,jobs){
    if(jobs.some(j=>actualStart(j.run)<=t&&t<actualEnd(j.run)))return null;
    const prevIdx=jobs.map((j,i)=>actualEnd(j.run)<=t?i:-1).reduce((a,b)=>Math.max(a,b),-1);
@@ -583,30 +565,29 @@ const SeranCorridor=(()=>{
    const st=S.get(terminal);
    let p=slot.p,status=depotSpec[terminal].name+"留置";
    const move=180;
-   const throatX=depotRoads[terminal].baseX-depotRoads[terminal].side*160;
-   const depotPath=(from,to,f)=>{
-    if(f<0.55){const g=smooth(f/0.55);return [from[0]+(throatX-from[0])*g,from[1]]}
-    const g=smooth((f-0.55)/0.45);
-    return [throatX+(to[0]-throatX)*g,from[1]+(to[1]-from[1])*g];
-   };
+   const search=yardPaths.get(terminal);
+   const depotPath=(a,b,f)=>{const path=search(a,b);return path?{path,f}:null};
+   let movement=null;
    if(next&&t>=actualStart(next.run)-move&&t<actualStart(next.run)){
     const f=(t-(actualStart(next.run)-move))/move;
     const target=[st.x,laneY(st.x,next.run.dir,next.run.service,next.run)];
-    p=depotPath(slot.p,target,f);status="出庫回送";
+    movement=depotPath(slot.p,target,f);status="出庫回送";
    }else if(prev&&t>=actualEnd(prev.run)){
     const shift=moveShift.get(key)||0,inStart=actualEnd(prev.run)+shift;
     const from=[st.x,laneY(st.x,prev.run.dir,prev.run.service,prev.run)];
     if(t<inStart){p=from;status="入庫待機"}
     else if(t<inStart+move){
      const f=(t-inStart)/move;
-     p=depotPath(slot.p,from,1-f);status="入庫回送";
+     movement=depotPath(slot.p,from,1-f);status="入庫回送";
     }
    }
-   return {unit,tripId:null,service:role.pool,dir:next?.run.dir||prev?.run.dir||1,p,
+   const cars=carsFor(unit,p[0],p[1],1,status.includes("回送")?8:0,status,null);
+   const placement=movement?yard.at(movement.path,movement.f,cars):{p,cars};
+   return {unit,tripId:null,service:role.pool,dir:next?.run.dir||prev?.run.dir||1,...placement,
     speed:status.includes("回送")?8:0,accel:0,status,
     track:depotSpec[terminal].name+" "+slot.track,trackId:slot.track,station:terminal,
     delaySeconds:0,waitReason:"",
-    cars:carsFor(unit,p[0],p[1],1,status.includes("回送")?8:0,status,null)};
+   };
   }
   function frame(t,day=0){
    const key=revision+":"+day+":"+t;

@@ -189,14 +189,11 @@ for(const [name,m] of Object.entries(models)){
     name+" overview station markers");
  ok(control.signals.length>m.spec.lengthM/600,name+" signal density "+control.signals.length);
 }
-// Shared stations carry the other lines' platforms in the same premises.
-const sharedPlatforms={
- coast:["CB-05-XHV-D-plat","CB-05-XKIRT-D-plat","CB-0E-XKIRT-D-plat","CB-0E-XSERAN-D-plat","CB-0A-XTSAPA-D-plat"],
- kirt:["KI-05-XCOAST-D-plat","KI-05-XHV-D-plat","KI-0E-XCOAST-D-plat","KI-0E-XSERAN-D-plat"],
- seran:["SR-0E-XCOAST-D-plat","SR-0E-XKIRT-D-plat","SR-27-XHV-D-plat"]
-};
-for(const [name,ids] of Object.entries(sharedPlatforms))
- for(const id of ids)ok(models[name].platforms.some(p=>p.id===id),name+" shared platform "+id);
+// Shared station links are specifications. Their geometry and exact
+// formation positions are tested after assembly in shared-premises.test.
+for(const [name,m] of Object.entries(models))
+ for(const premise of m.sharedPremises)
+  ok(m.stations.some(s=>s.code===premise.code&&s.x===premise.cx),name+" shared station "+premise.code);
 // Orientation vs canonical map (1428x1005 px, x east, y south):
 // station map coordinates must match the traced endpoints, and the
 // scene is north-up (world coordinates are already map-oriented), so
@@ -234,25 +231,6 @@ for(const [name,ids] of Object.entries(sharedPlatforms))
   const w=waters.reduce((best,r)=>Math.abs(r.x+210-st.x)<Math.abs(best.x+210-st.x)?r:best);
   ok(Math.sign(w.y+w.d/2-2.1)===side,code+" port water sea side");
   ok(w.seaSide===side,code+" seaSide recorded");
- }
-}
-// Shared premises: every other-line platform has a continuous track
-// pair extending at least 1.4 km each way (no decorative truncated
-// stub), with the other line's line colour on the platform.
-for(const [name,m] of Object.entries(models)){
- for(const premise of m.sharedPremises||[]){
-  const tracks=m.tracks.filter(t=>t.otherLine===premise.other&&
-   Math.abs(t.points[Math.floor(t.points.length/2)][0]-premise.cx)<200);
-  if(premise.yDown===0)continue; // trains share host mains (Maria/Bilaytsa)
-  ok(tracks.length>=2,name+" "+premise.code+" other-line pair "+premise.other);
-  for(const t of tracks){
-   const xs=t.points.map(p=>p[0]);
-   ok(Math.min(...xs)<=premise.cx-1400&&Math.max(...xs)>=premise.cx+1400,
-    name+" "+t.id+" continuous into inter-station sections");
-  }
-  const plats=m.platforms.filter(p=>Math.abs(p.x-premise.cx)<1&&p.lineColor&&
-   Math.abs(p.y-premise.yDown)<6);
-  ok(plats.length>=2,name+" "+premise.code+" other-line platforms coloured");
  }
 }
 console.log("geometry-left-hand checks",checks);

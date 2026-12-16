@@ -13,7 +13,7 @@ const KmrtView=(()=>{
    observations:model.observations,
    followUnits:model.allUnits,
    scenery:true,
-   facilityStatus:"ゴネイキ車両基地・ビライツァ車両基地（KIRT共用）・セラン線/BRT接続境界（鎖錠）"
+   facilityStatus:"ゴネイキ車両基地・ビライツァ共用車両基地・キラティ乗換"
   });
   return view;
  }

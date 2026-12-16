@@ -3,6 +3,7 @@
 // deliberately excluded from this passenger stage; the freight lead at
 // Bilaytsa is shown only as locked existing infrastructure.
 const KirtCorridor=(()=>{
+ const yard=typeof RailYard!=="undefined"?RailYard:require("./rail-yard.js");
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -96,12 +97,16 @@ const KirtCorridor=(()=>{
   addTrack("KI-53-KMRT-U","boundary",[[bilaytsa+760,21.2],...curve(bilaytsa+80,bilaytsa-520,21.2,12.2).slice(1)]);
   // Existing Bilaytsa freight-station lead, locked for the passenger stage.
   addTrack("KI-53-FRT-lead","freight",[...curve(bilaytsa-900,bilaytsa-250,0,-30),[bilaytsa+900,-30]],{locked:true,wire:false,freight:true});
-  addTrack("KI-53-FRT-2","freight",[[bilaytsa-250,-36],[bilaytsa+900,-36]],{locked:true,wire:false,freight:true});
+  addTrack("KI-53-FRT-2","freight",[...curve(bilaytsa-160,bilaytsa+100,-30,-36),[bilaytsa+900,-36]],{locked:true,wire:false,freight:true});
   // Bilaytsa passenger depot: lead, six 300 m roads, inspection and washing.
-  const depotX=bilaytsa+1050,depotRoadY=[28,34,40,46,52,58];
-  addTrack("KI-53-depot-lead","throat",[...curve(bilaytsa+620,depotX,12.2,28),[depotX+330,28]]);
-  depotRoadY.forEach((y,i)=>addTrack("KI-D"+(i+1),"storage",[[depotX,y],[depotX+330,y]]));
-  for(let i=1;i<depotRoadY.length;i++)addTrack("KI-depot-ladder-"+i,"throat",curve(depotX-160+i*24,depotX+40,depotRoadY[i-1],depotRoadY[i],18));
+  const depotRoadY=[28,34,40,46,52,58],depotX=yard.depotBase(bilaytsa,1,depotRoadY.length);
+  yard.layOut(addTrack,curve,"KI-53",bilaytsa,depotX,1,
+   depotRoadY.map((y,i)=>({id:"KI-D"+(i+1),y})));
+  for(const code of ["05","0E"]){
+   const cx=S.get(code).x;
+   addTrack("KI-"+code+"-turnback-west","crossover",curve(cx-820,cx-560,4.2,0));
+   addTrack("KI-"+code+"-turnback-east","crossover",curve(cx+560,cx+820,4.2,0));
+  }
   // Platforms.  Intermediate 160 m, terminals 220 m, Bilaytsa 300 m so the
   // future KMRT portion can be attached without rebuilding the station.
   for(const st of stations){
@@ -118,31 +123,13 @@ const KirtCorridor=(()=>{
    }
   }
 
-  // Shared-station premises: the other lines serving the same station
-  // are drawn inside the same station area (own track pair + platforms),
-  // so switching the route filter never makes the station lose lines.
-  // Other-line pair inside the same premises. The pair is straight
-  // through the platforms, then bends away along the other line's true
-  // map heading (relDeg = other down heading - host down heading, from
-  // the source map) and continues 1.5 km into the inter-station
-  // sections; the other line's actual trains are injected onto it by
-  // transport.js via sharedPremises, so it is never a decorative stub.
-  const sharedPremises=[];
-  function otherLine(cx,id,yDown,relDeg,other,code,lineColor){
-   const rel=relDeg*Math.PI/180,dirSign=Math.cos(rel)<0?-1:1;
-   const bend=d=>12*Math.sin(rel)*Math.tanh(Math.max(0,Math.abs(d)-400)/700)*Math.sign(d);
-   for(const [suffix,y] of [["D",yDown],["U",yDown+4.2],["D-loop",yDown-8],["U-loop",yDown+12.2]]){
-    const points=[];for(let h=-1500;h<=1500;h+=75)points.push([cx+h,y+bend(h*dirSign)]);
-    addTrack(id+"-"+suffix,"boundary",points,{locked:true,otherLine:other});
-   }
-   platforms.push({id:id+"-D-plat",x:cx,y:yDown,edgeSide:-1,length:220,lineColor});
-   platforms.push({id:id+"-U-plat",x:cx,y:yDown+4.2,edgeSide:1,length:220,lineColor});
-   sharedPremises.push({code,other,cx,yDown,relDeg});
-  }
-  otherLine(0,"KI-05-XCOAST",27,80.3,"coast","05","#244ca3");
-  otherLine(0,"KI-05-XHV",38.2,-37.0,"trunk","05","#31834e");
-  otherLine(span,"KI-0E-XCOAST",27,-14.4,"coast","0E","#244ca3");
-  otherLine(span,"KI-0E-XSERAN",-31.2,-101.8,"seran","0E","#bd3434");
+  const sharedPremises=[
+   {code:"05",other:"coast",cx:0,yDown:45,relDeg:80.3},
+   {code:"05",other:"trunk",cx:0,yDown:-37,relDeg:-37},
+   {code:"0E",other:"coast",cx:span,yDown:45,relDeg:-14.4},
+   {code:"0E",other:"seran",cx:span,yDown:-51,relDeg:-101.8},
+   {code:"53",other:"kmrt",cx:bilaytsa,yDown:0,relDeg:-26.9}
+  ];
   const stationPositions=Object.fromEntries(stations.map(s=>[s.code,[s.x,2.1]]));
   function addRoad(id,label,p){roads.push({id,label});nodes[id]=p}
   depotRoadY.forEach((y,i)=>addRoad("KI-D"+(i+1),"ビライツァ車両基地 "+(i+1)+"番線",[depotX+165,y]));
@@ -176,7 +163,7 @@ const KirtCorridor=(()=>{
     {x:depotX-120,y:62,w:18,d:8,h:3.2,kind:"charger"},
     {x:bilaytsa+620,y:-48,w:42,d:10,h:3,kind:"container"}
    ],
-   sites:[{id:"KI-depot",switches:depotRoadY.map((y,i)=>({x:depotX-60+i*24,y}))}],
+   sites:[{id:"KI-depot",switches:depotRoadY.slice(0,-1).map((y,i)=>({x:depotX-(depotRoadY.length-1-i)*65,y}))}],
    stock:[]
   };
   facilities.equipment.push({kind:"metroEntrance",x:150,y:-26,w:14,d:6,lineColor:"#95539a"}); // 地下鉄1号線ナラター乗換入口
@@ -192,8 +179,8 @@ const KirtCorridor=(()=>{
   }
   const trackIdAt=(x,dir,service)=>{
    if((service==="kirt"||service==="alinar")&&Math.abs(x-bilaytsa)<300)return dir>0?"KI-53-D-loop":"KI-53-U-loop";
-   if(service==="kirt"&&x<300)return "KI-05-D-loop";
-   if(service==="kirt"&&x>span-300)return "KI-0E-D-loop";
+   if(service==="kirt"&&x<300)return dir>0?"KI-05-D-loop":"KI-05-U-loop";
+   if(service==="kirt"&&x>span-300)return dir>0?"KI-0E-D-loop":"KI-0E-U-loop";
    return dir>0?"KI-D-main":"KI-U-main";
   };
 
@@ -293,7 +280,7 @@ const KirtCorridor=(()=>{
    return null;
   }
   const reserves=[
-   {unit:"KT-R01",family:families.lrp,p:[depotX+90,40],track:"KI-D3",status:"予備",location:"ビライツァ車両基地"},
+   {unit:"KT-R01",family:families.lrp,p:[depotX+90,58],track:"KI-D6",status:"予備",location:"ビライツァ車両基地"},
    {unit:"KS-R01",family:families.klv,p:[420,12.2],track:"KI-05-U-loop",status:"予備",location:"イラー中央"}
   ];
   const allUnits=[...unitPools.kirt.flatMap(c=>c.units),"KT-R01",...unitPools.duram.flatMap(c=>c.units),...unitPools.intl.flatMap(c=>c.units),"KS-R01",
@@ -376,12 +363,12 @@ const KirtCorridor=(()=>{
    })};
   }
 
-  function carsFor(unit,family,x,y,dir,speed,status){
+  function carsFor(unit,family,x,y,dir,speed,status,service=""){
    const out=[];
    for(let i=0;i<family.cars;i++){
     const cx=x+(i-(family.cars-1)/2)*family.length;
-    const cy=y+(laneY(cx,dir,family===families.lrp?"kirt":"")-laneY(x,dir,family===families.lrp?"kirt":""));
-    const dy=(laneY(cx+1,dir,family===families.lrp?"kirt":"")-laneY(cx-1,dir,family===families.lrp?"kirt":""))/2;
+    const cy=y+(laneY(cx,dir,service)-laneY(x,dir,service));
+    const dy=(laneY(cx+1,dir,service)-laneY(cx-1,dir,service))/2;
     const mag=Math.hypot(1,dy);
     out.push({id:unit+"-"+(i+1),p:[cx,cy],u:[1/mag,dy/mag],family:family===families.lrp?"LRP-20000-5000":"KLV-9",
      type:family.types[i],panUp:!family.panCars.has(i+1)?null:(speed>0.1||!/留置|予備/.test(status||""))});
@@ -398,9 +385,11 @@ const KirtCorridor=(()=>{
     track:q.station?S.get(q.station).name+" "+trackIdAt(q.x,run.dir,run.service):trackIdAt(q.x,run.dir,run.service),
     trackId:trackIdAt(q.x,run.dir,run.service),station:q.station||null,delaySeconds:delay,
     waitReason:q.signalStop?"駅間信号停止":delay>0?"運転整理":"",
-    cars:[...carsFor(unit,run.family,q.x,y,run.dir,q.v*3.6,status),
+    cars:[...carsFor(unit,run.family,q.x,y,run.dir,q.v*3.6,status,run.service),
      ...(coupledProvider&&run.service==="alinar"?coupledProvider(run.id,day,t,q.x,y,run.dir):[])]};
   }
+  const turnbackPaths=new Map(["05","0E"].map(code=>[code,
+   yard.pathFinder(tracks.filter(track=>!track.otherLine&&track.kind!=="boundary"),S.get(code).x)]));
   function slotState(unit,role,t,jobs){
    const slot=role.slot;if(!slot)return null;
    const prev=[...jobs].reverse().find(j=>actualEnd(j.run)<=t),next=jobs.find(j=>actualStart(j.run)>t);
@@ -415,17 +404,20 @@ const KirtCorridor=(()=>{
    const dirNext=(next?.run.dir||prev?.run.dir||1)>0;
    const loopY=role.pool==="intl"?(dirNext?-16:20.2):(dirNext?-8:12.2);
    const home=!prev||!next?[slot.x,slot.y]:[st.x+off,loopY];
-   let p=home,status="折返し留置";
+   let status="折返し留置",movement=null;
    if(next&&t>=actualStart(next.run)-move&&t<actualStart(next.run)){
-    const f=smooth((t-(actualStart(next.run)-move))/move),target=[st.x,next.run.dir>0?0:4.2];
-    p=[home[0]+(target[0]-home[0])*f,home[1]+(target[1]-home[1])*f];status="出庫回送";
+    const f=(t-(actualStart(next.run)-move))/move,target=[st.x,laneY(st.x,next.run.dir,next.run.service)];
+    movement={path:turnbackPaths.get(code)(home,target),f};status="出庫回送";
    }else if(prev&&t>=actualEnd(prev.run)&&t<actualEnd(prev.run)+move){
-    const f=smooth((t-actualEnd(prev.run))/move),from=[st.x,prev.run.dir>0?0:4.2];
-    p=[from[0]+(home[0]-from[0])*f,from[1]+(home[1]-from[1])*f];status="入庫回送";
+    const f=(t-actualEnd(prev.run))/move,from=[st.x,laneY(st.x,prev.run.dir,prev.run.service)];
+    movement={path:turnbackPaths.get(code)(home,from),f:1-f};status="入庫回送";
    }
-   return {unit,tripId:null,service:role.pool,dir:next?.run.dir||prev?.run.dir||1,p,speed:status.includes("回送")?8:0,accel:0,status,
+   const cars=carsFor(unit,role.family,...home,1,status.includes("回送")?8:0,status);
+   if(movement&&!movement.path)status="進路待機";
+   const placement=movement?.path?yard.at(movement.path,movement.f,cars):{p:home,cars};
+   return {unit,tripId:null,service:role.pool,dir:next?.run.dir||prev?.run.dir||1,...placement,speed:status.includes("回送")?8:0,accel:0,status,
     track:st.name+" 折返し線",trackId:code+(home[1]<0?"-D-loop":"-U-loop"),station:code,delaySeconds:0,waitReason:"",
-    cars:carsFor(unit,role.family,p[0],p[1],1,status.includes("回送")?8:0,status)};
+   };
   }
   function jobsForUnit(day,unit){
    const role=roleForUnit(day,unit);

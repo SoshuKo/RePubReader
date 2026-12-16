@@ -13,7 +13,7 @@ const SeranView=(()=>{
    observations:model.observations,
    followUnits:model.allUnits,
    scenery:true,
-   facilityStatus:"セラン中央車両基地・アーケイ中央留置線・キノノ砂漠信号場・接続境界"
+   facilityStatus:"セラン中央車両基地・アーケイ中央留置線・キノノ砂漠信号場"
   });
   return view;
  }

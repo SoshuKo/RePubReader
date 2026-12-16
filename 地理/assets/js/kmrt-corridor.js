@@ -3,6 +3,7 @@
 // KLV-F12 portions that split from / couple to Alinar at Bilaytsa; they are
 // not independent trains that merely share the station clock.
 const KmrtCorridor=(()=>{
+ const yard=typeof RailYard!=="undefined"?RailYard:require("./rail-yard.js");
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -80,18 +81,17 @@ const KmrtCorridor=(()=>{
   addTrack("KM-D-main","main",[[-1200,0],[span+1200,0]]);
   addTrack("KM-U-main","main",[[-1200,4.2],[span+1200,4.2]]);
   // Bilaytsa shared station: KIRT through mains west, KMRT loop connections.
-  addTrack("KM-53-D-loop","loop",[...curve(-950,-300,-8,-8),[300,-8],...curve(300,950,-8,0).slice(1)]);
-  addTrack("KM-53-U-loop","loop",[...curve(-950,-300,12.2,12.2),[300,12.2],...curve(300,950,12.2,4.2).slice(1)]);
+  addTrack("KM-53-D-loop","loop",[...curve(-950,-300,0,-8),[300,-8],...curve(300,950,-8,0).slice(1)]);
+  addTrack("KM-53-U-loop","loop",[...curve(-950,-300,4.2,12.2),[300,12.2],...curve(300,950,12.2,4.2).slice(1)]);
   addTrack("KM-53-KIRT-D","external",[[-1600,0],[-950,0]]);
   addTrack("KM-53-KIRT-U","external",[[-1600,4.2],[-950,4.2]]);
-  addTrack("KM-53-FRT","freight",[...curve(-900,-250,-30,-30),[900,-30]],{locked:true,wire:false,freight:true});
   // Passing / turnback loops at the junction and express stations.
   function loopTracks(prefix,cx,half=800){
    addTrack(prefix+"-D-loop","loop",[...curve(cx-half,cx-half+550,0,-8),[cx+half-550,-8],...curve(cx+half-550,cx+half,-8,0).slice(1)]);
    addTrack(prefix+"-U-loop","loop",[...curve(cx-half,cx-half+550,4.2,12.2),[cx+half-550,12.2],...curve(cx+half-550,cx+half,12.2,4.2).slice(1)]);
   }
   loopTracks("KM-42",S.get("42").x);
-  const sharedPremises=[{code:"42",other:"seran",cx:S.get("42").x,yDown:0,relDeg:-75.1},{code:"53",other:"kirt",cx:0,yDown:0,relDeg:26.9}];loopTracks("KM-62",S.get("62").x);loopTracks("KM-63",S.get("63").x);
+  const sharedPremises=[{code:"42",other:"seran",cx:S.get("42").x,yDown:32,relDeg:-75.1},{code:"53",other:"kirt",cx:0,yDown:0,relDeg:26.9}];loopTracks("KM-62",S.get("62").x);loopTracks("KM-63",S.get("63").x);
   loopTracks("KM-64",span,950);
   for(const st of stations.slice(1,-1)){
    addTrack("KM-"+st.code+"-XW","crossover",[[st.x-720,0],[st.x-560,4.2]],{locked:true});
@@ -107,21 +107,14 @@ const KmrtCorridor=(()=>{
   addTrack("KM-42-SERAN-DE","boundary",curve(marianei+400,marianei+1500,12.2,38,24));
   addTrack("KM-42-SERAN-UE","boundary",curve(marianei+400,marianei+1500,16.4,42.2,24));
   // Goneiki depot: lead, six storage roads, inspection / washing / charging.
-  const depotX=span+1050,depotRoadY=[28,34,40,46,52,58];
-  addTrack("KM-64-depot-lead","throat",[...curve(span+620,depotX,12.2,28),[depotX+330,28]]);
-  depotRoadY.forEach((y,i)=>addTrack("KM-G"+(i+1),"storage",[[depotX,y],[depotX+330,y]]));
-  for(let i=1;i<depotRoadY.length;i++)addTrack("KM-depot-ladder-"+i,"throat",curve(depotX-160+i*24,depotX+40,depotRoadY[i-1],depotRoadY[i],18));
-  // Bilaytsa shared depot roads (existing KIRT depot, shown for KMRT
-  // overnight units; not a second depot).
-  const bilDepotX=1050;
-  [34,40].forEach((y,i)=>addTrack("KM-B"+(i+1),"storage",[[bilDepotX,y],[bilDepotX+330,y]]));
-  addTrack("KM-53-depot-lead","throat",curve(620,bilDepotX,12.2,34,24));
-  // Same Bilaytsa premises as the KIRT scene: full six-road depot and
-  // the freight station south of the passenger tracks, so switching
-  // route filter never shows a different station.
-  [28,46,52,58].forEach((y,i)=>addTrack("KM-BX"+(i+1),"storage",[[bilDepotX,y],[bilDepotX+330,y]]));
-  addTrack("KM-53-FRT-lead","freight",[...curve(-900,-250,0,-30),[900,-30]],{locked:true,wire:false,freight:true});
-  addTrack("KM-53-FRT-2","freight",[[-250,-36],[900,-36]],{locked:true,wire:false,freight:true});
+  const depotRoadY=[28,34,40,46,52,58];
+  const depotX=yard.depotBase(span,1,depotRoadY.length),bilDepotX=yard.depotBase(0,1,depotRoadY.length);
+  yard.layOut(addTrack,curve,"KM-64",span,depotX,1,
+   depotRoadY.map((y,i)=>({id:"KM-G"+(i+1),y})));
+  yard.layOut(addTrack,curve,"KM-53",0,bilDepotX,1,
+   depotRoadY.map((y,i)=>({id:i===1?"KM-B1":i===2?"KM-B2":"KM-BX"+(i===0?1:i-1),y})));
+  addTrack("KM-53-FRT","freight",[...curve(-900,-250,0,-30),[900,-30]],{locked:true,wire:false,freight:true});
+  addTrack("KM-53-FRT-2","freight",[...curve(-160,100,-30,-36),[900,-36]],{locked:true,wire:false,freight:true});
   for(const st of stations){
    const length=st.code==="53"?300:st.code==="64"?220:["62","63"].includes(st.code)?200:st.code==="42"?180:160;
    const dy=st.code==="53"?-8:0,uy=st.code==="53"?12.2:4.2;
@@ -182,7 +175,7 @@ const KmrtCorridor=(()=>{
     {x:bilDepotX-120,y:62,w:18,d:8,h:3.2,kind:"charger"},
     {x:620,y:-48,w:42,d:10,h:3,kind:"container"}
    ],
-   sites:[{id:"KM-goneiki-depot",switches:depotRoadY.map((y,i)=>({x:depotX-60+i*24,y}))}],
+   sites:[{id:"KM-goneiki-depot",switches:depotRoadY.slice(0,-1).map((y,i)=>({x:depotX-(depotRoadY.length-1-i)*65,y}))}],
    stock:[]
   };
 
@@ -191,7 +184,7 @@ const KmrtCorridor=(()=>{
    // Bilaytsa loops are the express coupling tracks; locals use the
    // through mains there so a waiting portion never blocks a local.
    // Goneiki loops are turnbacks for both services.
-   const fB=service==="express"?smooth((950-x)/650):0;
+   const fB=service==="express"?Math.min(smooth((950-x)/650),smooth((x+950)/650)):0;
    const fG=smooth((x-(span-950))/650);
    const f=Math.max(fB,fG);
    return base+(dir>0?-8:8)*f;
@@ -480,6 +473,8 @@ const KmrtCorridor=(()=>{
    const role=roleForUnit(day,unit);
    return role?role.trips.map(id=>({run:runById.get(id),role})):[];
   }
+  const yardPaths=new Map(["53","64"].map(code=>[code,
+   yard.pathFinder(tracks.filter(track=>track.kind!=="boundary"),S.get(code).x)]));
   function slotState(unit,role,t,jobs,day){
    if(jobs.some(j=>effectiveStart(j.run)<=t&&t<effectiveEnd(j.run)))return null;
    const prev=[...jobs].reverse().find(j=>effectiveEnd(j.run)+delayOf(j.run.id)<=t);
@@ -489,25 +484,23 @@ const KmrtCorridor=(()=>{
    const idx=slotMap[role.id]?.[terminal]??0;
    const p=slotPositions[terminal][idx%slotPositions[terminal].length];
    let status=terminal==="64"?"ゴネイキ車両基地留置":"ビライツァ車両基地留置";
-   let pos=p,speed=0;
+   let speed=0;
    const move=180,st=S.get(terminal);
-   const throatX=terminal==="64"?depotX-160:bilDepotX-160;
-   const depotPath=(from,to,f)=>{
-    if(f<0.55){const g=smooth(f/0.55);return [from[0]+(throatX-from[0])*g,from[1]]}
-    const g=smooth((f-0.55)/0.45);
-    return [throatX+(to[0]-throatX)*g,from[1]+(to[1]-from[1])*g];
-   };
+   let movement=null;
+   const search=yardPaths.get(terminal);
    if(next&&startTerminal(next.run)===terminal&&t>=effectiveStart(next.run)+delayOf(next.run.id)-move&&t<effectiveStart(next.run)+delayOf(next.run.id)){
     const f=(t-(effectiveStart(next.run)+delayOf(next.run.id)-move))/move;
-    pos=depotPath(p,[st.x,laneY(st.x,next.run.dir,next.run.service)],f);status="出庫回送";speed=8;
+    movement={path:search(p,[st.x,laneY(st.x,next.run.dir,next.run.service)]),f};status="出庫回送";speed=8;
    }else if(prev&&endTerminal(prev.run)===terminal&&t>=effectiveEnd(prev.run)+delayOf(prev.run.id)&&t<effectiveEnd(prev.run)+delayOf(prev.run.id)+move){
     const f=(t-(effectiveEnd(prev.run)+delayOf(prev.run.id)))/move;
-    pos=depotPath(p,[st.x,laneY(st.x,prev.run.dir,prev.run.service)],1-f);status="入庫回送";speed=8;
+    movement={path:search(p,[st.x,laneY(st.x,prev.run.dir,prev.run.service)]),f:1-f};status="入庫回送";speed=8;
    }
-   return {unit,tripId:null,service:"reserve",dir:1,p:pos,speed,accel:0,status,
+   const cars=kmCars(unit,...p,1,speed,status);
+   const placement=movement?.path?yard.at(movement.path,movement.f,cars):{p,cars};
+   return {unit,tripId:null,service:"reserve",dir:1,...placement,speed,accel:0,status,
     track:(terminal==="64"?"ゴネイキ車両基地 KM-G":"ビライツァ車両基地 KM-B")+(idx+1),
     trackId:(terminal==="64"?"KM-G":"KM-B")+(idx+1),station:terminal,delaySeconds:0,waitReason:"",
-    cars:kmCars(unit,pos[0],pos[1],1,speed,status)};
+   };
   }
   const frameCache={key:"",value:[]};
   function frame(t,day=0){

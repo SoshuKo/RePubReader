@@ -35,7 +35,10 @@ ok(model.observations.some(o=>o.id==="SR-signalbox"),"signal box selectable as f
 ok(model.tripLegs.size===10&&model.runs.length===10,"trip counts");
 for(const run of model.runs){
  ok(run.end-run.start===209*60,"209 minutes "+run.tripId);
- ok(run.maxSpeed<=100,"speed cap "+run.tripId+" "+run.maxSpeed);
+ for(const part of run.parts){
+  const corrected=[part.from,part.to].includes("43")&&[part.from,part.to].includes("45");
+  ok(part.curve.max*3.6<=(corrected?115:100),"speed cap "+run.tripId+" "+part.from);
+ }
  for(const node of run.nodes){
   const q=run.scheduledAt(node.arr);
   ok(Math.abs(q.x-node.x)<1e-6&&q.v===0,"arrival "+run.tripId+" "+node.code);
@@ -79,7 +82,7 @@ for(const code of ["0E","40","42","45","27","44"])
   code+" passing loops");
 ok(!model.tracks.some(t=>t.id==="SR-41-D-loop"),"Kikaan main-line stop only");
 ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked&&!t.otherLine).length===4,"locked connection boundaries");
-ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked&&t.otherLine).length===12,"shared-station other lines: 3 premises x main pair + loop pair");
+ok(model.sharedPremises.length===4,"shared station route declarations");
 ok(model.tracks.filter(t=>t.kind==="boundary"&&!t.locked).length===6,"coast/KMRT connections in service");
 ok(model.observations.length===6,"places");
 for(const code of ["0E","27"])
@@ -134,7 +137,9 @@ dispatch.setScenario("normal");
 
 // Map position uses the same physical unit and trace.
 const down=trips.find(t=>t.id==="seran-down-720");
-const mapPos=model.mapPosition(0,830*60,down);
+const kinonoStart=down.events.find(e=>e.code==="43").dep;
+const kinonoEnd=down.events.find(e=>e.code==="45").arr;
+const mapPos=model.mapPosition(0,(kinonoStart+kinonoEnd)*30,down);
 ok(mapPos&&mapPos.unit===model.unitFor(0,down.id),"map position unit");
 ok(mapPos.from==="ハリアネイ"&&mapPos.to==="ギリディウネイ","map position section");
 
@@ -205,9 +210,10 @@ for(const unit of ["SR-01","SR-03","SR-R01"]){
  }
 }
 ok(followCases>=6,"follow cases "+followCases);
-view.place("42");view.sync(0,796*60,true);
+const marianeiDwell=down.events.find(e=>e.code==="42").arr*60+10;
+view.place("42");view.sync(0,marianeiDwell,true);
 const beforeCars=new Map(walk(els.root,"g").filter(g=>g.attrs["data-car"]).map(g=>[g.attrs["data-car"],g]));
-view.sync(0,796*60+1,true);
+view.sync(0,marianeiDwell+1,true);
 const afterCars=new Map(walk(els.root,"g").filter(g=>g.attrs["data-car"]).map(g=>[g.attrs["data-car"],g]));
 let retained=0;for(const [id,node] of beforeCars)if(afterCars.get(id)===node)retained++;
 ok(retained>0,"car nodes retained "+retained);

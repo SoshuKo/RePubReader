@@ -98,7 +98,7 @@ for(const st of model.stations)
  ok(model.tracks.some(t=>t.id==="CB-"+st.code+"-D-loop")&&model.tracks.some(t=>t.id==="CB-"+st.code+"-U-loop"),
   st.code+" passing loops");
 ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked&&!t.otherLine).length===9,"locked connection boundaries");
-ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked&&t.otherLine).length===20,"shared-station other lines: 5 premises x main pair + loop pair");
+ok(model.sharedPremises.length===5,"shared station route declarations");
 ok(model.tracks.filter(t=>t.kind==="boundary"&&!t.locked).length===2,"Seran connection in service");
 ok(model.observations.length===8,"places");
 for(const code of ["00","05","0E","11"])

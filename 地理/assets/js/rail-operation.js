@@ -80,7 +80,40 @@ function createRailOperation(data){
   let cachedKey="",cached=null;function frame(day,t){const k=day+"|"+t;if(k!==cachedKey){cachedKey=k;cached=[...formations.keys()].map(id=>stateAt(day,t,id))}return cached}
   function mapPosition(day,t,trip){const s=frame(day,t).find(x=>x.tripId===trip.id);if(!s)return null;const e=trip.events;if(s.kind==="dwell"){const i=e.findIndex(x=>x.code===s.station);if(i<0)return null;return {x:e[i].xy[0],y:e[i].xy[1],at:e[i].name,next:e.slice(i+1).find(x=>x.stop)?.name,unit:s.unit,speed:0,soc:s.soc}}if(s.kind!=="run")return null;const i=e.findIndex(x=>x.code===s.stationFrom),a=e[i],b=e[i+1];if(!a||!b||b.code!==s.stationTo)return null;let f=s.progress,u=a.xy,v=b.xy,mid=trip.segments[i].mid;if(mid){if(f<.5){v=mid;f*=2}else{u=mid;f=(f-.5)*2}}return {x:u[0]+(v[0]-u[0])*f,y:u[1]+(v[1]-u[1])*f,from:a.name,to:b.name,next:e.slice(i+1).find(x=>x.stop)?.name,unit:s.unit,speed:s.speed,soc:s.soc}}
   function audit(step=1){let samples=0,conflicts=[],minSoc=100,maxSpeed=0,shunts=0,trips=0;for(let d=0;d<compiled.length;d++){trips+=compiled[d].trips.length;shunts+=compiled[d].shunts.length;for(let t=0;t<86400;t+=step){samples++;const states=frame(d,t),owned=new Map(),locks=new Map();for(const s of states){if(s.soc!==null)minSoc=Math.min(minSoc,s.soc);maxSpeed=Math.max(maxSpeed,s.speed);for(const e of [...s.occupied.map(x=>"e:"+x),...s.near.map(x=>"n:"+x)]){if(owned.has(e)&&owned.get(e)!==s.unit&&conflicts.length<20)conflicts.push({day:d+1,t,key:e,units:[owned.get(e),s.unit]});owned.set(e,s.unit)}for(const lock of s.locks){if(locks.has(lock)&&locks.get(lock)!==s.direction&&conflicts.length<20)conflicts.push({day:d+1,t,key:lock});locks.set(lock,s.direction)}}}}return {samples,conflicts,minSoc,maxSpeed,shunts,trips,minimumRunMargin:Math.min(...[...runProfiles.values()].map(p=>p.margin))}}
-  return {frame,stateAt,mapPosition,audit,stations,tracks,nodes,edges,formations,cars,types,days:compiled,runProfiles,solve,profileAt,pathAt,consist};
+  const scene=railOperationGeometry({tracks},data);
+  return {frame,stateAt,mapPosition,audit,stations,tracks,nodes,edges,formations,cars,types,days:compiled,runProfiles,solve,profileAt,pathAt,consist,scene};
+}
+// The detailed renderer and interchanges share the engineered track edges.
+function railOperationGeometry(engine,data){
+ const tracks=engine.tracks;
+ const points=new Map(data.line.track_nodes.map(n=>[n.id,[n.km*1000,tracks.get(n.id)?.track_center_offset_m||0]]));
+ for(const [a,b] of [["0A-DI","0A-P3"],["0A-P4-B","0A-P4"],["74-YI","74-P2"],["74-P1-B","74-P1"]])
+  points.get(a)[1]=points.get(b)[1];
+ const yardAreas=[];
+ for(const [id,site] of Object.entries(data.operations.sites)){
+  const [x,y]=points.get(site.interface),sign=id==="D"?-1:1,root=x+sign*site.lead_length_m;
+  const dx=Math.sqrt(50**2-site.track_spacing_m**2);
+  const put=(n,a,b)=>points.set(n,[root+sign*a,y+sign*b]);
+  put(id+"-J",0,0);put(id+"-H",120,0);put(id+"-H-B",170,0);
+  for(const [i,track] of site.tracks.entries()){
+   const x=(i+1)*dx,y=(i+1)*site.track_spacing_m;
+   put(id+"-J"+(i+1),x,y);put(track.id,x+95,y);put(track.id+"-B",x+140,y);
+  }
+  const positions=[...points].filter(([key])=>key.startsWith(id+"-")).map(([,p])=>p);
+  const xs=positions.map(p=>p[0]),ys=positions.map(p=>p[1]);
+  yardAreas.push({id,site,min:Math.min(...xs)-14,max:Math.max(...xs)+14,y0:Math.min(...ys)-4,y1:Math.max(...ys)+4,
+   focus:root+sign*(site.tracks.length*dx+50)/2,fy:(Math.min(...ys)+Math.max(...ys))/2});
+ }
+ function edgePoints(a,b,coords=points){
+  const p=coords.get(a),q=coords.get(b);
+  if(!p||!q)return null;
+  if(/^[DN]-/.test(a)||/^[DN]-/.test(b)||p[1]===q[1])return [p,q];
+  const sign=Math.sign(q[0]-p[0]),d=Math.abs(q[0]-p[0]),out=[p];
+  if(tracks.get(a)?.station)out.push([p[0]+sign*Math.min(55,d*.4),p[1]]);
+  if(tracks.get(b)?.station)out.push([q[0]-sign*Math.min(55,d*.4),q[1]]);
+  return [...out,q];
+ }
+ return {points,yardAreas,edgePoints};
 }
 const RailOperation={create:createRailOperation};
 if(typeof module!=='undefined')module.exports=RailOperation;

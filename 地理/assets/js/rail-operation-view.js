@@ -108,6 +108,6 @@ const RailOperationView = {
    const count=states.filter(s=>s.kind==="run"||s.kind==="dwell").length;
    status.textContent="営業列車 "+count+"本　｜　ダリギナセイ―キラゴー "+lock("A")+"　｜　キラゴー―ノゴー "+lock("B");
   }
-  return {render,selectPlace(code){const s=byId("railDioramaScene");s.value=code;s.dispatchEvent(new Event("change"));},reset(){last="";}};
+  return {render,focus:diorama.focus,location:diorama.location,selectPlace(code){const s=byId("railDioramaScene");s.value=code;s.dispatchEvent(new Event("change"));},reset(){last="";}};
  }
 };

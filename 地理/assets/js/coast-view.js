@@ -13,7 +13,7 @@ const CoastView=(()=>{
    observations:model.observations,
    followUnits:model.allUnits,
    scenery:true,
-   facilityStatus:"ギュラベイ・イラー中央・セラン中央車両基地・デュラベイ留置線・接続境界（鎖錠）"
+   facilityStatus:"湾岸の車両基地・港湾設備・共有駅構内"
   });
   return view;
  }

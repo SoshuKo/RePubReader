@@ -5,6 +5,7 @@
 // Coast locals and rapids form a new KLV-9 pool (CW units) whose roles are
 // the minimum chain cover of the current timetable at 10 minute turnarounds.
 const CoastCorridor=(()=>{
+ const yard=typeof RailYard!=="undefined"?RailYard:require("./rail-yard.js");
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -406,32 +407,13 @@ const CoastCorridor=(()=>{
   addTrack("CB-00-INTL","boundary",[[-2600,2.1],[-950,2.1]],{locked:true});
   addTrack("CB-11-INTL","boundary",[[span+950,2.1],[span+2600,2.1]],{locked:true});
 
-  // Shared-station premises: the other lines serving the same station
-  // are drawn inside the same station area (own track pair + platforms),
-  // so switching the route filter never makes the station lose lines.
-  // Other-line pair inside the same premises. The pair is straight
-  // through the platforms, then bends away along the other line's true
-  // map heading (relDeg = other down heading - host down heading, from
-  // the source map) and continues 1.5 km into the inter-station
-  // sections; the other line's actual trains are injected onto it by
-  // transport.js via sharedPremises, so it is never a decorative stub.
-  const sharedPremises=[];
-  function otherLine(cx,id,yDown,relDeg,other,code,lineColor){
-   const rel=relDeg*Math.PI/180,dirSign=Math.cos(rel)<0?-1:1;
-   const bend=d=>12*Math.sin(rel)*Math.tanh(Math.max(0,Math.abs(d)-400)/700)*Math.sign(d);
-   for(const [suffix,y] of [["D",yDown],["U",yDown+4.2],["D-loop",yDown-8],["U-loop",yDown+12.2]]){
-    const points=[];for(let h=-1500;h<=1500;h+=75)points.push([cx+h,y+bend(h*dirSign)]);
-    addTrack(id+"-"+suffix,"boundary",points,{locked:true,otherLine:other});
-   }
-   platforms.push({id:id+"-D-plat",x:cx,y:yDown,edgeSide:-1,length:220,lineColor});
-   platforms.push({id:id+"-U-plat",x:cx,y:yDown+4.2,edgeSide:1,length:220,lineColor});
-   sharedPremises.push({code,other,cx,yDown,relDeg});
-  }
-  otherLine(ira,"CB-05-XHV",27,-117.3,"trunk","05","#31834e");
-  otherLine(ira,"CB-05-XKIRT",-31.2,-80.3,"kirt","05","#5754a3");
-  otherLine(seran,"CB-0E-XKIRT",27,14.4,"kirt","0E","#5754a3");
-  otherLine(seran,"CB-0E-XSERAN",-31.2,-87.4,"seran","0E","#bd3434");
-  otherLine(darigi,"CB-0A-XTSAPA",-24,162.6,"tsapa","0A","#9a7400");
+  const sharedPremises=[
+   {code:"05",other:"trunk",cx:ira,yDown:42,relDeg:-117.3},
+   {code:"05",other:"kirt",cx:ira,yDown:-53,relDeg:-80.3},
+   {code:"0E",other:"kirt",cx:seran,yDown:-48,relDeg:14.4},
+   {code:"0E",other:"seran",cx:seran,yDown:44,relDeg:-87.4},
+   {code:"0A",other:"tsapa",cx:darigi,yDown:-29,relDeg:162.6}
+  ];
   // Depots / stabling at the four terminals, sized from overnight demand.
   const depotSpec={
    "00":{name:"ギュラベイ車両基地",side:-1,extra:Math.max(2,slotRoadsNeeded["00"]-slotCount["00"]+2)},
@@ -443,17 +425,11 @@ const CoastCorridor=(()=>{
   for(const code of terminals){
    const st=S.get(code),d=depotSpec[code];
    const count=slotCount[code]+d.extra;
-   const baseX=st.x+d.side*1250;
+   const baseX=yard.depotBase(st.x,d.side,count);
    const ys=Array.from({length:count},(_,i)=>28+i*6);
    depotRoads[code]={baseX,ys,count,name:d.name,side:d.side};
-   addTrack("CB-"+code+"-depot-lead","throat",
-    [...curve(st.x+d.side*620,baseX,12.2,28,24),[baseX+d.side*330,28]]);
-   ys.forEach((y,i)=>{
-    const x0=d.side>0?baseX:baseX-330,x1=d.side>0?baseX+330:baseX;
-    addTrack("CB-"+code+"-G"+(i+1),"storage",[[x0,y],[x1,y]]);
-   });
-   for(let i=1;i<ys.length;i++)
-    addTrack("CB-"+code+"-ladder-"+i,"throat",curve(baseX-d.side*(260-i*12),baseX+d.side*40,ys[i-1],ys[i],18));
+   yard.layOut(addTrack,curve,"CB-"+code,st.x,baseX,d.side,
+    ys.map((y,i)=>({id:"CB-"+code+"-G"+(i+1),y})));
   }
   for(const st of stations){
    const length=st.mark==="hub"?220:st.mark==="rapid"?200:160;
@@ -501,7 +477,7 @@ const CoastCorridor=(()=>{
    facilities.equipment.push({x:d.side>0?d.baseX+345:d.baseX-379,y:30,w:34,d:22,h:9,kind:"gantry"});
    facilities.equipment.push({x:x0+70,y:outerY+9,w:18,d:8,h:3.2,kind:"charger"});
    facilities.sites.push({id:"CB-depot-"+code,
-    switches:d.ys.map((y,i)=>({x:d.baseX-d.side*(60-i*12),y}))});
+    switches:d.ys.slice(0,-1).map((y,i)=>({x:d.baseX-d.side*(d.ys.length-1-i)*65,y}))});
   }
   // Port equipment at the bay terminals: quay, water, container stacks
   // and portal cranes on the seaward side of the station.
@@ -516,7 +492,7 @@ const CoastCorridor=(()=>{
    const seaSide=1; // all three ports: sea is right of down direction (+y) on the terrain map
    const shift=code==="0E"?-650:0,shiftY=code==="0E"?-22:0;
    const my=(y,d)=>seaSide>0?4.2-(y+shiftY)-d:y+shiftY;
-   facilities.surfaces.push({x:st.x-420+shift,y:my(-64,22),w:840,d:22,kind:"water",seaSide});
+   facilities.surfaces.push({x:st.x-420+shift,y:my(-64,22),w:840,d:108,kind:"water",seaSide});
    facilities.surfaces.push({x:st.x-420+shift,y:my(-42,10),w:840,d:10,kind:"quay",seaSide});
    for(let i=0;i<6;i++)
     facilities.equipment.push({x:st.x-360+shift+i*120,y:my(-38,7),w:44,d:7,h:3.4,kind:"container",seaSide});
@@ -528,12 +504,10 @@ const CoastCorridor=(()=>{
   facilities.buildings.push({x:S.get("10").x-120,y:-42,w:160,d:10,h:5,kind:"shed"});
   // BRT busway and boarding shelter inside the same station premises
   // (BRT operation itself is outside this stage; no BRT vehicles run).
-  for(const code of ["10","11"]){
-   const st=S.get(code);
-   facilities.surfaces.push({x:st.x-300,y:-30,w:600,d:9,kind:"road"});
-   facilities.surfaces.push({x:st.x-90,y:-21,w:180,d:3,kind:"quay"});
-   facilities.buildings.push({x:st.x-30,y:-24.5,w:60,d:3.5,h:3.4,kind:"shed"});
-  }
+  const brtStop=S.get("10");
+  facilities.surfaces.push({x:brtStop.x-300,y:-30,w:600,d:9,kind:"road"});
+  facilities.surfaces.push({x:brtStop.x-90,y:-21,w:180,d:3,kind:"quay"});
+  facilities.buildings.push({x:brtStop.x-30,y:-24.5,w:60,d:3.5,h:3.4,kind:"shed"});
   facilities.surfaces.push({x:darigi-320,y:-44,w:640,d:14,kind:"ballast"});
 
   const localServices=new Set(["north","central","rush","south"]);
@@ -683,6 +657,8 @@ const CoastCorridor=(()=>{
    if(role)return role.runs.map(run=>({run,role}));
    return runs.filter(r=>unitFor(day,r.id)===unit).map(run=>({run,role:null}));
   }
+  const yardPaths=new Map(terminals.map(code=>[code,yard.pathFinder(
+   tracks.filter(track=>!track.otherLine&&track.kind!=="boundary"),S.get(code).x)]));
   function slotState(unit,role,t,jobs){
    if(jobs.some(j=>actualStart(j.run)<=t&&t<actualEnd(j.run)))return null;
    const prevIdx=jobs.map((j,i)=>actualEnd(j.run)<=t?i:-1).reduce((a,b)=>Math.max(a,b),-1);
@@ -692,53 +668,57 @@ const CoastCorridor=(()=>{
    const key=!prev?role.id+"|start":next?role.id+"|mid"+prevIdx:role.id+"|end";
    const slot=slotPosition(terminal,slotColor.get(key)??0);
    const st=S.get(terminal);
-   let p=slot.p,status=depotSpec[terminal].name+"留置",trackOverride=null;
+   let p=slot.p,status=depotSpec[terminal].name+"留置";
    const move=180;
-   // Balancing empty move: Seran (previous evening) -> Ira, 00:20-04:12.
-   if(!prev&&role.id===balancingStartId&&t<BALANCE_MOVE.start+BALANCE_MOVE.duration){
-    const fromSlot=slotPosition("0E",slotColor.get(balancingLinks[0].afterRole+"|end")??0);
-    const seran=S.get("0E"),ira=S.get("05");
-    if(t<BALANCE_MOVE.start){p=fromSlot.p;status="セラン中央車両基地留置";trackOverride="セラン中央車両基地 "+fromSlot.track}
-    else{
-     const f=(t-BALANCE_MOVE.start)/BALANCE_MOVE.duration;
-     const x=seran.x+(ira.x-seran.x)*smooth(f);
-     const y=f<0.02?fromSlot.p[1]+(4.2-fromSlot.p[1])*(f/0.02)
-      :f>0.98?4.2+(slot.p[1]-4.2)*((f-0.98)/0.02):4.2;
-     p=[x,y];status="回送（セラン中央→イラー中央）";trackOverride="湾岸線 回送";
-    }
-    return {unit,tripId:null,service:role.pool,dir:-1,p,
-     speed:status.startsWith("回送")?80:0,accel:0,status,
-     track:trackOverride,trackId:slot.track,station:terminal,
-     delaySeconds:0,waitReason:"",
-     cars:carsFor(unit,role.family,p[0],p[1],-1,status.startsWith("回送")?80:0,status,"")};
-   }
-   const throatX=depotRoads[terminal].baseX-depotRoads[terminal].side*160;
-   const depotPath=(from,to,f)=>{
-    // Along the storage road to the ladder, then diagonally to the
-    // station track (and the reverse inbound), so a moving unit passes
-    // stored units on adjacent roads at full road spacing.
-    if(f<0.55){const g=smooth(f/0.55);return [from[0]+(throatX-from[0])*g,from[1]]}
-    const g=smooth((f-0.55)/0.45);
-    return [throatX+(to[0]-throatX)*g,from[1]+(to[1]-from[1])*g];
+   const locate=(code,from,to,f)=>{
+    const path=yardPaths.get(code)(from,to);
+    return path?{path,f}:null;
    };
+   const cars=()=>carsFor(unit,role.family,p[0],p[1],1,status.includes("回送")?8:0,status,"");
+   let movement=null;
+   // The overnight balancing movement enters and leaves the running line
+   // through the same depot throats as the other stock movements.
+   if(!prev&&role.id===balancingStartId&&t<BALANCE_MOVE.start+BALANCE_MOVE.duration){
+    const origin=slotPosition("0E",slotColor.get(balancingLinks[0].afterRole+"|end")??0);
+    const seran=S.get("0E"),ira=S.get("05"),shunt=180;
+    const elapsed=t-BALANCE_MOVE.start;
+    let speed=0,trackId=origin.track;
+    if(elapsed<0){p=origin.p;status="セラン中央車両基地留置"}
+    else{
+     status="回送（セラン中央→イラー中央）";
+     speed=8;
+     if(elapsed<shunt)movement=locate("0E",origin.p,[seran.x,4.2],elapsed/shunt);
+     else if(elapsed>BALANCE_MOVE.duration-shunt){
+      trackId=slot.track;
+      movement=locate("05",slot.p,[ira.x,4.2],(BALANCE_MOVE.duration-elapsed)/shunt);
+     }else{
+      const f=(elapsed-shunt)/(BALANCE_MOVE.duration-2*shunt);
+      p=[seran.x+(ira.x-seran.x)*smooth(f),4.2];speed=80;trackId="CB-U-main";
+     }
+    }
+    const placement=movement?yard.at(movement.path,movement.f,cars()):{p,cars:cars()};
+    return {unit,tripId:null,service:role.pool,dir:-1,...placement,speed,accel:0,status,
+     track:status,trackId,station:elapsed<shunt?"0E":terminal,delaySeconds:0,waitReason:""};
+   }
    if(next&&t>=actualStart(next.run)-move&&t<actualStart(next.run)){
     const f=(t-(actualStart(next.run)-move))/move;
     const target=[st.x,laneY(st.x,next.run.dir,next.run.service,next.run)];
-    p=depotPath(slot.p,target,f);status="出庫回送";
+    movement=locate(terminal,slot.p,target,f);status="出庫回送";
    }else if(prev&&t>=actualEnd(prev.run)){
     const shift=moveShift.get(key)||0,inStart=actualEnd(prev.run)+shift;
     const from=[st.x,laneY(st.x,prev.run.dir,prev.run.service,prev.run)];
     if(t<inStart){p=from;status="入庫待機"}
     else if(t<inStart+move){
      const f=(t-inStart)/move;
-     p=depotPath(slot.p,from,1-f);status="入庫回送";
+     movement=locate(terminal,slot.p,from,1-f);status="入庫回送";
     }
    }
-   return {unit,tripId:null,service:role.pool,dir:next?.run.dir||prev?.run.dir||1,p,
+   const placement=movement?yard.at(movement.path,movement.f,cars()):{p,cars:cars()};
+   return {unit,tripId:null,service:role.pool,dir:next?.run.dir||prev?.run.dir||1,...placement,
     speed:status.includes("回送")?8:0,accel:0,status,
     track:depotSpec[terminal].name+" "+slot.track,trackId:slot.track,station:terminal,
     delaySeconds:0,waitReason:"",
-    cars:carsFor(unit,role.family,p[0],p[1],1,status.includes("回送")?8:0,status,"")};
+   };
   }
   function frame(t,day=0){
    const key=revision+":"+day+":"+t;

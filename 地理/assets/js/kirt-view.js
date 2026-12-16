@@ -12,7 +12,7 @@ const KirtView=(()=>{
    observations:model.observations,
    followUnits:model.allUnits,
    scenery:true,
-   facilityStatus:"ビライツァ車両基地・KMRT接続境界（鎖錠）"
+   facilityStatus:"ビライツァ車両基地・共有駅構内"
   });
   return view;
  }
