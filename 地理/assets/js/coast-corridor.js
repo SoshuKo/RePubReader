@@ -490,7 +490,8 @@ const CoastCorridor=(()=>{
    // direction.  Port equipment must sit on
    // that side, mirrored about the track centre y=2.1.
    const seaSide=1; // all three ports: sea is right of down direction (+y) on the terrain map
-   const shift=code==="0E"?-650:0,shiftY=code==="0E"?-22:0;
+   // Seran's berth sits beyond the shared station's refuge throats.
+   const shift=code==="0E"?-790:0,shiftY=code==="0E"?-22:0;
    const my=(y,d)=>seaSide>0?4.2-(y+shiftY)-d:y+shiftY;
    facilities.surfaces.push({x:st.x-420+shift,y:my(-64,22),w:840,d:108,kind:"water",seaSide});
    facilities.surfaces.push({x:st.x-420+shift,y:my(-42,10),w:840,d:10,kind:"quay",seaSide});

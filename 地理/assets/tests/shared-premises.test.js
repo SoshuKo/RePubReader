@@ -120,4 +120,27 @@ const link=installed.stationRoutes["0E"].find(r=>r.host==="kirt"&&r.key==="seran
 const [down,up]=[0,4.2].map(y=>link.projection.point([link.origin[0],y]));
 ok(down[1]>up[1],"reversed approach reverses the lateral axis and preserves left running");
 
+// Include copied approaches in the harbor clearance check. A center
+// line within the width of a box-sided container is still an intrusion.
+const centralPort=models.coast.stations.find(s=>s.code==="0E").x;
+const containers=models.coast.facilities.equipment.filter(f=>f.kind==="container"&&Math.abs(f.x-centralPort)<1600);
+function intersectsContainer(a,b,f){
+ const min=[f.x-1.5,f.y-1.5,0],max=[f.x+f.w+1.5,f.y+f.d+1.5,f.h];
+ let start=0,end=1;
+ for(let axis=0;axis<3;axis++){
+  const value=a[axis]||0,delta=(b[axis]||0)-value;
+  if(!delta){if(value<min[axis]||value>max[axis])return false;continue;}
+  const u=(min[axis]-value)/delta,v=(max[axis]-value)/delta;
+  start=Math.max(start,Math.min(u,v));
+  end=Math.min(end,Math.max(u,v));
+ }
+ return start<=end;
+}
+ok(containers.length===6,"Seran Central quay retains its container stacks");
+for(const container of containers){
+ for(const track of coastTracks){
+  ok(!track.points.some((b,i)=>i>0&&intersectsContainer(track.points[i-1],b,container)),
+   track.id+" clears the Seran Central quay");
+ }
+}
 console.log("shared-premises checks",checks);
