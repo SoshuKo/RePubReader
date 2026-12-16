@@ -196,6 +196,9 @@ function bindSharedRoute(code,route,host){
  sharedRouteNavigation=link&&branchRouteValues.has(route)?{route,host,link}:null;
 }
 const branchRouteValues=new Set(Object.values(branchRoute));
+// Enter the common scene on the straight overlap, with room to reverse
+// direction before its 1750 m outbound handoff.
+const sharedEntryDistance=1650;
 let sharedSwitching=false,sharedPending=null;
 function transferSharedRail(from,view,state){
  if(!sharedRail||sharedSwitching||selectedDetail!==view)return false;
@@ -210,7 +213,7 @@ function transferSharedRail(from,view,state){
  });
  for(const [code,routes] of Object.entries(sharedRail.stationRoutes)){
   const host=StationScene.sharedStations[code],entry=routes.find(r=>r.host===host&&r.key===from);
-  if(!entry||!views[host]||Math.abs(x-entry.origin[0])>760||Math.abs(y-entry.origin[1])>105)continue;
+  if(!entry||!views[host]||Math.abs(x-entry.origin[0])>sharedEntryDistance||Math.abs(y-entry.origin[1])>105)continue;
   if(unit&&!state.state&&!state.lastState)continue;
   const p=entry.projection.point([x,y]);
   const reference=screen&&{point:q=>screen(sharedRail.inverse(entry,q[0],q[1]).p),
@@ -474,7 +477,7 @@ if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
   const route=sharedRouteNavigation;
   if(route&&route.host===active){
    const current=views[active].navState(),camera=$(active+"Camera").value;
-   if(Math.abs(m-route.link.origin[0])<=760){
+   if(Math.abs(m-route.link.origin[0])<=sharedEntryDistance){
     const p=route.link.projection.point([m,2.1]);
     views[active].focus(p[0],p[1],"",current.zoom,camera);tick(false);
    }else{

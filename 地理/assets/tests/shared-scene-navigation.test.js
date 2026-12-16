@@ -34,12 +34,13 @@ function verifyNavigation(N,G,lines,transport,assert){
  const branchSeek=new Function("views","$","tick","unifiedNav",`
   let selectedDetail="coast",sharedPending=null,sharedSwitching=false;
   const branchRouteValues=new Set(["coast","kirt"]);
+  const sharedEntryDistance=1650;
   const sharedRouteNavigation={host:"coast",route:"kirt",link:{
    origin:[0,0],projection:{point:([x,y])=>[142300+x,y]}}};
   ${source};return seek;` )({coast:model("coast"),kirt:model("kirt")},()=>({value:"oblique"}),()=>{},{activate(){}});
- branchSeek(680,"coast");branchSeek(39000,"coast");
- assert.deepEqual(branchMoves,[["coast",142980,2.1,4],["kirt",39000,2.1,4]]);
- return {passengerStations:34,globalSliderSamples:6,productionRoutes:7,branchLinkSamples:2,
+ branchSeek(680,"coast");branchSeek(1600,"coast");branchSeek(1700,"coast");branchSeek(39000,"coast");
+ assert.deepEqual(branchMoves,[["coast",142980,2.1,4],["coast",143900,2.1,4],["kirt",1700,2.1,4],["kirt",39000,2.1,4]]);
+ return {passengerStations:34,globalSliderSamples:6,productionRoutes:7,branchLinkSamples:4,
   pointerAcrossViews:true,stableViewport:true,duplicatesRemoved:true};
 }
 console.log(verifyNavigation(N,G,R.lines,read("transport.js"),assert));
