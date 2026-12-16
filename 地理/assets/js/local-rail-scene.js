@@ -142,7 +142,7 @@ function mountLocal(model,fleet,els,cfg){
  function clippedTracks(w){if(!continuous||w.overview)return model.tracks;const out=[];for(const {t,lo,hi} of trackBounds){if(hi<w.lo||lo>w.hi)continue;if(lo>=w.lo&&hi<=w.hi){out.push(t);continue}let part=[],origin=0,walked=0;function flush(){if(part.length>1)out.push({...t,points:part,distanceOrigin:origin});part=[]}for(let i=1;i<t.points.length;i++){const a=t.points[i-1],b=t.points[i],dx=b[0]-a[0],len=Math.hypot(dx,b[1]-a[1]),prev=walked;walked+=len;let l=0,h=1;if(Math.abs(dx)<1e-9){if(a[0]<w.lo||a[0]>w.hi){flush();continue}}else{const f=(w.lo-a[0])/dx,g=(w.hi-a[0])/dx;l=Math.max(0,Math.min(f,g));h=Math.min(1,Math.max(f,g));if(h<=l){flush();continue}}const p=f=>[a[0]+dx*f,a[1]+(b[1]-a[1])*f],u=p(l),v=p(h);if(part.length&&Math.hypot(part.at(-1)[0]-u[0],part.at(-1)[1]-u[1])>1e-6)flush();if(!part.length){origin=prev+l*len;part.push(u)}part.push(v);if(h<1)flush()}flush()}return out}
  function rebuild(){
   const o=view==="overhead"?.34:.65,d=view==="overhead"?.94:.63,s=view==="overhead"?.06:.14,h=view==="overhead"?.66:1,overview=desiredWindow().overview;
-  const ref=alignment?alignment.mainHeading(model.spec.localHeading?Math.max(0,Math.min(model.spec.lengthM||0,x)):0):0,cos=Math.cos(ref),sin=Math.sin(ref),project=(a,b,c=0)=>[a+o*b,-s*a+d*b-h*c];
+  const ref=model.spec.northUp?0:alignment?alignment.mainHeading(0):0,cos=Math.cos(ref),sin=Math.sin(ref),project=(a,b,c=0)=>[a+o*b,-s*a+d*b-h*c];
   P=(a,b,c=0)=>{if(alignment&&overview){const p=alignment.mapPoint(a,b);return [p[0]*alignment.mapScale,p[1]*alignment.mapScale]}const q=alignment?alignment.world(a,b):[a,b],u=q[0]*cos+q[1]*sin,v=-q[0]*sin+q[1]*cos;return project(u,v,c+(continuous&&model.elevation?model.elevation(a,b)-model.spec.vertical.datumM:0))};P.height=h;
   const corners=alignment?[[alignment.bounds.minX*alignment.mapScale,alignment.bounds.minY*alignment.mapScale],[alignment.bounds.maxX*alignment.mapScale,alignment.bounds.maxY*alignment.mapScale]]:[[lo,yl],[hi,yl],[lo,yh],[hi,yh]].map(p=>P(...p));minZoom=baseW/Math.max((Math.max(...corners.map(p=>p[0]))-Math.min(...corners.map(p=>p[0])))*1.12,(Math.max(...corners.map(p=>p[1]))-Math.min(...corners.map(p=>p[1])))*1.12*aspect,alignment?model.spec.lengthM+1000:0);
   const board=group(),land=group(),rails=group(),furniture=group(),stock=rolling||group(),front=group();rolling=stock;const layers=[board,land,rails,furniture,stock,front];function installLayers(){if(continuous&&root.children.length===6&&typeof root.replaceChild==="function"){for(let i=0;i<layers.length;i++)if(root.children[i]!==layers[i])root.replaceChild(layers[i],root.children[i])}else root.replaceChildren(...layers)}signalLamps=[];windowBounds=desiredWindow();const w=windowBounds,xlo=w.lo,xhi=w.hi,near=(a,b=0)=>a+b>=xlo&&a-b<=xhi;const branchFocus=w.branch;const junction=alignment&&model.spec.branch&&Math.abs(x-(model.spec.branch.turnouts[0].x+1000))<2400;const mdYard=!!model.central&&x<model.central.marks[0]+250,urban=model.urban&&x<model.urban.seam,uc=urban?model.urban.center(x):0;const renderY0=branchFocus?-225:urban?(x<model.urban.start+100?yl:uc-55):mdYard?-110:alignment&&!junction?-125:alignment?Math.max(yl,-140):yl,renderY1=branchFocus?-130:urban?uc+55:Math.max(yh,125);
@@ -213,7 +213,7 @@ function mountLocal(model,fleet,els,cfg){
     // the platform islands, and stepped stairs that land on the plaza
     // (south) and clear of the outermost track (north). The previous
     // flat deck polygon + detached step slabs read as broken/floating.
-    const deckH=5.6,halfW=2.2;
+    const deckH=5.6,halfW=1.1;
     const plats=model.platforms.filter(q=>Math.abs((q.x||0)-center)<220);
     const ySouth=Math.min(frontY+8,Math.min(...plats.map(q=>q.y))-6),yNorth=Math.max(18,...plats.map(q=>q.y))+6;
     // Place the bridge where both stairs land clear of every track
@@ -225,23 +225,24 @@ function mountLocal(model,fleet,els,cfg){
         if(Math.max(p[0],r[0])>=rect[0]&&Math.min(p[0],r[0])<=rect[2]&&
            Math.max(p[1],r[1])>=rect[1]&&Math.min(p[1],r[1])<=rect[3])return false}}
      return true};
-    const bx=[34,-34,72,-72,112,-112].map(d=>center+d).find(stairClear);
+    const bx=[112,-112,72,-72,34,-34].map(d=>center+d).find(stairClear);
     if(bx===undefined){
      // No stair landing clears every track (Bilaytsa: KMRT connection
      // and freight lead pass south of the platforms): use an underpass
      // with entrance shelters on each platform island instead.
      for(const q of plats){const sign=q.edgeSide||1,py=q.y+sign*3.0;
       ground(furniture,center+16,py-1.6,center+26,py+1.6,1.16,"#4e5a54");
-      box(furniture,center+16,py-1.8,10,3.6,2.7,"#7d8d84","#cfd4c8");
+      box(furniture,center+18,py-1.2,6,2.4,2.4,"#7d8d84","#cfd4c8");
      }
     }else{
+    const bridge=group();bridge.setAttribute("opacity",".42");bridge.setAttribute("data-footbridge","slim");furniture.append(bridge);
     for(const q of plats){const sign=q.edgeSide||1,py=q.y+sign*3.0;
-     for(const dx of [-halfW+.3,halfW-.3])line(furniture,[[bx+dx,py,1.1],[bx+dx,py,deckH-.5]],"#5d6d64",.5)}
-    ground(furniture,bx-halfW,ySouth,bx+halfW,yNorth,deckH,"#93a29a","#5f6d64");
+     for(const dx of [-halfW+.3,halfW-.3])line(bridge,[[bx+dx,py,1.1],[bx+dx,py,deckH-.5]],"#5d6d64",.22)}
+    ground(bridge,bx-halfW,ySouth,bx+halfW,yNorth,deckH,"#b7c0ba","#5f6d64");
     for(const dx of [-halfW,halfW]){
-     polygon(furniture,[[bx+dx,ySouth,deckH-.7],[bx+dx,yNorth,deckH-.7],[bx+dx,yNorth,deckH],[bx+dx,ySouth,deckH]],"#71837a","#5f6d64");
-     line(furniture,[[bx+dx,ySouth,deckH+.95],[bx+dx,yNorth,deckH+.95]],"#4e5f56",.2);
-     for(let y=ySouth+2;y<yNorth;y+=4)line(furniture,[[bx+dx,y,deckH],[bx+dx,y,deckH+.95]],"#4e5f56",.14);
+     line(bridge,[[bx+dx,ySouth,deckH-.35],[bx+dx,yNorth,deckH-.35]],"#71837a",.18);
+     line(bridge,[[bx+dx,ySouth,deckH+.95],[bx+dx,yNorth,deckH+.95]],"#4e5f56",.14);
+     for(let y=ySouth+2;y<yNorth;y+=8)line(bridge,[[bx+dx,y,deckH],[bx+dx,y,deckH+.95]],"#4e5f56",.1);
     }
     const stair=(y0,dir)=>{
      const steps=12,run=1.05;
@@ -250,11 +251,11 @@ function mountLocal(model,fleet,els,cfg){
       for(let i=0;i<steps;i++){const y=y0+dir*run*(i+1),h=deckH*(1-(i+1)/steps);
        pts.push([bx+dx,y-dir*run,h+deckH/steps],[bx+dx,y,h+deckH/steps],[bx+dx,y,h])}
       pts.push([bx+dx,y0+dir*run*steps,0],[bx+dx,y0,0]);
-      polygon(furniture,pts,"#7d8d84","#5f6d64");
-      line(furniture,[[bx+dx,y0,deckH+.95],[bx+dx,y0+dir*run*steps,.95]],"#4e5f56",.2);
+      line(bridge,pts,"#7d8d84",.16);
+      line(bridge,[[bx+dx,y0,deckH+.95],[bx+dx,y0+dir*run*steps,.95]],"#4e5f56",.14);
      }
      for(let i=0;i<steps;i++){const y=y0+dir*run*i,h=deckH*(1-i/steps);
-      ground(furniture,bx-halfW,Math.min(y,y+dir*run),bx+halfW,Math.max(y,y+dir*run),h,"#a8b3aa","#71837a")}
+      ground(bridge,bx-halfW,Math.min(y,y+dir*run),bx+halfW,Math.max(y,y+dir*run),h,"#a8b3aa","#71837a")}
     };
     stair(ySouth,-1);stair(yNorth,1);
     }
@@ -272,8 +273,9 @@ function mountLocal(model,fleet,els,cfg){
   for(let p=r.x+10;p<r.x+r.w-4;p+=28)box(furniture,p,r.y+r.d/2-1,3,2,.8,"#8b9a90","#aab5a8");
  }
  for(const r of q.equipment||[]){if(!near(r.x,r.w))continue;if(r.kind==="gantry"){for(const a of [r.x,r.x+r.w])for(const b of [r.y,r.y+r.d])line(furniture,[[a,b,0],[a,b,r.h]],"#7c8d83",.55);for(const a of [r.x,r.x+r.w])line(furniture,[[a,r.y,r.h],[a,r.y+r.d,r.h]],"#556e65",.65);for(const b of [r.y,r.y+r.d])line(furniture,[[r.x,b,r.h],[r.x+r.w,b,r.h]],"#677f73",.50);line(furniture,[[r.x+r.w/2,r.y,r.h],[r.x+r.w/2,r.y+r.d,r.h]],"#b6944b",.65);line(furniture,[[r.x+r.w/2,r.y+r.d/2,r.h],[r.x+r.w/2,r.y+r.d/2,3.5]],"#3b4a45",.15)}
- else if(r.kind==="crane"){for(const a of [r.x,r.x+r.w])for(const b of [r.y,r.y+r.d])line(furniture,[[a,b,0],[a,b,r.h]],"#7a6a4a",.8);for(const a of [r.x,r.x+r.w])line(furniture,[[a,r.y,r.h],[a,r.y+r.d,r.h]],"#6b5c3e",.9);for(const b of [r.y,r.y+r.d])line(furniture,[[r.x-18,b,r.h],[r.x+r.w+18,b,r.h]],"#6b5c3e",.9);line(furniture,[[r.x+r.w/2,r.y-14,r.h],[r.x+r.w/2,r.y-14,r.h-9]],"#3b4a45",.2);box(furniture,r.x+r.w/2-7,r.y-17,14,6,2.6,"#8a6f4d","#a3805a")}
- else if(r.kind==="container"){box(furniture,r.x,r.y,r.w,r.d,r.h,"#ac9b82","#917558");for(let p=r.x+.4;p<r.x+r.w;p+=.48)line(furniture,[[p,r.y+r.d+.02,.1],[p,r.y+r.d+.02,r.h-.1]],"#715d49",.055)}
+ else if(r.kind==="crane"){for(const a of [r.x,r.x+r.w])for(const b of [r.y,r.y+r.d])line(furniture,[[a,b,0],[a,b,r.h]],"#7a6a4a",.8);for(const a of [r.x,r.x+r.w])line(furniture,[[a,r.y,r.h],[a,r.y+r.d,r.h]],"#6b5c3e",.9);for(const b of [r.y,r.y+r.d])line(furniture,[[r.x-18,b,r.h],[r.x+r.w+18,b,r.h]],"#6b5c3e",.9);line(furniture,[[r.x+r.w/2,r.y+r.d/2+(r.hookDir||-1)*22,r.h],[r.x+r.w/2,r.y+r.d/2+(r.hookDir||-1)*22,r.h-9]],"#3b4a45",.2);box(furniture,r.x+r.w/2-7,r.y+r.d/2+(r.hookDir||-1)*22-3,14,6,2.6,"#8a6f4d","#a3805a")}
+ else if(r.kind==="metroEntrance"){box(furniture,r.x,r.y,r.w,r.d,2.6,"#6d7d74","#d8d5c9");ground(furniture,r.x+1,r.y+1,r.x+r.w-1,r.y+r.d-1,.06,"#2e3833");for(let i=0;i<5;i++)line(furniture,[[r.x+1.5+i*1.1,r.y+1,.1+i*.12],[r.x+1.5+i*1.1,r.y+r.d-1,.1+i*.12]],"#8b968e",.14);polygon(furniture,[[r.x,r.y+r.d,2.2],[r.x+r.w,r.y+r.d,2.2],[r.x+r.w,r.y+r.d,2.6],[r.x,r.y+r.d,2.6]],r.lineColor||"#888","#5f6d64")}
+   else if(r.kind==="container"){box(furniture,r.x,r.y,r.w,r.d,r.h,"#ac9b82","#917558");for(let p=r.x+.4;p<r.x+r.w;p+=.48)line(furniture,[[p,r.y+r.d+.02,.1],[p,r.y+r.d+.02,r.h-.1]],"#715d49",.055)}
  else if(r.kind==="ballastPile"){polygon(furniture,[[r.x,r.y,0],[r.x+r.w,r.y,0],[r.x+r.w*.7,r.y+r.d/2,r.h],[r.x+r.w*.3,r.y+r.d/2,r.h]],"#8b887e","#6e7067");polygon(furniture,[[r.x,r.y+r.d,0],[r.x+r.w,r.y+r.d,0],[r.x+r.w*.7,r.y+r.d/2,r.h],[r.x+r.w*.3,r.y+r.d/2,r.h]],"#a4a094","#7a7b70")}
  else if(r.kind==="shed"){for(let p=r.x;p<=r.x+r.w;p+=15)for(const b of [r.y,r.y+r.d])line(furniture,[[p,b,0],[p,b,r.h]],"#677c72",.34);ground(furniture,r.x-.6,r.y-.5,r.x+r.w+.6,r.y+r.d+.5,r.h,"#81938a","#65776d");for(let p=r.x+4;p<r.x+r.w;p+=7)line(furniture,[[p,r.y-.4,r.h+.02],[p,r.y+r.d+.4,r.h+.02]],"#6b8277",.10)}else if(r.kind==="charger"){box(furniture,r.x,r.y,r.w,r.d,r.h,"#7d8982","#b6c4b7");line(furniture,[[r.x+r.w,r.y,r.h*.65],[r.x+r.w+1,r.y-.5,.3]],"#4c5952",.13)}else {ground(furniture,r.x,r.y,r.x+r.w,r.y+r.d,-.03,"#464e49");for(let p=r.x+2;p<r.x+r.w;p+=6)line(furniture,[[p,r.y,0],[p,r.y+r.d,0]],"#90978f",.22)}}
  }
@@ -306,7 +308,9 @@ function mountLocal(model,fleet,els,cfg){
    if(t.kind==="storage"&&(!continuous||trackBounds.some(q=>q.t.id===t.id&&Math.abs(q.t.points.at(-1)[0]-ps.at(-1)[0])<1e-6))){const b=ps.at(-1);line(furniture,[[b[0]-1,b[1]-1,.7],[b[0]-1,b[1]+1,.7]],"#9b5e3b",.6)}
   }
   for(const [a,stroke,sw] of [[sleepers,"#5d5e56",.19],[steel,"#424b49",.16]])add(rails,"path",{d:a.join(""),fill:"none",stroke,"stroke-width":sw});
-  for(const p of model.platforms){const cx=p.x||0;if(branchFocus||!near(cx,180))continue;const sign=p.edgeSide||1,e=p.y+sign*1.8,outer=e+sign*2.4,y0=Math.min(e,outer),y1=Math.max(e,outer),half=(p.length||model.spec.platformLength||340)/2;box(furniture,cx-half,y0,half*2,y1-y0,1.1,"#dad9ce","#b1b0a4");ground(furniture,cx-half,Math.min(e,e+sign*.25),cx+half,Math.max(e,e+sign*.25),1.115,"#d3ad55");const prof=model.stationProfiles&&continuous?profileAt(cx-cfg.km*1000):null,roofHalf=Math.min(prof?.scale==="hub"?110:prof?.scale==="city"?85:prof?.scale==="rural"?40:65,half-8),roofH=prof?.scale==="hub"?4.6:4;const r0=e+sign*.15,r1=e+sign*2.35;
+  for(const p of model.platforms){const cx=p.x||0;if(branchFocus||!near(cx,180))continue;const sign=p.edgeSide||1,e=p.y+sign*1.8,outer=e+sign*2.4,y0=Math.min(e,outer),y1=Math.max(e,outer),half=(p.length||model.spec.platformLength||340)/2;box(furniture,cx-half,y0,half*2,y1-y0,1.1,"#dad9ce","#b1b0a4");ground(furniture,cx-half,Math.min(e,e+sign*.25),cx+half,Math.max(e,e+sign*.25),1.115,"#d3ad55");const prof=model.stationProfiles&&continuous?profileAt(cx-cfg.km*1000):null,roofHalf=Math.min(21,half-8),roofH=4;const r0=e+sign*.15,r1=e+sign*2.35;
+  if(p.lineColor)ground(furniture,cx-half,Math.min(e+sign*.55,e+sign*1.05),cx+half,Math.max(e+sign*.55,e+sign*1.05),1.12,p.lineColor);
+  if(/loop/.test(p.id||""))continue;
   for(let q=cx-roofHalf+5;q<=cx+roofHalf-5;q+=12){
    line(furniture,[[q,e+sign*2.05,1.1],[q,e+sign*2.05,roofH-.32]],"#54655c",.36);
    line(furniture,[[q,e+sign*2.05,roofH-.32],[q,r0,roofH-.32]],"#54655c",.26);

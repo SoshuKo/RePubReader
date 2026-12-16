@@ -78,7 +78,8 @@ for(const code of ["0E","40","42","45","27","44"])
  ok(model.tracks.some(t=>t.id==="SR-"+code+"-D-loop")&&model.tracks.some(t=>t.id==="SR-"+code+"-U-loop"),
   code+" passing loops");
 ok(!model.tracks.some(t=>t.id==="SR-41-D-loop"),"Kikaan main-line stop only");
-ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked).length===10,"locked boundaries incl. shared-station other lines");
+ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked&&!t.otherLine).length===4,"locked connection boundaries");
+ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked&&t.otherLine).length===12,"shared-station other lines: 3 premises x main pair + loop pair");
 ok(model.tracks.filter(t=>t.kind==="boundary"&&!t.locked).length===6,"coast/KMRT connections in service");
 ok(model.observations.length===6,"places");
 for(const code of ["0E","27"])
@@ -144,12 +145,13 @@ const avail={rail:true,metro1:true,metro2:true,border:true,kirt:true,kmrt:true,c
  central:true,urban:true,mountain:true,arkei:true,gij:true};
 for(const code of ["40","41","43","45"])
  ok(StationScene.select(code,"rail",avail).key==="seran",code+" seran");
-ok(StationScene.select("0E","rail",avail).key==="kirt","Seran KIRT default");
+ok(StationScene.select("0E","rail",avail).key==="coast","Seran default all-lines coast premises");
 ok(StationScene.select("0E","rail",{...avail,seranPreferred:true}).key==="seran","Seran preferred");
 ok(StationScene.select("0E","rail",{...avail,coastPreferred:true}).key==="coast","Seran coast preferred");
 ok(StationScene.select("42","rail",avail).key==="kmrt","Marianei KMRT default");
 ok(StationScene.select("42","rail",{...avail,seranPreferred:true}).key==="seran","Marianei seran preferred");
-ok(StationScene.select("27","rail",avail).key==="metro2","Arkei metro2 default");
+ok(StationScene.select("27","rail",avail).key==="seran","Arkei default all-lines seran premises");
+ok(StationScene.select("27","rail",{...avail,trunkPreferred:true}).key==="metro2","Arkei trunk filter metro2 shared");
 ok(StationScene.select("27","rail",{...avail,seranPreferred:true}).key==="seran","Arkei seran preferred");
 
 // Pseudo-DOM view: places, follow, km, overview, no scene text, node retention.

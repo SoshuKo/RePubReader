@@ -30,7 +30,7 @@ const KirtCorridor=(()=>{
   }));
   const S=new Map(stations.map(s=>[s.code,s])),marks=stations.map(s=>s.x),span=marks.at(-1);
   if(stations.length!==9||span!==316220)throw Error("KIRT station chainage mismatch: "+stations.length+" stations, "+span+" m");
-  const spec={station:"kirt",name:"KIRT旅客短絡線",chainageKm:0,lengthM:span,gaugeMm:klvDesign.gauge_mm,voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,localHeading:true,platformLength:160,clearance:30,designSpeedKmh:160,vertical:{datumM:0}};
+  const spec={station:"kirt",name:"KIRT旅客短絡線",chainageKm:0,lengthM:span,gaugeMm:klvDesign.gauge_mm,voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,northUp:true,platformLength:160,clearance:30,designSpeedKmh:160,vertical:{datumM:0}};
 
   // --- Alignment: source-map trace + metric engineering axis -------------
   const poly=ps=>{const cum=[0];for(let i=1;i<ps.length;i++)cum.push(cum.at(-1)+dist(ps[i],ps[i-1]));return {ps,cum,len:cum.at(-1)}};
@@ -121,19 +121,28 @@ const KirtCorridor=(()=>{
   // Shared-station premises: the other lines serving the same station
   // are drawn inside the same station area (own track pair + platforms),
   // so switching the route filter never makes the station lose lines.
-  function otherLine(cx,id,yDown,westDy,eastDy){
-   for(const [suffix,y] of [["D",yDown],["U",yDown+4.2]]){
-    addTrack(id+"-"+suffix,"boundary",
-     [...curve(cx-900,cx-300,y+westDy,y,24),[cx+300,y],...curve(cx+300,cx+900,y,y+eastDy,24).slice(1)],
-     {locked:true});
+  // Other-line pair inside the same premises. The pair is straight
+  // through the platforms, then bends away along the other line's true
+  // map heading (relDeg = other down heading - host down heading, from
+  // the source map) and continues 1.5 km into the inter-station
+  // sections; the other line's actual trains are injected onto it by
+  // transport.js via sharedPremises, so it is never a decorative stub.
+  const sharedPremises=[];
+  function otherLine(cx,id,yDown,relDeg,other,code,lineColor){
+   const rel=relDeg*Math.PI/180,dirSign=Math.cos(rel)<0?-1:1;
+   const bend=d=>12*Math.sin(rel)*Math.tanh(Math.max(0,Math.abs(d)-400)/700)*Math.sign(d);
+   for(const [suffix,y] of [["D",yDown],["U",yDown+4.2],["D-loop",yDown-8],["U-loop",yDown+12.2]]){
+    const points=[];for(let h=-1500;h<=1500;h+=75)points.push([cx+h,y+bend(h*dirSign)]);
+    addTrack(id+"-"+suffix,"boundary",points,{locked:true,otherLine:other});
    }
-   platforms.push({id:id+"-D-plat",x:cx,y:yDown,edgeSide:-1,length:220});
-   platforms.push({id:id+"-U-plat",x:cx,y:yDown+4.2,edgeSide:1,length:220});
+   platforms.push({id:id+"-D-plat",x:cx,y:yDown,edgeSide:-1,length:220,lineColor});
+   platforms.push({id:id+"-U-plat",x:cx,y:yDown+4.2,edgeSide:1,length:220,lineColor});
+   sharedPremises.push({code,other,cx,yDown,relDeg});
   }
-  otherLine(0,"KI-05-XCOAST",27,14,14);
-  otherLine(0,"KI-05-XHV",38.2,14,18);
-  otherLine(span,"KI-0E-XCOAST",27,14,14);
-  otherLine(span,"KI-0E-XSERAN",-31.2,0,-18);
+  otherLine(0,"KI-05-XCOAST",27,80.3,"coast","05","#244ca3");
+  otherLine(0,"KI-05-XHV",38.2,-37.0,"trunk","05","#31834e");
+  otherLine(span,"KI-0E-XCOAST",27,-14.4,"coast","0E","#244ca3");
+  otherLine(span,"KI-0E-XSERAN",-31.2,-101.8,"seran","0E","#bd3434");
   const stationPositions=Object.fromEntries(stations.map(s=>[s.code,[s.x,2.1]]));
   function addRoad(id,label,p){roads.push({id,label});nodes[id]=p}
   depotRoadY.forEach((y,i)=>addRoad("KI-D"+(i+1),"ビライツァ車両基地 "+(i+1)+"番線",[depotX+165,y]));
@@ -170,6 +179,7 @@ const KirtCorridor=(()=>{
    sites:[{id:"KI-depot",switches:depotRoadY.map((y,i)=>({x:depotX-60+i*24,y}))}],
    stock:[]
   };
+  facilities.equipment.push({kind:"metroEntrance",x:150,y:-26,w:14,d:6,lineColor:"#95539a"}); // 地下鉄1号線ナラター乗換入口
 
   function laneY(x,dir,service){
    const base=dir>0?0:4.2;
@@ -495,7 +505,7 @@ const KirtCorridor=(()=>{
   }
 
     const stationProfiles={"05":{scale:"hub",kind:"urban"},"53":{scale:"city",kind:"town"},"0E":{scale:"hub",kind:"urban"}};
-  return {spec,stations,stationProfiles,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
+  return {spec,stations,stationProfiles,sharedPremises,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,runs,runById,roles,allUnits,reserves,
    families,frame,roster,mapPosition,actualTrip,actualAt,actualTimeAt,actualStart,actualEnd,
    unitFor,roleForUnit,jobsForUnit,loadKw,powerStates,setPlan,get plan(){return plan},get revision(){return revision},

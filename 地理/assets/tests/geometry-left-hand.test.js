@@ -199,8 +199,10 @@ for(const [name,ids] of Object.entries(sharedPlatforms))
  for(const id of ids)ok(models[name].platforms.some(p=>p.id===id),name+" shared platform "+id);
 // Orientation vs canonical map (1428x1005 px, x east, y south):
 // station map coordinates must match the traced endpoints, and the
-// scene uses the local heading so the down direction never appears
-// reversed on screen (Goneiki line turns from southbound to eastbound).
+// scene is north-up (world coordinates are already map-oriented), so
+// compass directions and the sea side never flip along the line. The
+// earlier local-heading reference rotated the scene continuously and
+// reversed east/west/north/south in places (user preview report).
 {
  const expected={
   kirt:[[452,262],[456,389],[375,502]],
@@ -208,7 +210,7 @@ for(const [name,ids] of Object.entries(sharedPlatforms))
   coast:[[381,200],[452,262],[375,502],[324,668]],
   seran:[[375,502],[488,516],[647,424]]};
  for(const [name,m] of Object.entries(models)){
-  ok(m.spec.localHeading===true,name+" local heading scene orientation");
+  ok(m.spec.northUp===true&&!m.spec.localHeading,name+" north-up scene orientation");
   const pts=Object.values(m.alignment.stationMap);
   ok(pts.length===m.stations.length,name+" station map count");
   for(const e of expected[name])
@@ -218,5 +220,39 @@ for(const [name,ids] of Object.entries(sharedPlatforms))
  // (629,641): overall east-southeast on the canonical map.
  const km=Object.values(models.kmrt.alignment.stationMap);
  ok(km.at(-1)[0]>km[0][0]&&km.at(-1)[1]>km[0][1],"kmrt overall east-southeast");
+}
+// Sea side at the three coast ports, measured on the terrain map:
+// At all three ports the sea is right of the down direction (+y):
+// Gyurabei on the bay's south shore, Seran Central with the sea to
+// its west while the line runs south, Durabei likewise.
+{
+ const coast=models.coast;
+ const waters=coast.facilities.surfaces.filter(r=>r.kind==="water");
+ ok(waters.length===3,"three port waters "+waters.length);
+ for(const [code,side] of [["00",1],["0E",1],["11",1]]){
+  const st=coast.stations.find(s=>s.code===code);
+  const w=waters.reduce((best,r)=>Math.abs(r.x+210-st.x)<Math.abs(best.x+210-st.x)?r:best);
+  ok(Math.sign(w.y+w.d/2-2.1)===side,code+" port water sea side");
+  ok(w.seaSide===side,code+" seaSide recorded");
+ }
+}
+// Shared premises: every other-line platform has a continuous track
+// pair extending at least 1.4 km each way (no decorative truncated
+// stub), with the other line's line colour on the platform.
+for(const [name,m] of Object.entries(models)){
+ for(const premise of m.sharedPremises||[]){
+  const tracks=m.tracks.filter(t=>t.otherLine===premise.other&&
+   Math.abs(t.points[Math.floor(t.points.length/2)][0]-premise.cx)<200);
+  if(premise.yDown===0)continue; // trains share host mains (Maria/Bilaytsa)
+  ok(tracks.length>=2,name+" "+premise.code+" other-line pair "+premise.other);
+  for(const t of tracks){
+   const xs=t.points.map(p=>p[0]);
+   ok(Math.min(...xs)<=premise.cx-1400&&Math.max(...xs)>=premise.cx+1400,
+    name+" "+t.id+" continuous into inter-station sections");
+  }
+  const plats=m.platforms.filter(p=>Math.abs(p.x-premise.cx)<1&&p.lineColor&&
+   Math.abs(p.y-premise.yDown)<6);
+  ok(plats.length>=2,name+" "+premise.code+" other-line platforms coloured");
+ }
 }
 console.log("geometry-left-hand checks",checks);

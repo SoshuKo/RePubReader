@@ -41,7 +41,7 @@ const SeranCorridor=(()=>{
   const S=new Map(stations.map(s=>[s.code,s])),marks=stations.map(s=>s.x),span=marks.at(-1);
   if(stations.length!==7||span!==237020)throw Error("Seran station chainage mismatch: "+stations.length+" stations, "+span+" m");
   const spec={station:"seran",name:"セラン線",chainageKm:0,lengthM:span,gaugeMm:klvDesign.gauge_mm,
-   voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,localHeading:true,platformLength:180,clearance:30,
+   voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,northUp:true,platformLength:180,clearance:30,
    designSpeedKmh:100,vertical:{datumM:0}};
 
   // --- Alignment: source-map trace + metric engineering axis -------------
@@ -369,18 +369,28 @@ const SeranCorridor=(()=>{
   // Shared-station premises: the other lines serving the same station
   // are drawn inside the same station area (own track pair + platforms),
   // so switching the route filter never makes the station lose lines.
-  function otherLine(cx,id,yDown,westDy,eastDy){
-   for(const [suffix,y] of [["D",yDown],["U",yDown+4.2]]){
-    addTrack(id+"-"+suffix,"boundary",
-     [...curve(cx-900,cx-300,y+westDy,y,24),[cx+300,y],...curve(cx+300,cx+900,y,y+eastDy,24).slice(1)],
-     {locked:true});
+  // Other-line pair inside the same premises. The pair is straight
+  // through the platforms, then bends away along the other line's true
+  // map heading (relDeg = other down heading - host down heading, from
+  // the source map) and continues 1.5 km into the inter-station
+  // sections; the other line's actual trains are injected onto it by
+  // transport.js via sharedPremises, so it is never a decorative stub.
+  const sharedPremises=[];
+  function otherLine(cx,id,yDown,relDeg,other,code,lineColor){
+   const rel=relDeg*Math.PI/180,dirSign=Math.cos(rel)<0?-1:1;
+   const bend=d=>12*Math.sin(rel)*Math.tanh(Math.max(0,Math.abs(d)-400)/700)*Math.sign(d);
+   for(const [suffix,y] of [["D",yDown],["U",yDown+4.2],["D-loop",yDown-8],["U-loop",yDown+12.2]]){
+    const points=[];for(let h=-1500;h<=1500;h+=75)points.push([cx+h,y+bend(h*dirSign)]);
+    addTrack(id+"-"+suffix,"boundary",points,{locked:true,otherLine:other});
    }
-   platforms.push({id:id+"-D-plat",x:cx,y:yDown,edgeSide:-1,length:220});
-   platforms.push({id:id+"-U-plat",x:cx,y:yDown+4.2,edgeSide:1,length:220});
+   platforms.push({id:id+"-D-plat",x:cx,y:yDown,edgeSide:-1,length:220,lineColor});
+   platforms.push({id:id+"-U-plat",x:cx,y:yDown+4.2,edgeSide:1,length:220,lineColor});
+   sharedPremises.push({code,other,cx,yDown,relDeg});
   }
-  otherLine(0,"SR-0E-XCOAST",27,14,14);
-  otherLine(0,"SR-0E-XKIRT",-31.2,-14,0);
-  otherLine(span,"SR-27-XHV",27,14,18);
+  otherLine(0,"SR-0E-XCOAST",27,87.4,"coast","0E","#244ca3");
+  otherLine(0,"SR-0E-XKIRT",-31.2,101.8,"kirt","0E","#5754a3");
+  otherLine(span,"SR-27-XHV",27,86.6,"trunk","27","#31834e");
+  sharedPremises.push({code:"42",other:"kmrt",cx:mariaX,yDown:0,relDeg:75.1});
   const stationPositions=Object.fromEntries(stations.map(s=>[s.code,[s.x,2.1]]));
   function addRoad(id,label,p){roads.push({id,label});nodes[id]=p}
   for(const code of terminals){
@@ -404,6 +414,7 @@ const SeranCorridor=(()=>{
   ];
   for(const o of observations)nodes[o.id]=o.p;
   const facilities={surfaces:[],buildings:[],equipment:[],sites:[],stock:[]};
+  facilities.equipment.push({kind:"metroEntrance",x:span+150,y:-26,w:14,d:6,lineColor:"#ca6531"}); // 地下鉄2号線マラゼイ乗換入口
   for(const code of terminals){
    const d=depotRoads[code],x0=d.side>0?d.baseX-190:d.baseX-370;
    // Workshop / washing shed stand clear beyond the outermost storage
@@ -664,7 +675,7 @@ const SeranCorridor=(()=>{
   }
 
     const stationProfiles={"0E":{scale:"hub",kind:"urban"},"40":{scale:"town",kind:"farmland"},"42":{scale:"town",kind:"mountain"},"45":{scale:"town",kind:"steppe"},"27":{scale:"hub",kind:"urban"}};
-  return {spec,stations,stationProfiles,signalBox,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
+  return {spec,stations,stationProfiles,sharedPremises,signalBox,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,sectionIndex,runs,runById,tripLegs,roles,allUnits,reserves,
    family,unitCount,slotCount,slotRoadsNeeded,depotRoads,turnaround:TURNAROUND,unitCycles,
    frame,roster,mapPosition,actualTrip,actualAt,actualTimeAt,actualStart,actualEnd,

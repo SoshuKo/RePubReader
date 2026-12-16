@@ -29,7 +29,7 @@ const KmrtCorridor=(()=>{
   const S=new Map(stations.map(s=>[s.code,s])),marks=stations.map(s=>s.x),span=marks.at(-1);
   if(stations.length!==7||span!==341570)throw Error("KMRT station chainage mismatch: "+stations.length+" stations, "+span+" m");
   const spec={station:"kmrt",name:"KMRTゴネイキ線",chainageKm:0,lengthM:span,gaugeMm:f12Design.gauge_mm,
-   voltage:f12Design.voltage_v,throughTracks:2,explicitPlatforms:true,localHeading:true,platformLength:180,clearance:30,
+   voltage:f12Design.voltage_v,throughTracks:2,explicitPlatforms:true,northUp:true,platformLength:180,clearance:30,
    designSpeedKmh:120,vertical:{datumM:0}};
 
   // --- Alignment: source-map trace + metric engineering axis -------------
@@ -90,7 +90,8 @@ const KmrtCorridor=(()=>{
    addTrack(prefix+"-D-loop","loop",[...curve(cx-half,cx-half+550,0,-8),[cx+half-550,-8],...curve(cx+half-550,cx+half,-8,0).slice(1)]);
    addTrack(prefix+"-U-loop","loop",[...curve(cx-half,cx-half+550,4.2,12.2),[cx+half-550,12.2],...curve(cx+half-550,cx+half,12.2,4.2).slice(1)]);
   }
-  loopTracks("KM-42",S.get("42").x);loopTracks("KM-62",S.get("62").x);loopTracks("KM-63",S.get("63").x);
+  loopTracks("KM-42",S.get("42").x);
+  const sharedPremises=[{code:"42",other:"seran",cx:S.get("42").x,yDown:0,relDeg:-75.1},{code:"53",other:"kirt",cx:0,yDown:0,relDeg:26.9}];loopTracks("KM-62",S.get("62").x);loopTracks("KM-63",S.get("63").x);
   loopTracks("KM-64",span,950);
   for(const st of stations.slice(1,-1)){
    addTrack("KM-"+st.code+"-XW","crossover",[[st.x-720,0],[st.x-560,4.2]],{locked:true});
@@ -593,7 +594,7 @@ const KmrtCorridor=(()=>{
   }
 
     const stationProfiles={"53":{scale:"city",kind:"town"},"42":{scale:"town",kind:"mountain"},"62":{scale:"town",kind:"mountain"},"63":{scale:"town",kind:"mountain"},"64":{scale:"city",kind:"mountain"}};
-  return {spec,stations,stationProfiles,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
+  return {spec,stations,stationProfiles,sharedPremises,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,runs,runById,roles,allUnits,reserves,
    families:{f12:family,klv:klvFamily},family,couplings,couplingByRun,
    effectiveStart,effectiveEnd,startTerminal,endTerminal,

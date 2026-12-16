@@ -97,7 +97,8 @@ ok(platform("00-D").length===220&&platform("01-D").length===200&&platform("02-D"
 for(const st of model.stations)
  ok(model.tracks.some(t=>t.id==="CB-"+st.code+"-D-loop")&&model.tracks.some(t=>t.id==="CB-"+st.code+"-U-loop"),
   st.code+" passing loops");
-ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked).length===19,"locked boundaries incl. shared-station other lines");
+ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked&&!t.otherLine).length===9,"locked connection boundaries");
+ok(model.tracks.filter(t=>t.kind==="boundary"&&t.locked&&t.otherLine).length===20,"shared-station other lines: 5 premises x main pair + loop pair");
 ok(model.tracks.filter(t=>t.kind==="boundary"&&!t.locked).length===2,"Seran connection in service");
 ok(model.observations.length===8,"places");
 for(const code of ["00","05","0E","11"])
@@ -161,18 +162,20 @@ const rapid=trips.find(t=>t.id==="coast-rapid-up-595");
 const mapPos=model.mapPosition(0,700*60,rapid);
 ok(mapPos&&mapPos.unit===model.unitFor(0,rapid.id),"map position unit");
 
-// Station-scene routing: coast-only stations unconditional, shared
-// stations only when the coast line is preferred.
+// Station-scene routing: normal display of a multi-line station uses
+// the all-lines premises scene; route filters select their own scene.
 const StationScene=require("../js/station-scene.js");
 const avail={rail:true,metro1:true,metro2:true,border:true,kirt:true,kmrt:true,coast:true,
  central:true,urban:true,mountain:true,arkei:true,gij:true};
 ok(StationScene.select("00","rail",avail).key==="coast","Gyurabei coast");
 ok(StationScene.select("0B","rail",avail).key==="coast","Ganeiki coast");
-ok(StationScene.select("05","rail",avail).key!=="coast","Ira default not coast");
+ok(StationScene.select("05","rail",avail).key==="coast","Ira default all-lines coast premises");
+ok(StationScene.select("05","rail",{...avail,trunkPreferred:true}).key!=="coast","Ira trunk filter not coast");
 ok(StationScene.select("05","rail",{...avail,coastPreferred:true}).key==="coast","Ira coast preferred");
-ok(StationScene.select("0A","rail",avail).key==="rail","Dariginasei Tsapa default");
+ok(StationScene.select("0A","rail",avail).key==="coast","Dariginasei default all-lines coast premises");
+ok(StationScene.select("0A","rail",{...avail,tsapaPreferred:true}).key==="rail","Dariginasei Tsapa filter");
 ok(StationScene.select("0A","rail",{...avail,coastPreferred:true}).key==="coast","Dariginasei coast preferred");
-ok(StationScene.select("0E","rail",avail).key==="kirt","Seran KIRT default");
+ok(StationScene.select("0E","rail",avail).key==="coast","Seran default all-lines coast premises");
 ok(StationScene.select("0E","rail",{...avail,coastPreferred:true}).key==="coast","Seran coast preferred");
 
 // Pseudo-DOM view: places, follow, km, overview, no scene text, node retention.

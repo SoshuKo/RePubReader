@@ -176,6 +176,24 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
    for(const d of [-railGauge/2,railGauge/2]){batchLine(trackPaths,off(a,d,0),off(b,d,0),"#424b49",Math.max(.8,scale*.16));batchLine(trackPaths,off(a,d,0),off(b,d,0),"#b9bcb5",Math.max(.35,scale*.045))}
   }
   for(const {a,b} of segments)segment(rails,a,b);flush(rails,trackPaths);
+  // Coast-line pair inside the same Dariginasei premises: straight
+  // through its platforms, then bending along the coast line's true
+  // map heading (rel -162.6 deg) into the inter-station sections.
+  // Actual coast trains are drawn on it in render() via
+  // RailSharedPremises.coastAtDarigi, linked unit-for-unit.
+  if(!yard&&nearby.some(st=>st.id==="0A")&&typeof RailSharedPremises!=="undefined"){
+   const cx=engine.stations.get("0A").km*1000,premise={cx,yDown:-18,relDeg:-162.6,other:"coast"};
+   const g=RailSharedPremises.otherLineTracks(premise,"TS-0A-XCOAST","#244ca3");
+   for(const t of g.tracks)for(let i=1;i<t.points.length;i++){
+    const c=clip(t.points[i-1],t.points[i],range);if(c)segment(rails,c[0],c[1]);}
+   flush(rails,trackPaths);
+   for(const pf of g.platforms){
+    const sign=pf.edgeSide,edge=pf.y+sign*1.8,outer=edge+sign*2.4;
+    box(furniture,pf.x-110,Math.min(edge,outer),220,Math.abs(outer-edge),1.05,"#b1b0a4","#a3a296","#dad9ce");
+    ground(furniture,pf.x-110,Math.min(edge,edge+sign*.25),pf.x+110,Math.max(edge,edge+sign*.25),1.065,"#d3ad55");
+    ground(furniture,pf.x-110,Math.min(edge+sign*.55,edge+sign*1.05),pf.x+110,Math.max(edge+sign*.55,edge+sign*1.05),1.07,"#244ca3");
+   }
+  }
   rails.setAttribute("data-edges",[...new Set(segments.map(s=>s.id))].join(" "));
   const contact=car.design_contact_wire_height_mm/1000,seenPoles=new Set();
   function wire(a,b){
@@ -285,6 +303,11 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
     cars.push({id:f.carIds[i],p:q.p,u:q.u,flip:i===f.carIds.length-1,panUp,depth:sc.P(...q.p)[1]});seen=true
    }
    if(seen&&Math.abs(a.p[0]-chainage)<125)visible.push(s.unit+" "+(s.kind==="maintenance"?"検修・洗浄":s.speed<.1?(s.signalHold?"信号停止":s.charging?"充電中":s.kind==="shunt"?"入換停止":s.station?"停車中":"留置中"):(s.kind==="shunt"?"入換 ":"")+s.speed.toFixed(0)+" km/h"));
+  }
+  if(typeof RailSharedPremises!=="undefined"&&Math.abs(chainage-engine.stations.get("0A").km*1000)<1600){
+   for(const s of RailSharedPremises.coastAtDarigi(time,day))
+    for(const c of s.cars)if(Math.abs(c.p[0]-chainage)<260)
+     cars.push({id:c.id,p:c.p,u:c.u,flip:false,panUp:true,depth:sc.P(...c.p)[1],coast:true});
   }
   cars.sort((a,b)=>a.depth-b.depth);
   const gs=cars.map(c=>{let g=sc.carGroups.get(c.id);if(!g){g=group();sc.carGroups.set(c.id,g);g.setAttribute("data-car",c.id)}drawCar(g,c.p,c.u,c.flip,sc,c.panUp);return g});

@@ -45,7 +45,7 @@ const CoastCorridor=(()=>{
   const S=new Map(stations.map(s=>[s.code,s])),marks=stations.map(s=>s.x),span=marks.at(-1);
   if(stations.length!==18||span!==568800)throw Error("Coast station chainage mismatch: "+stations.length+" stations, "+span+" m");
   const spec={station:"coast",name:"湾岸線",chainageKm:0,lengthM:span,gaugeMm:klvDesign.gauge_mm,
-   voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,localHeading:true,platformLength:180,clearance:30,
+   voltage:klvDesign.voltage_v,throughTracks:2,explicitPlatforms:true,northUp:true,platformLength:180,clearance:30,
    designSpeedKmh:160,vertical:{datumM:0}};
 
   // --- Alignment: source-map trace + metric engineering axis -------------
@@ -409,20 +409,29 @@ const CoastCorridor=(()=>{
   // Shared-station premises: the other lines serving the same station
   // are drawn inside the same station area (own track pair + platforms),
   // so switching the route filter never makes the station lose lines.
-  function otherLine(cx,id,yDown,westDy,eastDy){
-   for(const [suffix,y] of [["D",yDown],["U",yDown+4.2]]){
-    addTrack(id+"-"+suffix,"boundary",
-     [...curve(cx-900,cx-300,y+westDy,y,24),[cx+300,y],...curve(cx+300,cx+900,y,y+eastDy,24).slice(1)],
-     {locked:true});
+  // Other-line pair inside the same premises. The pair is straight
+  // through the platforms, then bends away along the other line's true
+  // map heading (relDeg = other down heading - host down heading, from
+  // the source map) and continues 1.5 km into the inter-station
+  // sections; the other line's actual trains are injected onto it by
+  // transport.js via sharedPremises, so it is never a decorative stub.
+  const sharedPremises=[];
+  function otherLine(cx,id,yDown,relDeg,other,code,lineColor){
+   const rel=relDeg*Math.PI/180,dirSign=Math.cos(rel)<0?-1:1;
+   const bend=d=>12*Math.sin(rel)*Math.tanh(Math.max(0,Math.abs(d)-400)/700)*Math.sign(d);
+   for(const [suffix,y] of [["D",yDown],["U",yDown+4.2],["D-loop",yDown-8],["U-loop",yDown+12.2]]){
+    const points=[];for(let h=-1500;h<=1500;h+=75)points.push([cx+h,y+bend(h*dirSign)]);
+    addTrack(id+"-"+suffix,"boundary",points,{locked:true,otherLine:other});
    }
-   platforms.push({id:id+"-D-plat",x:cx,y:yDown,edgeSide:-1,length:220});
-   platforms.push({id:id+"-U-plat",x:cx,y:yDown+4.2,edgeSide:1,length:220});
+   platforms.push({id:id+"-D-plat",x:cx,y:yDown,edgeSide:-1,length:220,lineColor});
+   platforms.push({id:id+"-U-plat",x:cx,y:yDown+4.2,edgeSide:1,length:220,lineColor});
+   sharedPremises.push({code,other,cx,yDown,relDeg});
   }
-  otherLine(ira,"CB-05-XHV",27,18,18);
-  otherLine(ira,"CB-05-XKIRT",-31.2,0,-18);
-  otherLine(seran,"CB-0E-XKIRT",27,18,10);
-  otherLine(seran,"CB-0E-XSERAN",-31.2,0,-18);
-  otherLine(darigi,"CB-0A-XTSAPA",-24,6,-14);
+  otherLine(ira,"CB-05-XHV",27,-117.3,"trunk","05","#31834e");
+  otherLine(ira,"CB-05-XKIRT",-31.2,-80.3,"kirt","05","#5754a3");
+  otherLine(seran,"CB-0E-XKIRT",27,14.4,"kirt","0E","#5754a3");
+  otherLine(seran,"CB-0E-XSERAN",-31.2,-87.4,"seran","0E","#bd3434");
+  otherLine(darigi,"CB-0A-XTSAPA",-24,162.6,"tsapa","0A","#9a7400");
   // Depots / stabling at the four terminals, sized from overnight demand.
   const depotSpec={
    "00":{name:"ギュラベイ車両基地",side:-1,extra:Math.max(2,slotRoadsNeeded["00"]-slotCount["00"]+2)},
@@ -478,6 +487,7 @@ const CoastCorridor=(()=>{
   ];
   for(const o of observations)nodes[o.id]=o.p;
   const facilities={surfaces:[],buildings:[],equipment:[],sites:[],stock:[]};
+  facilities.equipment.push({kind:"metroEntrance",x:S.get("05").x+150,y:-26,w:14,d:6,lineColor:"#95539a"}); // 地下鉄1号線ナラター乗換入口
   for(const code of terminals){
    const d=depotRoads[code],x0=d.side>0?d.baseX-190:d.baseX-370;
    // Workshop / washing shed stand clear beyond the outermost storage
@@ -497,16 +507,22 @@ const CoastCorridor=(()=>{
   // and portal cranes on the seaward side of the station.
   for(const code of ["00","0E","11"]){
    const st=S.get(code);
-   // At Seran Central the Seran-line connection diverges south-east
-   // across the seaward side, so the port equipment sits west of it.
+   // Seaward side from the source map (terrain grey = sea): at
+   // Gyurabei the bay lies east/south-east of the station and at
+   // Dulabay the sea lies west, and at Seran Central the sea lies
+   // west of the southbound line: all on the right (+y) of the down
+   // direction.  Port equipment must sit on
+   // that side, mirrored about the track centre y=2.1.
+   const seaSide=1; // all three ports: sea is right of down direction (+y) on the terrain map
    const shift=code==="0E"?-650:0,shiftY=code==="0E"?-22:0;
-   facilities.surfaces.push({x:st.x-420+shift,y:-64+shiftY,w:840,d:22,kind:"water"});
-   facilities.surfaces.push({x:st.x-420+shift,y:-42+shiftY,w:840,d:10,kind:"quay"});
+   const my=(y,d)=>seaSide>0?4.2-(y+shiftY)-d:y+shiftY;
+   facilities.surfaces.push({x:st.x-420+shift,y:my(-64,22),w:840,d:22,kind:"water",seaSide});
+   facilities.surfaces.push({x:st.x-420+shift,y:my(-42,10),w:840,d:10,kind:"quay",seaSide});
    for(let i=0;i<6;i++)
-    facilities.equipment.push({x:st.x-360+shift+i*120,y:-38+shiftY,w:44,d:7,h:3.4,kind:"container"});
+    facilities.equipment.push({x:st.x-360+shift+i*120,y:my(-38,7),w:44,d:7,h:3.4,kind:"container",seaSide});
    for(const dx of [-240,60])
-    facilities.equipment.push({x:st.x+shift+dx,y:-46+shiftY,w:70,d:16,h:26,kind:"crane"});
-   facilities.buildings.push({x:st.x-160+shift,y:-34+shiftY,w:190,d:9,h:7,kind:"shed"});
+    facilities.equipment.push({x:st.x+shift+dx,y:my(-46,16),w:70,d:16,h:26,kind:"crane",seaSide,hookDir:seaSide});
+   facilities.buildings.push({x:st.x-160+shift,y:my(-34,9),w:190,d:9,h:7,kind:"shed",seaSide});
   }
   facilities.surfaces.push({x:S.get("10").x-260,y:-46,w:520,d:18,kind:"road"});
   facilities.buildings.push({x:S.get("10").x-120,y:-42,w:160,d:10,h:5,kind:"shed"});
@@ -793,7 +809,7 @@ const CoastCorridor=(()=>{
   }
 
     const stationProfiles={"00":{scale:"hub",kind:"port"},"05":{scale:"hub",kind:"urban"},"0A":{scale:"city",kind:"coastal"},"0B":{scale:"city",kind:"coastal"},"0E":{scale:"hub",kind:"port"},"11":{scale:"hub",kind:"port"}};
-  return {spec,stations,stationProfiles,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
+  return {spec,stations,stationProfiles,sharedPremises,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,sectionIndex,runs,runById,tripLegs,roles,allUnits,reserves,
    families,family:families.klv,coastUnitCount,slotCount,depotRoads,turnaround:TURNAROUND,balancingLinks,unitCycles,
    frame,roster,mapPosition,actualTrip,actualAt,actualTimeAt,actualStart,actualEnd,
