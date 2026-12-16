@@ -54,13 +54,8 @@ function buildPassengerMesh(design,mc,panUp=true){
  for(const [i,x] of [[0,lo],[1,hi]]){const a=i?x:x-.2,b=i?x+.2:x;box("coupler-"+i,a,b,-.24,.24,.72,.94,"#717b73","#343e39","#29352f");if(!mc||i===1)box("bellows-"+i,a,b,-.66,.66,1.12,3.36,"#59635d","#333d39","#48544c",[],1)}
  return faces;
 }
-function passengerMesh(design,mc,panUp){
- let cache=klvMeshes.get(design);if(!cache){cache={};klvMeshes.set(design,cache)}
- const variant=mc?"mc":panUp===null?"m-none":panUp?"m-up":"m-down";
- return cache[variant]||(cache[variant]=buildPassengerMesh(design,mc,panUp));
-}
 function paintPassenger(g,svg,at,type,flip,design,panUp=true){
- const mc=type.toLowerCase()==="mc",mesh=passengerMesh(design,mc,panUp);
+ let cache=klvMeshes.get(design);if(!cache){cache={};klvMeshes.set(design,cache)}const mc=type.toLowerCase()==="mc",variant=mc?"mc":panUp===null?"m-none":panUp?"m-up":"m-down",mesh=cache[variant]||(cache[variant]=buildPassengerMesh(design,mc,panUp));
  const s=flip?-1:1,O=at(0,0,0),X=at(s,0,0),Y=at(0,s,0),Z=at(0,0,1),A=X.map((v,i)=>v-O[i]),B=Y.map((v,i)=>v-O[i]),C=Z.map((v,i)=>v-O[i]);
  stableAttributes(g,{transform:"translate("+O.map(v=>v.toFixed(6)).join(" ")+")","data-stock-model":design.type_id==="KLV-9"?"klv9-solid-v2":(design.type_id||"passenger").toLowerCase()+"-solid","data-pantograph":mc||panUp===null?"none":panUp?"raised":"lowered"});
  const key=[...A,...B,...C].map(v=>v.toFixed(6)).join("|");
@@ -181,7 +176,7 @@ function orderSceneObjects(layer,nodes){
  }
  layer._railOrder=nodes.slice();
 }
-const RailStockRenderer={attributes:stableAttributes,order:stableOrder,paintKLV9,paintPassenger,paintFreightStock,passengerMesh,matchSceneProjection,sceneProjectionAt,projectScenePoint,setSceneProjection};
+const RailStockRenderer={attributes:stableAttributes,order:stableOrder,paintKLV9,paintPassenger,paintFreightStock,matchSceneProjection,sceneProjectionAt,projectScenePoint,setSceneProjection};
 // Shared Tsapa-style local railway renderer; existing model coordinates are preserved.
 const klv9ConfirmedDesign={length_m:20,width_m:2.9,roof_m:4,gauge_mm:1468.5,livery:{body:"#e8e9e6",front:"#414747",gold:"#c49338",window:"#33555e"}};
 const klvEv1SceneDesign={length_m:20,width_m:2.9,roof_m:4.1,gauge_mm:1468.5,

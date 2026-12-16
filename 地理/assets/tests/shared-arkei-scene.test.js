@@ -49,7 +49,11 @@ function testArkei(R,e,K,source,transport,assert){
  assert.equal(cars().length,4);assert.equal(walk(els.root,"g").filter(g=>g.attrs["data-mainline-platform"]).length,4);assert(walk(els.root,"image").some(i=>i.attrs.href==="assets/railway/klv-9-mc-detail-body.svg"));assert.equal(els.rows.children.length,12);assert(els.status.textContent.includes("1490 V"));
  const signal=walk(els.root,"g").find(g=>g.attrs["data-mainline-signal"]);assert(signal);assert(walk(signal,"circle").some(l=>l.attrs.fill==="#4cb86c"));const before=cars()[0],calls=aspectCalls;ui.sync(2,22215.5,true,0,0,false,13);assert.equal(aspectCalls,calls);assert(cars().includes(before));
  ui.startFollow("HV-14");pos=station+10;ui.sync(2,22216,true,0,0,false,13);assert.equal(+els.root.attrs["data-chainage"],a.stationX+10);pos=hi+1;ui.sync(2,22217,true,0,0,false,13);assert.equal(leaves.at(-1).unit,"HV-14");assert.equal(leaves.at(-1).x,hi+1);
- pos=station;ui.selectPlace("M2-0");ui.sync(2,22218,true,0,0,false,13);assert.equal(+els.root.attrs["data-chainage"],0);assert(els.location.textContent.startsWith("マラゼイ駅（地下鉄2号線）"));ui.selectPlace("junction");ui.sync(2,22218,true,0,0,false,13);assert.equal(+els.root.attrs["data-chainage"],e.nodes.get("HV-MZ-J")[0]);ui.selectPlace("line:28");assert.equal(opens[0],"28");
+ pos=station;ui.selectPlace("M2-0");ui.sync(2,22218,true,0,0,false,13);assert.equal(+els.root.attrs["data-chainage"],0);assert(els.location.textContent.startsWith("マラゼイ駅（地下鉄2号線）"));
+ assert.equal(els.root.attrs["data-scene-level"],"metro");
+ assert(!walk(els.root,"g").some(g=>g.attrs["data-mainline-platform"]||g.attrs["data-mainline-signal"]||g.attrs["data-charger"]));
+ assert(!walk(els.root,"image").some(i=>i.attrs.href?.includes("klv-9-")));
+ ui.selectPlace("junction");ui.sync(2,22218,true,0,0,false,13);assert.equal(+els.root.attrs["data-chainage"],e.nodes.get("HV-MZ-J")[0]);ui.selectPlace("line:28");assert.equal(opens[0],"28");
  assert(transport.includes('StationScene.sharedArkei(metroEngine,borderModel,KLV9Design)')&&transport.includes('selectedDetail==="metro2",paused?0:+$("speed").value,t,advance,metro1Day'));
  return {originalTrackPoints:points,coordinateRoundTrips:16,platforms:4,mainlineCars:4,signals:1,daySeparation:true,followBoundary:true,metroStationAndJunction:true};
 }

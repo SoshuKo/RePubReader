@@ -1,7 +1,7 @@
-// The existing 3-D model owns the detailed scene of every shared urban location.
+// Route station selections to the detailed surface or metro scene.
 const StationScene={
  sharedPlaces:{"20":"M1-0","05":"yila","22":"maridia"},
- // Station identities remain distinct even when the physical scene is shared.
+ // Each interchange links a surface station to its metro station.
  interchanges:[["20","M1-0"],["05","M1-1"],["27","M2-0"]],
  stationLabel(code,lines){const pair=StationScene.interchanges.find(p=>p.includes(code));if(!pair)return null;const find=id=>{const line=lines.find(l=>l.stations.some(s=>s[2]===id)),s=line?.stations.find(s=>s[2]===id);return s?{code:id,name:s[0],line:id.startsWith("M")?line.name:"幹線"}:null};const own=find(code),other=find(pair.find(id=>id!==code));return own&&other?{own,other}:null},
  sharedStations:{
@@ -10,10 +10,8 @@ const StationScene={
  },
  select(code,mode,a){
   if(a.shared){
-   const interchange=StationScene.interchanges.find(pair=>pair.includes(code));
-   const railway=interchange?.[0]||code;
-   const key=StationScene.sharedStations[railway];
-   if(key&&a[key])return {key,place:railway==="20"?"M1-0":railway,mainline:railway==="20"};
+   const key=StationScene.sharedStations[code];
+   if(key&&a[key])return {key,place:code==="20"?"M1-0":code,mainline:code==="20"};
   }
   if(mode==="metro"){if(a.metro1&&/^M1-[0-6]$/.test(code))return {key:"metro1",place:code};if(a.metro2&&/^M2-[0-4]$/.test(code))return {key:"metro2",place:code};return null}
   // Normal display of a multi-line station uses the scene that shows

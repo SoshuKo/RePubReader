@@ -94,7 +94,7 @@ const RailSharedPremises=(()=>{
   return [x,(model.stationPositions?.[code]?.[1]??2.1)-2.1];
  }
 
- function tsapaSource(engine,wholeLine=false){
+ function tsapaSource(engine){
   if(!engine?.scene)return null;
   const st=engine.stations.get("0A"),km=st.km;
   const origin=km*1000;
@@ -103,23 +103,22 @@ const RailSharedPremises=(()=>{
   const tracks=[];
   for(const edge of engine.edges.values()){
    const points=engine.scene.edgePoints(edge.a,edge.b);
-   if(!points||!wholeLine&&(points.every(p=>p[0]<origin-approach)||points.every(p=>p[0]>origin+approach)))continue;
+   if(!points||points.every(p=>p[0]<origin-approach)||points.every(p=>p[0]>origin+approach))continue;
    const bufferAt=edge.a.endsWith("-B")?"start":edge.b.endsWith("-B")?"end":undefined;
    tracks.push({id:edge.id,kind:edge.role==="single_main"?"main":"throat",points:points.map(convert),
     wire:false,bufferAt});
   }
-  const locations=wholeLine?[...engine.stations.values()]:[st];
-  const platforms=locations.flatMap(s=>s.tracks.map((t,i)=>({id:t.id,x:s.km*1000-origin,y:t.track_center_offset_m,
-   edgeSide:i?1:-1,length:t.platform_effective_length_m})));
+  const platforms=st.tracks.map((t,i)=>({id:t.id,x:0,y:t.track_center_offset_m,
+   edgeSide:i?1:-1,length:t.platform_effective_length_m}));
   const poly=(points,f)=>{
    const steps=points.slice(1).map((p,i)=>Math.hypot(p[0]-points[i][0],p[1]-points[i][1]));
-   const total=steps.reduce((a,b)=>a+b,0);
-   let d=f*total;
+   const length=steps.reduce((a,b)=>a+b,0);
+   let d=f*length;
    for(const [i,length] of steps.entries()){
     if(!length)continue;
     if(d<=length||i===steps.length-1){
      const a=points[i],b=points[i+1],u=[(b[0]-a[0])/length,(b[1]-a[1])/length];
-     return {p:[a[0]+u[0]*d,a[1]+u[1]*d],u,length:total};
+     return {p:[a[0]+u[0]*d,a[1]+u[1]*d],u,length};
     }
     d-=length;
    }
@@ -133,7 +132,7 @@ const RailSharedPremises=(()=>{
     const track=engine.scene.points.get(s.track||s.node);
     const dir=s.direction==="up"?-1:1;
     const pose=edge?poly(edge,s.f):track?{p:track,u:[dir,0]}:null;
-    if(!pose||!wholeLine&&Math.abs(pose.p[0]-origin)>approach+100)continue;
+    if(!pose||Math.abs(pose.p[0]-origin)>approach+100)continue;
     const p=convert(pose.p),direction=pose.u[0]<0?-1:1;
     const action=edge&&engine.plan?.(day)?.byUnit.get(s.unit)?.find(a=>t>=a.actualStart&&t<a.actualEnd);
     const sourceTime=action&&action.start+t-action.actualStart;
@@ -164,8 +163,7 @@ const RailSharedPremises=(()=>{
     const [x,y]=convert(engine.scene.points.get(r.id));
     return {...r,x,y};
    })};
-  return {stations:locations.map(s=>({code:s.id,name:s.name,x:s.km*1000-origin,xy:s.map_xy})),
-   tracks,platforms,frame,axis,depot,allUnits:[...engine.formations.keys()]};
+  return {stations:[{code:"0A",x:0}],tracks,platforms,frame,axis,depot,allUnits:[...engine.formations.keys()]};
  }
 
  function install(models,tsapaEngine,tsapaDay){
@@ -335,6 +333,6 @@ const RailSharedPremises=(()=>{
   return {stationRoutes,raw,exit,chainage,inverse};
  }
 
- return {install,transform,transformState,tsapaSource};
+ return {install,transform,transformState};
 })();
 if(typeof module!=="undefined")module.exports=RailSharedPremises;
