@@ -82,7 +82,7 @@ const HavareikiTimetableDispatch=(()=>{
   let sectionModel=null;
   function sections(){
    if(sectionModel)return sectionModel;
-   const tripMap=new Map(trips.map(t=>[t.id,t])),byRole=new Map(),byStop=new Map(),edgeMap=new Map(),nodes=[];
+   const tripMap=new Map(trips.map(t=>[t.id,t])),byRole=new Map(),byStop=new Map(),byEntry=new Map(),edgeMap=new Map(),nodes=[];
    function addEdge(a,b,slack){if(a===b)return;const key=a+":"+b,old=edgeMap.get(key);if(!old||slack<old.slack)edgeMap.set(key,{a,b,slack})}
    for(const r of roles){
     const a=anchors.get(r.index),gaps=[];
@@ -93,7 +93,17 @@ const HavareikiTimetableDispatch=(()=>{
       if(!e.stop||k===0||k===tr.events.length-1||e.dep-e.arr<.12)continue;
       const l=e.arr*60+j.delay+1,h=e.dep*60+j.delay-1;
       const q=at(r.index,l),v=at(r.index,h),mid=at(r.index,(l+h)/2);
-      if(!q||!v||!mid||q.tripId!==j.id||v.tripId!==j.id||mid.tripId!==j.id||[q,v,mid].some(x=>x.speed>eps||x.track!==q.track||Math.hypot(x.p[0]-q.p[0],x.p[1]-q.p[1])>eps))continue;
+      if(!q||!v||!mid||q.tripId!==j.id||v.tripId!==j.id||mid.tripId!==j.id||[q,v,mid].some(x=>x.speed>eps||x.track!==q.track||Math.hypot(x.p[0]-q.p[0],x.p[1]-q.p[1])>eps)){
+       // Boundary entry interval: an Alinar train is not rendered in the
+       // trunk scene while dwelling at Ira Central (it is in the KIRT
+       // scene), so the stationary check above cannot verify the dwell.
+       // Register the scheduled dwell as an entry interval so a delay
+       // incurred outside the trunk can seed the departure from Ira
+       // without shifting the Dulabay departure or the approach.
+       if(j.id.startsWith("alinar-")&&e.code==="05")
+        gaps.push({l,h,min:h-l,kind:"entry",trip:j.id,code:e.code});
+       continue;
+      }
       gaps.push({l,h,min:h-l,kind:"station",trip:j.id,code:e.code});
      }
      if(i<a.a.length&&a.a[i])gaps.push({l:a.a[i][0],h:a.a[i][1],min:Math.min(60,a.a[i][1]-a.a[i][0]),kind:"turn"});
@@ -102,30 +112,60 @@ const HavareikiTimetableDispatch=(()=>{
     gaps.sort((x,y)=>x.l-y.l);
     for(let i=0;i<gaps.length;i++)if(i&&gaps[i].l<gaps[i-1].h)throw Error("Overlapping stationary intervals");
     const ns=Array.from({length:gaps.length+1},(_,i)=>{const id=nodes.length;nodes.push({id,role:r.index,fixed:i===0||i===gaps.length});return id});
-    for(const [i,g] of gaps.entries()){g.a=ns[i];g.b=ns[i+1];addEdge(g.a,g.b,g.h-g.l-g.min);if(g.trip)byStop.set(g.trip+"|"+g.code,g)}
+    for(const [i,g] of gaps.entries()){g.a=ns[i];g.b=ns[i+1];addEdge(g.a,g.b,g.h-g.l-g.min);if(g.kind==="station")byStop.set(g.trip+"|"+g.code,g);else if(g.kind==="entry")byEntry.set(g.trip+"|"+g.code,g)}
     byRole.set(r.index,{gaps,ns});
    }
    function nodeAt(role,t,isRelease){const z=byRole.get(role);let i=0;for(const g of z.gaps){if(t<=g.l)return z.ns[i];if(t<g.h)return z.ns[i+(isRelease?1:0)];i++}return z.ns[i]}
    // At a reservation boundary inside a stationary interval use a conservative
    // entry bound (earliest) and release bound (latest).
    for(const rs of resources)for(let i=0;i<rs.length;i++){const a=rs[i];for(let j=i+1;j<rs.length;j++){const b=rs[j];if(a.trip===b.trip||b.enter<a.release-eps)continue;addEdge(nodeAt(roleByJob.get(a.trip),a.release,true),nodeAt(roleByJob.get(b.trip),b.enter,false),Math.max(0,b.enter-a.release))}}
-   cache.clear();sectionModel={byRole,byStop,edges:[...edgeMap.values()],nodes,nodeAt};return sectionModel;
+   cache.clear();sectionModel={byRole,byStop,byEntry,edges:[...edgeMap.values()],nodes,nodeAt};return sectionModel;
   }
   function stationOptions(){return [...sections().byStop.values()].map(g=>({id:g.trip,code:g.code,arr:g.l-1,dep:g.h+1}))}
-  function solveStation(id,code,seconds){
-   if(!Number.isFinite(seconds)||seconds<=0||seconds>1800)throw Error("停車延長は1秒〜30分");
-   const z=sections(),g=z.byStop.get(id+"|"+code);if(!g)throw Error("既存の停車時間を確認できません");
+  // Section solver with three seed kinds, all in scheduled order:
+  //  holds   - dwell extension at a verified station stop;
+  //  entries - absolute departure delay at a boundary entry interval
+  //            (delay incurred outside the trunk; earlier running and
+  //            the originating departure stay on schedule);
+  //  jobSeeds- departure delay of a whole job, seeded after its
+  //            preceding stationary interval.
+  function solveSections({holds=[],entries=[],jobSeeds={}}={}){
+   const z=sections(),extra=[],seeds=[];
+   for(const h of holds){
+    if(!Number.isFinite(h.seconds)||h.seconds<=0||h.seconds>1800)throw Error("停車延長は1秒〜30分");
+    const g=z.byStop.get(h.id+"|"+h.code);if(!g)throw Error("既存の停車時間を確認できません");
+    extra.push({a:g.a,b:g.b,slack:-h.seconds});seeds.push([g.b,h.seconds]);
+   }
+   const entryDelays=new Map();
+   for(const e of entries){
+    if(!Number.isFinite(e.seconds)||e.seconds<=0||e.seconds>7200)throw Error("進入遅延は1秒〜120分");
+    const g=z.byEntry.get(e.id+"|"+e.code);if(!g)throw Error("進入区間を確認できません: "+e.id);
+    seeds.push([g.b,e.seconds]);
+    entryDelays.set(e.id,Math.max(entryDelays.get(e.id)||0,e.seconds));
+   }
+   for(const [id,seconds] of Object.entries(jobSeeds)){
+    if(!byJob.has(id)||!Number.isFinite(seconds)||seconds<=0||seconds>3600)throw Error("Invalid delay "+id);
+    seeds.push([z.nodeAt(roleByJob.get(id),byJob.get(id).start,true),seconds]);
+   }
    const ds=new Float64Array(z.nodes.length),queue=[],queued=new Set(),adj=new Map();
-   for(const e of [...z.edges,{a:g.a,b:g.b,slack:-seconds}]){if(!adj.has(e.a))adj.set(e.a,[]);adj.get(e.a).push(e)}
-   function put(n,d){if(d<=ds[n]+eps)return;if(z.nodes[n].fixed)throw Error("当日編成循環内で回復できません");if(d>3600)throw Error("運転整理の許容範囲を超えます");ds[n]=d;if(!queued.has(n)){queued.add(n);queue.push(n)}}
-   put(g.b,seconds);let count=0;
+   for(const e of [...z.edges,...extra]){if(!adj.has(e.a))adj.set(e.a,[]);adj.get(e.a).push(e)}
+   function put(n,d){if(d<=ds[n]+eps)return;if(z.nodes[n].fixed)throw Error("当日編成循環内で回復できません");if(d>7200)throw Error("運転整理の許容範囲を超えます");ds[n]=d;if(!queued.has(n)){queued.add(n);queue.push(n)}}
+   for(const [n,d] of seeds)put(n,d);
+   let count=0;
    for(let i=0;i<queue.length;i++){const n=queue[i];queued.delete(n);if(++count>z.nodes.length*100)throw Error("進路制約が収束しません");for(const e of adj.get(n)||[])put(e.b,ds[n]-e.slack)}
    const timelines=new Map();for(const [role,{gaps}] of z.byRole){const ps=[];for(const g of gaps){const d0=ds[g.a],d1=ds[g.b];if(Math.abs(d0-d1)<eps)continue;const A=g.l+d0,B=g.h+d1;if(B<=A)throw Error("停車間隔不足");ps.push({l:g.l,h:g.h,A,B,d0,d1})}if(ps.length)timelines.set(role,ps)}
-   const plan={timelines,delay:new Map(),request:{[id]:seconds},stationHold:{id,code,seconds,arr:g.l-1,dep:g.h+1},maxDelay:Math.max(...ds),affected:0};
+   const plan={timelines,delay:new Map(),request:{...jobSeeds},entryDelays,
+    stationHold:holds.length?{...holds[0],arr:z.byStop.get(holds[0].id+"|"+holds[0].code).l-1,dep:z.byStop.get(holds[0].id+"|"+holds[0].code).h+1}:null,
+    maxDelay:Math.max(0,...ds),affected:0};
    for(const j of jobs){const r=roleByJob.get(j.id),d=Math.max(real(plan,r,j.start)-j.start,real(plan,r,j.end)-j.end);plan.delay.set(j.id,Math.max(0,d));if(d>eps)plan.affected++}
    return plan;
   }
-  return {solve,interval,frame,reference,real,anchors,windows,constraints,roleByJob,validate,stationOptions,solveStation};
+  function solveStation(id,code,seconds){
+   const plan=solveSections({holds:[{id,code,seconds}]});
+   plan.request={[id]:seconds};
+   return plan;
+  }
+  return {solve,interval,frame,reference,real,anchors,windows,constraints,roleByJob,validate,stationOptions,solveStation,solveSections};
  }
  // A passenger signal-stop exercise using the actual train path and physical
  // braking/restart integration. The stopped interval is 120 seconds; the
@@ -168,27 +208,68 @@ const HavareikiTimetableDispatch=(()=>{
  function extend(model,fleet,vehicle,trips){
   const incident=model.dispatch,c=model.control;if(!incident||!c?.bindDispatch)return model;
   let exercise=null,planner=null,plan=null,revision=0,mode="normal",frameKey="",cached=null,powerKey="",loads=null;
+  // Entry delays seeded from outside the trunk (Alinar trains delayed
+  // on KIRT/coast/KMRT).  They persist across trunk scenario changes
+  // until the coordinator replaces them, so neither UI can silently
+  // drop the other system's delay.
+  let entryDelays=[],scenarioRequest=null;
   const chosen="hav-local-down-310",tripById=new Map(trips.map(t=>[t.id,t])),nominal=model.frame;
   function prepare(request){if(!planner)planner=create(model,fleet,trips);return planner.solve(request)}
-  function setScenario(value,request){
-   exercise=null;plan=null;mode="normal";revision++;frameKey="";powerKey="";
-   try{if(value==="hvR01"){plan=null;incident.setEnabled(true)}
-   else if(value==="normal"){incident.setEnabled(false);plan=null}
+  function sectionsPlan(spec){if(!planner)planner=create(model,fleet,trips);return planner.solveSections(spec)}
+  function mergeEntryPlan(base){
+   if(!entryDelays.length)return base;
+   const entry=sectionsPlan({entries:entryDelays});
+   if(!base)return entry;
+   const timelines=new Map();
+   for(const src of [base,entry])for(const [role,pieces] of src.timelines){
+    const list=[...(timelines.get(role)||[]),...pieces].sort((a,b)=>a.l-b.l);
+    timelines.set(role,list);
+   }
+   const delay=new Map();
+   for(const j of fleet.jobs)delay.set(j.id,Math.max(base.delay.get(j.id)||0,entry.delay.get(j.id)||0));
+   return {...base,timelines,delay,entryDelays:entry.entryDelays,
+    maxDelay:Math.max(base.maxDelay,entry.maxDelay),
+    affected:[...delay.values()].filter(d=>d>1e-6).length};
+  }
+  function setScenario(value,request,entries){
+   const prevEntries=entryDelays;
+   if(entries!==undefined)entryDelays=entries;
+   let newExercise=null,newPlan=null;
+   try{
+   if(value==="hvR01"){newPlan=mergeEntryPlan(null)}
+   else if(value==="normal"){newPlan=mergeEntryPlan(null)}
    else if(value==="stationHold"){
-    incident.setEnabled(false);if(!planner)planner=create(model,fleet,trips);plan=planner.solveStation(request?.id,request?.code,request?.seconds);
+    newPlan=entryDelays.length
+     ?sectionsPlan({holds:[{id:request?.id,code:request?.code,seconds:request?.seconds}],entries:entryDelays})
+     :(()=>{if(!planner)planner=create(model,fleet,trips);return planner.solveStation(request?.id,request?.code,request?.seconds)})();
    }else if(value==="passengerStop"){
-    incident.setEnabled(false);exercise=passengerExercise(model,fleet,vehicle,request?.id,request?.onset,request?.hold);plan=prepare({[exercise.id]:exercise.delay});
-    const e=exercise,ps=plan.timelines.get(e.role);const k=ps.findIndex(p=>p.h<e.onset&&Math.abs(p.d0)<1e-6&&Math.abs(p.d1-e.delay)<1e-6&&p.B<=e.onset+e.delay);if(k<0||Math.abs(plan.delay.get(e.id)-e.delay)>1e-6)throw Error("停止試験の前後運用を確保できません");ps.splice(k,1,{l:e.onset,h:e.refEnd,d0:0,d1:e.delay,A:e.onset,B:e.end,exercise:e});
+    newExercise=passengerExercise(model,fleet,vehicle,request?.id,request?.onset,request?.hold);newPlan=prepare({[newExercise.id]:newExercise.delay});
+    const e=newExercise,ps=newPlan.timelines.get(e.role);const k=ps.findIndex(p=>p.h<e.onset&&Math.abs(p.d0)<1e-6&&Math.abs(p.d1-e.delay)<1e-6&&p.B<=e.onset+e.delay);if(k<0||Math.abs(newPlan.delay.get(e.id)-e.delay)>1e-6)throw Error("停止試験の前後運用を確保できません");ps.splice(k,1,{l:e.onset,h:e.refEnd,d0:0,d1:e.delay,A:e.onset,B:e.end,exercise:e});
+    newPlan=mergeEntryPlan(newPlan);
    }else {
-    incident.setEnabled(false);
     const seconds={delay5:300,delay10:600,delay20:1200}[value];
     if(!seconds&&value!=="custom")throw Error("Invalid scenario");
     if(value==="custom"&&(!request||!Object.keys(request).length))throw Error("遅延対象を指定してください");
-    plan=prepare(request||{[chosen]:seconds});
+    const jobSeeds=request||{[chosen]:seconds};
+    newPlan=entryDelays.length?sectionsPlan({jobSeeds,entries:entryDelays}):prepare(jobSeeds);
+    if(entryDelays.length)newPlan.request=jobSeeds;
    }
-   if(plan)plan.verifiedIntervals=planner.validate(plan);
-   mode=value;revision++;frameKey="";powerKey="";return plan;
-   }catch(error){exercise=null;plan=null;incident.setEnabled(false);mode="normal";revision++;frameKey="";powerKey="";throw error}
+   if(newPlan){if(!planner)planner=create(model,fleet,trips);newPlan.verifiedIntervals=planner.validate(newPlan)}
+   exercise=newExercise;plan=newPlan;mode=value;scenarioRequest=request||null;
+   incident.setEnabled(value==="hvR01");
+   revision++;frameKey="";powerKey="";return plan;
+   }catch(error){entryDelays=prevEntries;throw error}
+  }
+  function setEntryDelays(entries){
+   return setScenario(mode,scenarioRequest,entries);
+  }
+  // Actual departure delay (seconds) of a trip at one station under the
+  // current plan; the coordinator seeds the next system from this.
+  function delayAtStation(id,code){
+   const trip=tripById.get(id),ev=trip?.events.find(e=>e.code===code);
+   if(!trip||!ev)return 0;
+   const actual=actualTrip(trip).events.find(e=>e.code===code);
+   return Math.max(0,Math.round((actual.dep-ev.dep)*60));
   }
   const enabled=()=>mode!=="normal",active=t=>!!plan||incident.active(t),affected=id=>plan?plan.delay.get(id)>1e-6:incident.enabled()&&id===incident.trip;
   function frame(t,day=0){
@@ -199,7 +280,16 @@ const HavareikiTimetableDispatch=(()=>{
   function referenceTime(id,t){const role=fleet.byTrip.get(id);return plan&&role!==undefined?planner.reference(plan,role,t):t}
   function actualTrip(trip){const adjusted=model.maridiaArrival?.(trip)||trip;if(!plan||!fleet.byTrip.has(trip.id))return adjusted;
    const role=fleet.byTrip.get(trip.id),delay0=model.operatingDelay?.(trip)||fleet.jobs.find(j=>j.id===trip.id)?.delay||0;
-   return {...adjusted,events:adjusted.events.map(e=>({...e,arr:planner.real(plan,role,e.arr*60+delay0)/60,dep:planner.real(plan,role,e.dep*60+delay0)/60}))};
+   const entry=plan.entryDelays?.get(trip.id)||0;
+   return {...adjusted,events:adjusted.events.map(e=>{
+    let arr=planner.real(plan,role,e.arr*60+delay0)/60;
+    const dep=planner.real(plan,role,e.dep*60+delay0)/60;
+    // An entry delay was incurred before Ira Central, so the arrival
+    // there is delayed as well; the section timeline only stretches
+    // the dwell because the train is rendered by the KIRT scene then.
+    if(entry&&e.code==="05")arr=Math.max(arr,e.arr+entry/60);
+    return {...e,arr,dep};
+   })};
   }
   function mapPosition(day,t,trip){if(!plan)return model.mapPosition(day,t,trip);
    const tau=referenceTime(trip.id,t),p=model.mapPosition(day,tau,trip);
@@ -222,7 +312,7 @@ const HavareikiTimetableDispatch=(()=>{
    }
    const kw=loads.get(d.id)||0;return {district:d.id,kw,installedKw:d.installedKw,nMinusOneKw:d.nMinusOneKw,marginKw:d.nMinusOneKw-kw,...c.voltageAt(d,kw)};
   }
-  const dispatch={...incident,setScenario,setEnabled:value=>setScenario(value?"hvR01":"normal"),enabled,active,affected,revision:()=>revision,interval,frame,closed:(id,t)=>mode==="hvR01"&&incident.closed(id,t)||!!exercise&&id===exercise.fault&&t>=exercise.onset&&t<exercise.clear,mode:()=>mode,plan:()=>plan,referenceTime,actualTrip,replayDetail,unitForTrip:(day,id)=>fleet.unitFor(day,id),jobs:()=>fleet.jobs.map(j=>({...j})),roster:(day,t)=>{const states=frame(t,day),byUnit=new Map(states.map(s=>[s.unit,s])),byTrip=new Map(trips.map(q=>[q.id,q]));return fleet.assignments(day).map(r=>{const s=byUnit.get(r.unit),time=j=>plan?planner.interval(plan,j.id,j.start,j.end):[j.start,j.end],current=r.jobs.find(j=>{const [a,b]=time(j);return t>=a&&t<b}),next=r.jobs.find(j=>time(j)[0]>t),prev=r.jobs.filter(j=>time(j)[1]<=t).at(-1),station=fleet.stationNames[prev?.to||r.initial]||prev?.to||r.initial;const ext=current&&byTrip.get(current.id),offLine=ext&&!s?ext.events.some(e=>!model.stations.some(st=>st.code===e.code)):false;return {unit:r.unit,trip:s?.tripId||current?.id||null,track:s?.track||station,status:s?.status||s?.transferStatus||(offLine?"幹線情景範囲外":current?"位置未収録":station+"・位置未収録"),speed:s?.speed??null,delay:s?.delaySeconds??null,next:next?.id||null,nextDeparture:next?time(next)[0]:null,waitReason:s?.waitReason||null}}).concat(fleet.reserves.map(r=>{const s=byUnit.get(r.id);return {unit:r.id,trip:null,track:s?.track||r.track||fleet.stationNames[r.station],status:s?.status||s?.transferStatus||"予備・位置未収録",speed:s?.speed??null,delay:null,next:null,nextDeparture:null}}))},stationOptions:()=>{const was=incident.enabled();try{if(was)incident.setEnabled(false);if(!planner)planner=create(model,fleet,trips);return planner.stationOptions()}finally{if(was)incident.setEnabled(true)}},summary:()=>plan?{affected:plan.affected,maxDelay:plan.maxDelay,requested:plan.request,exercise,stationHold:plan.stationHold}:null,state:(t,day)=>exercise?{...exercise,unit:fleet.unitFor(day,exercise.id),phase:t<exercise.onset?"normal":t<exercise.end?exercise.sample(t).phase:"delayed",speed:frame(t,day).find(s=>s.tripId===exercise.id)?.speed||0,closed:t>=exercise.onset&&t<exercise.clear,delaySeconds:Math.max(0,t-referenceTime(exercise.id,t))}:plan?null:incident.state(t,day)};
+  const dispatch={...incident,setScenario,setEntryDelays,delayAtStation,entryDelays:()=>entryDelays.map(e=>({...e})),setEnabled:value=>setScenario(value?"hvR01":"normal"),enabled,active,affected,revision:()=>revision,interval,frame,closed:(id,t)=>mode==="hvR01"&&incident.closed(id,t)||!!exercise&&id===exercise.fault&&t>=exercise.onset&&t<exercise.clear,mode:()=>mode,plan:()=>plan,referenceTime,actualTrip,replayDetail,unitForTrip:(day,id)=>fleet.unitFor(day,id),jobs:()=>fleet.jobs.map(j=>({...j})),roster:(day,t)=>{const states=frame(t,day),byUnit=new Map(states.map(s=>[s.unit,s])),byTrip=new Map(trips.map(q=>[q.id,q]));return fleet.assignments(day).map(r=>{const s=byUnit.get(r.unit),time=j=>plan?planner.interval(plan,j.id,j.start,j.end):[j.start,j.end],current=r.jobs.find(j=>{const [a,b]=time(j);return t>=a&&t<b}),next=r.jobs.find(j=>time(j)[0]>t),prev=r.jobs.filter(j=>time(j)[1]<=t).at(-1),station=fleet.stationNames[prev?.to||r.initial]||prev?.to||r.initial;const ext=current&&byTrip.get(current.id),offLine=ext&&!s?ext.events.some(e=>!model.stations.some(st=>st.code===e.code)):false;return {unit:r.unit,trip:s?.tripId||current?.id||null,track:s?.track||station,status:s?.status||s?.transferStatus||(offLine?"幹線情景範囲外":current?"位置未収録":station+"・位置未収録"),speed:s?.speed??null,delay:s?.delaySeconds??null,next:next?.id||null,nextDeparture:next?time(next)[0]:null,waitReason:s?.waitReason||null}}).concat(fleet.reserves.map(r=>{const s=byUnit.get(r.id);return {unit:r.id,trip:null,track:s?.track||r.track||fleet.stationNames[r.station],status:s?.status||s?.transferStatus||"予備・位置未収録",speed:s?.speed??null,delay:null,next:null,nextDeparture:null}}))},stationOptions:()=>{const was=incident.enabled();try{if(was)incident.setEnabled(false);if(!planner)planner=create(model,fleet,trips);return planner.stationOptions()}finally{if(was)incident.setEnabled(true)}},summary:()=>plan?{affected:plan.affected,maxDelay:plan.maxDelay,requested:plan.request,exercise,stationHold:plan.stationHold,entryDelays:plan.entryDelays?[...plan.entryDelays].map(([id,seconds])=>({id,seconds})):[]}:null,state:(t,day)=>exercise?{...exercise,unit:fleet.unitFor(day,exercise.id),phase:t<exercise.onset?"normal":t<exercise.end?exercise.sample(t).phase:"delayed",speed:frame(t,day).find(s=>s.tripId===exercise.id)?.speed||0,closed:t>=exercise.onset&&t<exercise.clear,delaySeconds:Math.max(0,t-referenceTime(exercise.id,t))}:mode==="hvR01"?incident.state(t,day):plan?null:incident.state(t,day)};
   c.bindDispatch(dispatch);
   return {...model,frame,mapPosition,mapReturn,actualTrip,dispatch,control:{...c,liveSupply}};
  }

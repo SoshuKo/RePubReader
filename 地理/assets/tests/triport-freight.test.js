@@ -1,11 +1,14 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const N=require("../js/rail-network.js"),T=require("../js/rail-timetable.js"),D=require("../railway/metro1-design.js"),K=require("../railway/klv-9-design.js"),L=require("../railway/klv-l16-design.js"),H=require("../js/havareiki-freight.js"),F=require("../js/triport-freight.js");
-const trips=T.build(N.lines,N.ST,N.BT),engine=require("../js/metro1-operation.js").create(D,trips),main=require("../js/metro1-mainline.js").create(engine,K,trips),freight=F.create(engine,H.designs(L)),read=p=>fs.readFileSync(path.join(__dirname,"../js",p),"utf8");
+const trips=T.build(N.lines,N.ST,N.BT),engine=require("../js/metro1-operation.js").create(D,trips),main=require("../js/metro1-mainline.js").create(engine,K,trips),read=p=>fs.readFileSync(path.join(__dirname,"../js",p),"utf8");
+const existingTracks=structuredClone(engine.tracks);
+const freight=F.create(engine,H.designs(L));
+assert.deepEqual(engine.tracks,existingTracks,"Preserve existing engine tracks");
 function verify(engine,main,q,source,nav,lines,ok){
  const near=(p,a,b)=>{const u=b.map((v,i)=>v-a[i]),n=u.reduce((s,v)=>s+v*v,0),f=n?Math.max(0,Math.min(1,u.reduce((s,v,i)=>s+v*(p[i]-a[i]),0)/n)):0;return Math.hypot(...p.map((v,i)=>v-a[i]-f*u[i]))};
  ok(q.tracks.length===7&&q.switches.length===5&&q.signals.length===7,"Infrastructure");ok(q.switches.every(s=>s.locked)&&q.signals.every(s=>s.aspect==="red"&&s.locked)&&!q.routeState().permitted,"No freight movement authority");
- ok(engine.tracks.length===215&&!engine.tracks.some(t=>t.id.startsWith("TF-")),"Preserve existing engine");
+ ok(!engine.tracks.some(t=>t.id.startsWith("TF-")),"Freight tracks belong to the separate facility");
  const access=q.tracks.find(t=>t.id===q.access);ok(engine.tracks.find(t=>t.id==="HTP-down").points.some((b,i,a)=>i&&near(access.points[0],a[i-1],b)<1e-7),"Existing anchor");let gap=Infinity;
  for(const p of access.points.filter(p=>p[0]<=-220))for(const t of engine.tracks.filter(t=>t.points.some(p=>p[0]<0)))for(let i=1;i<t.points.length;i++)gap=Math.min(gap,near(p,t.points[i-1],t.points[i]));ok(gap>9.8,"Existing lead clearance");
  for(const s of q.stock){ok(s.speed===0&&!s.tripId,"No schedule");const t=q.tracks.find(t=>t.id===s.track);for(const c of s.cars){ok(t.points.some((b,i,a)=>i&&a[i-1][1]===c.p[1]&&b[1]===c.p[1]&&Math.min(a[i-1][0],b[0])<=c.p[0]-c.design.length/2&&Math.max(a[i-1][0],b[0])>=c.p[0]+c.design.length/2),"Stock on track");}}

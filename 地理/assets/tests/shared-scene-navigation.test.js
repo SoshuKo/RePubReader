@@ -27,8 +27,53 @@ function verifyNavigation(N,G,lines,transport,assert){
  // The production seek callback routes global metres to the correct model, even on one input event.
  const source=transport.slice(transport.indexOf(" function navigate(key,action)"),transport.indexOf(" function place(item)"));const routed=[],v=key=>({navState:()=>({main:true,zoom:1}),seekMain:m=>routed.push([key,m]),focus:(x,y)=>routed.push([key,x+514300]),normal(){}}),vv={border:v("border"),metro1:v("metro1"),metro2:v("metro2")};
  const u={owns:x=>x<=77800-514300,toDetail:(x,y)=>[x,y]},a={owns:x=>x>=229050-514300&&x<=232800-514300,toDetail:(x,y)=>[x,y]};
- const seek=new Function("views","base","sharedArkei","sharedUrban","borderModel","borderView","$","tick","unifiedNav","let selectedDetail='metro1',sharedPending=null,sharedSwitching=false;"+source+";return seek")(vv,514300,a,u,{urban:{seam:38000-514300,center:()=>2.1}},vv.border,()=>({value:"oblique"}),()=>{},{activate(){}});
+ const seek=new Function("views","base","sharedArkei","sharedUrban","borderModel","borderView","$","tick","unifiedNav","let selectedDetail='metro1',sharedPending=null,sharedSwitching=false,sharedRouteNavigation=null;const branchRouteValues=new Set(['kirt','kmrt','coast','seran']);"+source+";return seek")(vv,514300,a,u,{urban:{seam:38000-514300,center:()=>2.1}},vv.border,()=>({value:"oblique"}),()=>{},{activate(){}});
  for(const m of [0,38100,76000,77801,232200,687200,38000])seek(m);assert.deepEqual(routed,[["metro1",0],["metro1",38100],["metro1",76000],["border",77801],["metro2",232200],["border",687200],["metro1",38000]]);
- return {passengerStations:34,globalSliderSamples:6,productionRoutes:7,pointerAcrossViews:true,stableViewport:true,duplicatesRemoved:true};
+ const branchMoves=[];
+ const model=key=>({navState:()=>({main:true,meters:0,zoom:4}),focus:(x,y,u,z)=>branchMoves.push([key,x,y,z]),moveCamera:(x,y)=>branchMoves.push([key,x,y,4])});
+ const branchSeek=new Function("views","$","tick","unifiedNav",`
+  let selectedDetail="coast",sharedPending=null,sharedSwitching=false;
+  const branchRouteValues=new Set(["coast","kirt"]);
+  const sharedRail={inverse:(link,x,y)=>({p:[x-142300,y]})};
+  const sharedRouteNavigation={host:"coast",route:"kirt",link:{
+   origin:[0,0],projection:{point:([x,y])=>[142300+x,y]}}};
+  ${source};return seek;` )({coast:model("coast"),kirt:model("kirt")},()=>({value:"oblique",dataset:{cameraX:"142960",cameraY:"5.75"}}),()=>{},{activate(){}});
+ branchSeek(680,"coast");branchSeek(1600,"coast");branchSeek(1700,"coast");branchSeek(1780,"coast");branchSeek(39000,"coast");
+ assert.deepEqual(branchMoves,[["coast",142980,5.75,4],["coast",143900,2.1,4],["coast",144000,2.1,4],["kirt",1780,2.1,4],["kirt",39000,2.1,4]]);
+ return {passengerStations:34,globalSliderSamples:6,productionRoutes:7,branchLinkSamples:5,
+  pointerAcrossViews:true,stableViewport:true,duplicatesRemoved:true};
 }
 console.log(verifyNavigation(N,G,R.lines,read("transport.js"),assert));
+
+
+// The two existing drawings meet on one cross-section, even if their
+// respective SVG projections have different rotations or metres per unit.
+{
+ const {affine,sidePolygon,branchPolygon}=require("../js/shared-scene-overlap.js");
+ const {projectScenePoint}=new Function(read("local-rail-scene.js")+";return RailStockRenderer")();
+ const old=[[8,32],[27,46],[30,12]],newer=[[380,120],[380,180],[324,150]];
+ const matrix=affine(old,newer);
+ for(let i=0;i<old.length;i++)assert(Math.hypot(...projectScenePoint(old[i],matrix).map((v,j)=>v-newer[i][j]))<1e-8);
+ assert.equal(affine([[0,0],[10,10],[20,20]],newer),null);
+ const area=ps=>Math.abs(ps.reduce((sum,p,i)=>{const q=ps[(i+1)%ps.length];return sum+p[0]*q[1]-q[0]*p[1]},0))/2;
+ const frame=[20,10,390,142],a=[93,10],b=[344,152];
+ const inside=sidePolygon(frame,a,b,[20,85]),out=sidePolygon(frame,a,b,[410,85]);
+ assert.equal(area(inside)+area(out),390*142);
+ assert(inside.some(p=>p[0]===93&&p[1]===10)&&out.some(p=>p[0]===93&&p[1]===10));
+ // The outbound branch must not erase the parallel native route
+ // merely because the route is on the outbound side of the seam.
+ const branch=branchPolygon([-50,-100,100,200],[0,-12],[0,12],[8,0]);
+ assert(branch.every(([x,y])=>x>=0&&Math.abs(y)<=32+.2*x+1e-8));
+ assert(branch.some(([x,y])=>x===50&&Math.abs(y-42)<1e-8));
+}
+
+{
+ const {solid,sortSolids}=new Function(read("local-rail-scene.js")+";return RailStockRenderer")();
+ const screen=([x,y,z])=>[x+.65*y,-.14*x+.63*y-z];
+ const depth=([x,y,z])=>-.65*x+y+.721*z;
+ const platform={id:"deck",depth:7,solid:solid([-12,2,0],[0,5,1.1],screen,depth)};
+ const train={id:"car",depth:10,solid:solid([-14,-1.42,0],[6,1.42,4],screen,depth)};
+ assert.deepEqual(sortSolids([platform,train]).map(q=>q.id),["car","deck"]);
+ const roof={id:"roof",depth:2,solid:solid([-12,2,4.6],[0,5,4.9],screen,depth)};
+ assert.deepEqual(sortSolids([roof,train]).map(q=>q.id),["car","roof"]);
+}

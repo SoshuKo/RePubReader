@@ -9,7 +9,8 @@ function testArkei(R,e,K,source,transport,assert){
  const control={nearbySignals:(a,b)=>station>=a&&station<=b?[{id:"CE-D-0-001",x:station,y:-2.4}]:[],liveAspect(id,t,states){aspectCalls++;assert(states.length===1);return {aspect:"green"}},districtAt:()=>({id:"CE-test"}),liveSupply:()=>({voltage:1490,kw:120})};
  const model={spec:{chainageKm:514.3},central:w,platforms:[...[[1,0,0,-1],[1,1,-8,-1],[-1,0,4.2,1],[-1,1,12.2,1]].map(([d,l,y,side])=>({id:"27-"+d+"-"+l,x:station,y,edgeSide:side}))],elevation:()=>150,frame:(t,day)=>w.frame(t,day),control};
  const a=R.sharedArkei(e,model,K),avail={border:true,central:true,urban:true,metro2:true,arkei:true,metro1:true};
- assert.deepEqual(R.select("27","rail",avail),{key:"metro2",place:"arkei"});assert.deepEqual(R.select("M2-0","metro",avail),{key:"metro2",place:"M2-0"});assert.deepEqual(R.select("27","rail",{...avail,arkei:false}),{key:"border",place:"27"});
+ assert.deepEqual(R.select("27","rail",{...avail,shared:true}),{key:"metro2",place:"arkei"});
+ assert.deepEqual(R.select("27","rail",{...avail,seran:true}),{key:"seran",place:"27"});assert.deepEqual(R.select("27","rail",{...avail,seran:true,trunkPreferred:true}),{key:"metro2",place:"arkei"});assert.deepEqual(R.select("M2-0","metro",avail),{key:"metro2",place:"M2-0"});assert.deepEqual(R.select("27","rail",{...avail,arkei:false,trunkPreferred:true}),{key:"border",place:"27"});
  assert.equal(a.station-junction,2500);assert.equal(a.lo,lo);assert.equal(a.hi,hi);assert.equal(a.platforms.length,4);assert.equal(a.tracks.length,6);
  let points=0;for(const t of e.tracks.filter(t=>["HV-D","HV-U"].includes(t.id)))for(const p of t.points){const q=a.toDetail(a.toCommon(...p)[0],t.id==="HV-D"?0:4.2);assert(Math.hypot(...q.map((v,i)=>v-p[i]))<1e-8);points++}
  for(const x of [lo,junction,station,hi]){
@@ -49,7 +50,11 @@ function testArkei(R,e,K,source,transport,assert){
  assert.equal(cars().length,4);assert.equal(walk(els.root,"g").filter(g=>g.attrs["data-mainline-platform"]).length,4);assert(walk(els.root,"image").some(i=>i.attrs.href==="assets/railway/klv-9-mc-detail-body.svg"));assert.equal(els.rows.children.length,12);assert(els.status.textContent.includes("1490 V"));
  const signal=walk(els.root,"g").find(g=>g.attrs["data-mainline-signal"]);assert(signal);assert(walk(signal,"circle").some(l=>l.attrs.fill==="#4cb86c"));const before=cars()[0],calls=aspectCalls;ui.sync(2,22215.5,true,0,0,false,13);assert.equal(aspectCalls,calls);assert(cars().includes(before));
  ui.startFollow("HV-14");pos=station+10;ui.sync(2,22216,true,0,0,false,13);assert.equal(+els.root.attrs["data-chainage"],a.stationX+10);pos=hi+1;ui.sync(2,22217,true,0,0,false,13);assert.equal(leaves.at(-1).unit,"HV-14");assert.equal(leaves.at(-1).x,hi+1);
- pos=station;ui.selectPlace("M2-0");ui.sync(2,22218,true,0,0,false,13);assert.equal(+els.root.attrs["data-chainage"],0);assert(els.location.textContent.startsWith("マラゼイ駅（地下鉄2号線）"));ui.selectPlace("junction");ui.sync(2,22218,true,0,0,false,13);assert.equal(+els.root.attrs["data-chainage"],e.nodes.get("HV-MZ-J")[0]);ui.selectPlace("line:28");assert.equal(opens[0],"28");
+ pos=station;ui.selectPlace("M2-0");ui.sync(2,22218,true,0,0,false,13);assert.equal(+els.root.attrs["data-chainage"],0);assert(els.location.textContent.startsWith("マラゼイ駅（地下鉄2号線）"));
+ assert.equal(els.root.attrs["data-scene-level"],"metro");
+ assert(!walk(els.root,"g").some(g=>g.attrs["data-mainline-platform"]||g.attrs["data-mainline-signal"]||g.attrs["data-charger"]));
+ assert(!walk(els.root,"image").some(i=>i.attrs.href?.includes("klv-9-")));
+ ui.selectPlace("junction");ui.sync(2,22218,true,0,0,false,13);assert.equal(+els.root.attrs["data-chainage"],e.nodes.get("HV-MZ-J")[0]);ui.selectPlace("line:28");assert.equal(opens[0],"28");
  assert(transport.includes('StationScene.sharedArkei(metroEngine,borderModel,KLV9Design)')&&transport.includes('selectedDetail==="metro2",paused?0:+$("speed").value,t,advance,metro1Day'));
  return {originalTrackPoints:points,coordinateRoundTrips:16,platforms:4,mainlineCars:4,signals:1,daySeparation:true,followBoundary:true,metroStationAndJunction:true};
 }

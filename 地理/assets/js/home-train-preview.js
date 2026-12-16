@@ -1,11 +1,14 @@
 // Reuse the actual detailed railway renderers rather than simulating a second railway.
-(() => {
+(async () => {
  "use strict";
  if(document.documentElement.dataset.homeTrainPreview!=="true")return;
  const host=document.createElement("main"),stage=document.createElement("div"),status=document.createElement("p");
  host.id="homeTrainScene";stage.id="homeTrainStage";status.id="homeTrainStatus";
  status.textContent="鉄道情景を読み込み中…";host.append(stage,status);document.body.append(host);
  try{
+  // The four lines finish building on idle callbacks. Reparent the shared
+  // viewport only after it has gathered the original renderers.
+  if(!railInitReady)await new Promise(resolve=>document.addEventListener("rail-scenes-ready",resolve,{once:true}));
   const operation=$("operation"), reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const sources=[
    {key:"border",label:"ハヴァレイキ線",view:borderView,frame:t=>borderModel.frame(t,metro1Day)},

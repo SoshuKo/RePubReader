@@ -4,6 +4,11 @@ function testStationScene(router,source,assert){
  const ok=(v,m)=>{if(!v)throw Error(m)};const avail={rail:true,metro1:true,metro2:true,radeiki:true,havareiki:true,yashaan:true,darfley:true};
  const cases=[...["0A","70","71","72","73","74"].map(code=>[code,"rail","rail",code]),...Array.from({length:7},(_,i)=>["M1-"+i,"metro","metro1","M1-"+i]),...Array.from({length:5},(_,i)=>["M2-"+i,"metro","metro2","M2-"+i]),["29","rail","radeiki","station"],["30","rail","havareiki","station"],["34","rail","yashaan","station"],["D0","rail","darfley","station"],["20","rail","metro1","M1-0"],["05","rail","metro1","yila"],["22","rail","metro1","maridia"]];
  for(const [code,mode,key,place] of cases){const q=router.select(code,mode,avail);ok(q?.key===key&&q?.place===place,"station "+code)}
+ const interchange={...avail,shared:true,coast:true,seran:true};
+ for(const [metro,place,key] of [["M1-0","20","metro1"],["M1-1","05","coast"],["M2-0","27","seran"]]){
+  ok(router.select(metro,"metro",interchange)?.place===metro,"Metro platform "+metro);
+  ok(router.select(place,"metro",interchange)?.key===key,"Surface platform link "+place);
+ }
  ok(router.select("31","rail",avail)===null&&router.select("29","rail",{})===null,"Unsupported station");
  class El{constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.handlers={};this.value="";this.textContent="";this.style={};this.options=undefined}setAttribute(k,v){ok(!/NaN|Infinity/.test(String(v)),"Finite "+k);this.attrs[k]=String(v)}getAttribute(k){return this.attrs[k]}append(...a){this.children.push(...a)}replaceChildren(...a){this.children=a}addEventListener(k,f){(this.handlers[k]??=[]).push(f)}getBoundingClientRect(){return {left:0,top:0,width:960,height:350}}emit(k,p={}){for(const f of this.handlers[k]||[])f(p)}}
  const doc={createElement:t=>new El(t),createElementNS:(n,t)=>new El(t)},G=new Function("document",source+";return LocalRailScene")(doc);

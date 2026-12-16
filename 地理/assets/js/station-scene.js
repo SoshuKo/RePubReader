@@ -1,12 +1,28 @@
-// The existing 3-D model owns the detailed scene of every shared urban location.
+// Route station selections to the detailed surface or metro scene.
 const StationScene={
  sharedPlaces:{"20":"M1-0","05":"yila","22":"maridia"},
- // Station identities remain distinct even when the physical scene is shared.
+ // Each interchange links a surface station to its metro station.
  interchanges:[["20","M1-0"],["05","M1-1"],["27","M2-0"]],
  stationLabel(code,lines){const pair=StationScene.interchanges.find(p=>p.includes(code));if(!pair)return null;const find=id=>{const line=lines.find(l=>l.stations.some(s=>s[2]===id)),s=line?.stations.find(s=>s[2]===id);return s?{code:id,name:s[0],line:id.startsWith("M")?line.name:"幹線"}:null};const own=find(code),other=find(pair.find(id=>id!==code));return own&&other?{own,other}:null},
+ sharedStations:{
+  "05":"coast","0E":"coast","53":"kmrt","42":"seran","27":"seran",
+  "0A":"coast","10":"coast","11":"coast","63":"kmrt","20":"metro1"
+ },
  select(code,mode,a){
+  if(a.shared){
+   const key=StationScene.sharedStations[code];
+   if(key&&a[key])return {key,place:code==="20"?"M1-0":code,mainline:code==="20"};
+  }
   if(mode==="metro"){if(a.metro1&&/^M1-[0-6]$/.test(code))return {key:"metro1",place:code};if(a.metro2&&/^M2-[0-4]$/.test(code))return {key:"metro2",place:code};return null}
+  // Normal display of a multi-line station uses the scene that shows
+  // every serving line's tracks, platforms and actual trains in one
+  // premises (shared-premises.js); a route filter still selects that
+  // route's own scene, which likewise contains the other lines.
+  if(a.seran&&(a.seranPreferred&&["0E","42","27"].includes(code)||["40","41","43","45"].includes(code)||code==="27"&&!a.trunkPreferred))return {key:"seran",place:code};
   if(code==="27"&&a.arkei&&a.metro2)return {key:"metro2",place:"arkei"};
+  if(a.kmrt&&(a.kmrtPreferred&&code==="53"||["60","61","42","62","63","64"].includes(code)))return {key:"kmrt",place:code};
+  if(a.coast&&((a.coastPreferred||!a.trunkPreferred&&!a.tsapaPreferred&&!a.kirtPreferred&&!a.kmrtPreferred&&!a.seranPreferred)&&["05","0A","0E"].includes(code)||["00","01","02","03","04","06","07","08","09","0B","0C","0D","0F","10","11"].includes(code)))return {key:"coast",place:code};
+  if(a.kirt&&(a.kirtPreferred&&code==="05"||["50","51","52","53","54","55","56","0E"].includes(code)))return {key:"kirt",place:code};
   const shared=code==="23"&&a.gij?"gijeikini":StationScene.sharedPlaces[code];if(shared&&a.metro1)return {key:"metro1",place:shared};
   if(a.border&&(a.urban&&["20","05"].includes(code)||["30","D0","31","32","33","34"].includes(code)||a.mountain&&["29","2A","2B","2C","2D","2E","2F"].includes(code)||a.central&&["22","23","24","25","26","27","28"].includes(code)))return {key:"border",place:code};
   if(a.rail&&["0A","70","71","72","73","74"].includes(code))return {key:"rail",place:code};

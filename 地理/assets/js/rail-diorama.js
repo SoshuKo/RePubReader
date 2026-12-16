@@ -7,20 +7,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
  const length=ps=>ps.slice(1).reduce((s,p,i)=>s+dist(ps[i],p),0);
  function pointAt(ps,f){let d=length(ps)*f;for(let i=1;i<ps.length;i++){const a=ps[i-1],b=ps[i],L=dist(a,b);if(L===0)continue;if(d<=L||i===ps.length-1)return {p:mix(a,b,d/L),u:[(b[0]-a[0])/L,(b[1]-a[1])/L]};d-=L}return {p:ps[0],u:[1,0]}}
  const tracks=new Map([...engine.tracks]),nodes=engine.nodes;
- const allLine=new Map(data.line.track_nodes.map(n=>[n.id,[n.km*1000,tracks.get(n.id)?.track_center_offset_m||0]]));
- for(const [a,b] of [["0A-DI","0A-P3"],["0A-P4-B","0A-P4"],["74-YI","74-P2"],["74-P1-B","74-P1"]])allLine.get(a)[1]=allLine.get(b)[1];
- // Terminal yards share the mainline interface coordinates, mirrored at D.
- const yardAreas=[];
- for(const [id,site] of Object.entries(data.operations.sites)){
-  const [ix,iy]=allLine.get(site.interface),sign=id==="D"?-1:1,root=ix+sign*site.lead_length_m,dx=Math.sqrt(50*50-site.track_spacing_m**2);
-  const put=(n,x,y)=>allLine.set(n,[root+sign*x,iy+sign*y]);
-  put(id+"-J",0,0);put(id+"-H",120,0);put(id+"-H-B",170,0);
-  for(let i=0;i<site.tracks.length;i++){const y=(i+1)*site.track_spacing_m,x=(i+1)*dx,t=site.tracks[i];put(id+"-J"+(i+1),x,y);put(t.id,x+95,y);put(t.id+"-B",x+140,y)}
-  const points=[...allLine].filter(([n])=>n.startsWith(id+"-")).map(([,p])=>p),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
-  yardAreas.push({id,site,min:Math.min(...xs)-14,max:Math.max(...xs)+14,y0:Math.min(...ys)-4,y1:Math.max(...ys)+4,focus:root+sign*(site.tracks.length*dx+50)/2,fy:(Math.min(...ys)+Math.max(...ys))/2});
- }
- const yardNode=n=>typeof n==="string"&&/^[DN]-/.test(n);
- function edgePoints(a,b,coords,yard){const p=coords.get(a),q=coords.get(b);if(!p||!q)return null;if(yardNode(a)||yardNode(b)||p[1]===q[1])return [p,q];const sign=Math.sign(q[0]-p[0]),d=Math.abs(q[0]-p[0]),out=[p];if(tracks.get(a)?.station)out.push([p[0]+sign*Math.min(55,d*.4),p[1]]);if(tracks.get(b)?.station)out.push([q[0]-sign*Math.min(55,d*.4),q[1]]);out.push(q);return out}
+ const {points:allLine,yardAreas,edgePoints}=engine.scene;
  function clip(a,b,range){let lo=0,hi=1;for(let k=0;k<2;k++){const delta=b[k]-a[k],min=range[k*2],max=range[k*2+1];if(!delta){if(a[k]<min||a[k]>max)return null;continue}const t1=(min-a[k])/delta,t2=(max-a[k])/delta;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));if(lo>=hi)return null;}return [mix(a,b,lo),mix(a,b,hi)]}
  const stations=data.line.stations,profile=data.line.profile,tunnel=profile.tunnel,pts=profile.points.map(p=>[p.km*1000,p.rail_elevation_m]),grades=pts.slice(1).map((p,i)=>(p[1]-pts[i][1])/(p[0]-pts[i][0]));
  const total=data.line.length_km*1000, minX=Math.floor(Math.min(...yardAreas.map(a=>a.min))/10)*10,maxX=Math.ceil(Math.max(...yardAreas.map(a=>a.max))/10)*10,inTunnel=x=>x>=tunnel.start_km*1000&&x<tunnel.end_km*1000;
@@ -53,6 +40,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
  function stateChainage(s){return statePoint(s)?.[0]??null}
  function followState(states){if(!following)return;const s=states.find(s=>s.unit===following),p=s?statePoint(s):null;if(p)chooseLine(...p)}
  let scene=null,dirty=true,previous=null,anchor=null,raf=null,lastPaint=0,pan=[480,175],drag=null;
+ let worldView=false,transition=null,screenMatrix=[1,0,0,1,0,0],screenOffset=[0,0];
  function rebuild(){
   const code="line",yard=false,lineSide=true,coords=allLine,center=Math.round(chainage/400)*400,half=640,range=[center-half,center+half,-49,49];
   const yardNear=yardAreas.filter(a=>a.min<=range[1]+70&&a.max>=range[0]-70);
@@ -81,12 +69,13 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
    polygon(g,[...xs.map(x=>[x,y0,z]),...xs.slice().reverse().map(x=>[x,y1,z])],color,stroke);
   };
   const [x0,x1,y0,y1]=range;
+  const terrainY0=worldView?-175:y0,terrainY1=worldView?175:y1;
   // A physical model-board edge, instead of an abstract chart background.
   const boardX=Array.from({length:lineSide?37:2},(_,i)=>x0+(x1-x0)*i/(lineSide?36:1));
-  polygon(base,[...boardX.map(x=>[x,y1,-.25]),...boardX.slice().reverse().map(x=>[x,y1,-2.6])],"#a39a83","#706955");
-  polygon(base,[[x0,y0,-.25],[x0,y1,-.25],[x0,y1,-2.6],[x0,y0,-2.6]],"#7e7865","#706955");
+  polygon(base,[...boardX.map(x=>[x,terrainY1,-.25]),...boardX.slice().reverse().map(x=>[x,terrainY1,-2.6])],"#a39a83","#706955");
+  polygon(base,[[x0,terrainY0,-.25],[x0,terrainY1,-.25],[x0,terrainY1,-2.6],[x0,terrainY0,-2.6]],"#7e7865","#706955");
   const palettes={"0A":["#a9b49b","#d0cfc4"],"70":["#9cab83","#c9c3ae"],"71":["#a8b298","#c8c8bb"],"72":["#aeb6a2","#c1c6c0"],"73":["#a4b0a0","#c3c9c1"],"74":["#a8b49e","#c8c7bb"],D:["#a4aa96","#bbbdb3"],N:["#a5b29b","#c5c8b9"]};
-  const colors=palettes[code]||["#a8b298","#c8c8bb"];ground(base,x0,y0,x1,y1,-.25,colors[0],"#777e69");
+  const colors=palettes[code]||["#a8b298","#c8c8bb"];ground(base,x0,terrainY0,x1,terrainY1,-.25,colors[0],"#777e69");
   function box(g,x,y,w,d,h,wall,side,top,z=0){
    polygon(g,[[x,y,z],[x,y+d,z],[x,y+d,z+h],[x,y,z+h]],side,"#74776b",.45);
    polygon(g,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],wall,"#74776b",.45);
@@ -230,10 +219,23 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   scene={code,yard,coords,range,P,world,scale,zScale,rolling,roofLayer,center,sceneSignals,carGroups:scene?.carGroups||new Map(),order:scene?.order||"",edgePoints:(a,b)=>edgePoints(a,b,coords,yard)};
   applyZoom();controls();dirty=false;
  }
- function applyZoom(reset=false){const z=Number(zoom.value)||1,w=960/z,h=350/z;if(reset)pan=[480,175];pan=[Math.max(w/2,Math.min(960-w/2,pan[0])),Math.max(h/2,Math.min(350-h/2,pan[1]))];
-  const c=scene&&!scene.yard?scene.P(chainage,cameraY):[480,175],o=scene&&!scene.yard?scene.P(scene.center,0):[480,175];
+ function applyZoom(reset=false){const z=Number(zoom.value)||1,w=(worldView&&scene?460*scene.scale:960)/z,h=w*350/960;
+  if(reset)pan=[480,175];
+  pan=[w>=960?480:Math.max(w/2,Math.min(960-w/2,pan[0])),h>=350?175:Math.max(h/2,Math.min(350-h/2,pan[1]))];
+  let c=scene&&!scene.yard?scene.P(chainage,cameraY):[480,175],o=scene&&!scene.yard?scene.P(scene.center,0):[480,175];
+  if(worldView&&scene&&typeof RailStockRenderer!=="undefined"){
+   const q=RailStockRenderer.sceneProjectionAt(transition,chainage,cameraY);
+   if(!q.active)transition=null;
+   screenMatrix=q.matrix;screenOffset=q.offset;
+   RailStockRenderer.setSceneProjection(element,screenMatrix,scene.scale);
+   c=worldPoint(chainage,cameraY).map((v,i)=>(v+screenOffset[i])*scene.scale);
+  }
   element.setAttribute("viewBox",[pan[0]-w/2+c[0]-o[0],pan[1]-h/2+c[1]-o[1],w,h].map(n=>+n.toFixed(6)).join(" "));
   element.setAttribute("data-zoom",String(z));element.setAttribute("data-chainage-m",String(chainage));element.setAttribute("data-camera-y",String(cameraY));element.setAttribute("data-tunnel",scene&&!scene.yard&&inTunnel(chainage)?"yes":"no");
+ }
+ function worldPoint(x,y,z=0){
+  const p=scene.P(x,y,z).map(v=>v/scene.scale);
+  return typeof RailStockRenderer!=="undefined"?RailStockRenderer.projectScenePoint(p,screenMatrix):p;
  }
  function modelPath(s,sc,offset,day,time){
   if(s.node&&sc.coords.has(s.node)){const p=sc.coords.get(s.node);return {p:[p[0]+offset,p[1]],u:[1,0]}}
@@ -296,7 +298,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
  }
  function refresh(force=false){if(force){dirty=true;pan=[480,175]}controls();if(previous)render(previous.day,previous.time,previous.states)}
  selection.addEventListener("change",()=>{stopFollow();const x=shortcut(selection.value);if(Number.isFinite(x))chooseLine(x);refresh(true)});
- function manual(x){stopFollow();chooseLine(x);refresh()}
+ function manual(x){transition=null;stopFollow();chooseLine(x);refresh()}
  position?.addEventListener("input",()=>manual(Number(position.value)));
  kmInput?.addEventListener("change",()=>manual(Number(kmInput.value)*1000));
  function startFollow(id){following=id;if(follow)follow.value=id;if(previous){followState(previous.states);refresh()}}
@@ -304,19 +306,37 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
  jump?.addEventListener("click",()=>{if(!previous)return;const s=previous.states.filter(s=>stateChainage(s)!==null).sort((a,b)=>Math.abs(stateChainage(a)-chainage)-Math.abs(stateChainage(b)-chainage))[0];if(s)startFollow(s.unit)});
  {const x=shortcut(selection.value);if(Number.isFinite(x))chooseLine(x)}
  controls();
- camera?.addEventListener("change",()=>{dirty=true;pan=[480,175];if(previous)render(previous.day,previous.time,previous.states)});
+ camera?.addEventListener("change",()=>{transition=null;dirty=true;pan=[480,175];if(previous)render(previous.day,previous.time,previous.states)});
  zoom.addEventListener("change",()=>applyZoom(true));
  if(typeof SceneGestures!=="undefined")SceneGestures.install(element,g=>{if(!scene)return;const old=Number(zoom.value)||1,next=SceneGestures.setZoom(zoom,old*g.scale),ratio=next/old;
   if(following&&!g.dx&&!g.dy){applyZoom();return}
   const [dx,dy]=SceneGestures.shift(element,g,ratio);
-  if(!scene.yard&&(Math.abs(dx)+Math.abs(dy)>1e-8)){const O=scene.P(chainage,cameraY),A=scene.P(chainage+1,cameraY),B=scene.P(chainage,cameraY+1),ax=A[0]-O[0],ay=A[1]-O[1],bx=B[0]-O[0],by=B[1]-O[1],det=ax*by-ay*bx;if(Math.abs(det)>1e-8){stopFollow();chooseLine(chainage+(dx*by-dy*bx)/det,clamp(cameraY+(ax*dy-ay*dx)/det,-45,45));refresh()}}
+  if(!scene.yard&&(Math.abs(dx)+Math.abs(dy)>1e-8)){const P=(x,y)=>worldPoint(x,y).map(v=>v*scene.scale),O=P(chainage,cameraY),A=P(chainage+1,cameraY),B=P(chainage,cameraY+1),ax=A[0]-O[0],ay=A[1]-O[1],bx=B[0]-O[0],by=B[1]-O[1],det=ax*by-ay*bx;if(Math.abs(det)>1e-8){stopFollow();chooseLine(chainage+(dx*by-dy*bx)/det,clamp(cameraY+(ax*dy-ay*dx)/det,-45,45));refresh()}}
   else if(scene.yard){pan=[pan[0]+dx,pan[1]+dy]}applyZoom()
  },()=>{SceneGestures.setZoom(zoom,1);applyZoom(true)});
  element.addEventListener("keydown",e=>{const delta={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowUp:[0,-25],ArrowDown:[0,25]}[e.key];if(!delta)return;if(Number(zoom.value)<=1&&delta[0]){e.preventDefault();manual(chainage+delta[0]*(e.shiftKey?20:1));return}if(Number(zoom.value)<=1)return;e.preventDefault();pan=[pan[0]+delta[0],pan[1]+delta[1]];applyZoom()});
  function animate(now){raf=null;if(!anchor||anchor.rate<=0)return;const t=Math.min(86399.999,Math.max(previous?.day===anchor.day?previous.time:0,anchor.time+Math.max(0,(now-anchor.now)/1000)*anchor.rate));render(anchor.day,t,engine.frame(anchor.day,t));raf=requestAnimationFrame(animate)}
  function stop(){anchor=null;if(raf!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null}
  function sync(day,time,rate=0,sampledAt=performance.now(),automatic=false){if(typeof requestAnimationFrame!=="function"||rate<=0){stop();render(day,time,engine.frame(day,time));return}const continuing=automatic&&anchor&&anchor.day===day&&anchor.rate===rate;anchor={day,time,rate,now:sampledAt};if(!continuing)render(day,time,engine.frame(day,time));if(raf===null)raf=requestAnimationFrame(animate)}
- return {render,sync,stop,rebuild,edgePoints,modelPath,getScene:()=>scene};
+ function focus(x,y,unit,magnification,mode,reference){
+  transition=null;
+  if(camera)camera.value=mode;
+  if(typeof SceneGestures!=="undefined")SceneGestures.setZoom(zoom,magnification);
+  else zoom.value=String(magnification);
+  chooseLine(x,y);startFollow(unit||"");refresh(true);
+  if(worldView&&scene&&reference&&typeof RailStockRenderer!=="undefined"){
+   transition=RailStockRenderer.matchSceneProjection(reference,(a,b,z)=>scene.P(a,b,z).map(v=>v/scene.scale),chainage,cameraY);
+   applyZoom();
+  }
+ }
+ function location(){return {x:chainage,y:cameraY,unit:following,zoom:Number(zoom.value)||1,camera:camera?.value||"oblique",
+  width:worldView?460:scene?960/scene.scale:288,screen:scene?(p=>worldPoint(...p)):null,
+  center:scene?worldPoint(chainage,cameraY).map((v,i)=>v+screenOffset[i]):null};}
+ return {render,sync,stop,rebuild,edgePoints,modelPath,location,focus,sceneViewport(){
+  if(!scene||inTunnel(chainage))return null;
+  const q=location();
+  return {...q,root:element,screen:p=>q.screen(p).map(v=>v*scene.scale)};
+ },setWorldView(){worldView=true;dirty=true;applyZoom()},getScene:()=>scene};
 }
 const RailDiorama={create:createDiorama};
 if(typeof module!=='undefined')module.exports=RailDiorama;
