@@ -24,10 +24,19 @@ function testView(engine,source,html,assert,mainline){
  els.day.value="3";els.day.handlers.change();els.open.handlers.click();assert(chosenDay===3&&opened,"Callbacks");
  for(const [place,route,label] of [["M1-0","mainline","タネイ・トライポート駅（幹線）"],["M1-0","metro","タネイ・トライポート駅（地下鉄1号線）"],["yila","mainline","イラー中央駅（幹線）"],["M1-1","metro","ナラター駅（地下鉄1号線）"],["maridia","mainline","マリディア駅（幹線）"]]){ui.selectPlace(place,route);ui.sync(0,0,true,0);assert(els.location.textContent.startsWith(label),"Station identity "+label+" "+els.location.textContent)}
  const hasArt=prefix=>find(els.root,"image").some(i=>i.attrs.href.startsWith("assets/railway/"+prefix));
- ui.selectPlace("M1-0","mainline");ui.sync(0,18000,true,0);
+ const hasMainlineTracks=()=>find(els.root,"polyline").some(p=>p.attrs["data-mainline-track"]);
+ ui.selectPlace("M1-0","mainline");ui.sync(0,21600,true,0);
  assert(els.root.attrs["data-scene-level"]==="surface"&&hasArt("klv-m1-"),"Surface Triport retains exposed metro stock");
- ui.selectPlace("M1-0","metro");ui.sync(0,18000,true,0);
- assert(els.root.attrs["data-scene-level"]==="metro"&&hasArt("klv-m1-")&&!hasArt("klv-9-"),"Same-position switch rebuilds the metro view without mainline stock");
+ ui.selectPlace("M1-0","metro");ui.sync(0,21600,true,0);
+ assert(els.root.attrs["data-scene-level"]==="metro"&&hasArt("klv-m1-")&&hasArt("klv-9-")&&hasMainlineTracks(),"Both railways are visible from Triport's metro platforms");
+ ui.selectPlace("bridge");ui.sync(0,21665,true,0);
+ assert(hasMainlineTracks()&&hasArt("klv-9-"),"Mainline tracks and actual train are visible from the metro side of the shared bridge");
+ ui.manual(3949,0,"metro");
+ assert(hasMainlineTracks(),"Mainline remains visible outside the tunnel");
+ ui.manual(3950,0,"metro");
+ assert(!hasMainlineTracks()&&!hasArt("klv-9-"),"Ground detail disappears when the camera passes the portal");
+ ui.selectPlace("M1-1","metro");ui.sync(0,21600,true,0);
+ assert(!hasMainlineTracks()&&!hasArt("klv-9-"),"Narata's underground scene has no surface detail");
  ui.selectPlace("yila","mainline");ui.sync(0,18000,true,0);
  assert(!hasArt("klv-m1-")&&!find(els.root,"g").some(g=>g.attrs["data-platform"]==="M1-1"),"Narata does not appear in the surface scene");
  ui.sync(0,18000,true,1);assert(callbacks.size===1,"Animation");const [key,fn]=callbacks.entries().next().value;callbacks.delete(key);now+=40;fn(now);assert(callbacks.size===1,"Animation frame");ui.sync(0,18000,false,0);assert(els.panel.hidden&&callbacks.size===0,"Stop hidden");
