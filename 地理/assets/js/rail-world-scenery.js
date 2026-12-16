@@ -162,7 +162,7 @@ const RailWorldScenery=(()=>{
    out.poly(raised(r.points,.035),r.kind==="water"?"#6f96a3":r.kind==="road"?"#999b90":r.kind==="quay"?"#b1ae9f":"#b9b5a6");
  }
  function tile(tile,detail){
-  const ground=mesh(),geometry=mesh(),below=mesh(),aperture=mesh();
+  const ground=mesh(),geometry=mesh(),below=mesh(),aperture=mesh(),walls=[];
   terrain(ground,tile);
   for(const q of tile.tracks)if(q.tile===tile.id)track(q.surface?geometry:below,q,detail);
   for(const r of tile.objects)if(r.tile===tile.id)relatedSurface(r.underground?below:geometry,r);
@@ -177,14 +177,18 @@ const RailWorldScenery=(()=>{
    below.poly(raised(section.points,-.23),"#858f89");
    // Keep the viewer-side wall open. The far lining and the exposed
    // concrete ceiling edge stay behind the real platforms and trains.
-   const far=-.57*(a[0]-d[0])+a[1]-d[1]<=0?[a,b]:[d,c];
-   const [u,v]=far;
-   below.poly([u,v,add(v,6.25),add(u,6.25)],"#9ea9a2");
-   below.poly([add(u,6.25),add(v,6.25),add(v,6.8),add(u,6.8)],"#616f68");
-   if(Math.min(depthA,depthB)>7){
-    below.poly([add(u,6.8),add(v,6.8),add(v,depthB-.9),add(u,depthA-.9)],"#9b8b74");
-    below.poly([add(u,depthA-.9),add(v,depthB-.9),add(v,depthB),add(u,depthA)],"#6d775e");
+   function wall(u,v){
+    const side=mesh();
+    side.poly([u,v,add(v,6.25),add(u,6.25)],"#9ea9a2");
+    side.poly([add(u,6.25),add(v,6.25),add(v,6.8),add(u,6.8)],"#616f68");
+    if(Math.min(depthA,depthB)>7){
+     side.poly([add(u,6.8),add(v,6.8),add(v,depthB-.9),add(u,depthA-.9)],"#9b8b74");
+     side.poly([add(u,depthA-.9),add(v,depthB-.9),add(v,depthB),add(u,depthA)],"#6d775e");
+    }
+    side.position=mix(u,v,.5);
+    return side;
    }
+   walls.push([wall(a,b),wall(d,c)]);
    aperture.poly(raised(section.points,depthA+2),"#ffffff");
    aperture.poly(section.points,"#ffffff");
    const top=section.points.map((p,i)=>add(p,(i===0||i===3?depthA:depthB)+2));
@@ -193,7 +197,7 @@ const RailWorldScenery=(()=>{
    aperture.poly([a,d,top[3],top[0]],"#ffffff");
    aperture.poly([b,c,top[2],top[1]],"#ffffff");
   }
-  return {ground,geometry,below,aperture};
+  return {ground,geometry,below,aperture,walls};
  }
  function car(out,p,tail,nose,car,state){
   const {length,width,height,body,roof,glass,trim,design}=stockStyle(car,state);

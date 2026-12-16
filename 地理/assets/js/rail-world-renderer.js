@@ -14,6 +14,7 @@ const RailWorldRenderer=(()=>{
  const tint=(c,f)=>color(c).map(v=>Math.min(1,v*f));
  const add=(p,z)=>[p[0],p[1],p[2]+z];
  const mix=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t);
+ const farWall=([a,b],view)=>view.depth(a.position)<=view.depth(b.position)?a:b;
  function rectangle(a,b,w,h=w){
   const n=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/n,ny=(b[0]-a[0])/n;
   return [[a[0]+nx*w,a[1]+ny*w,a[2]],[b[0]+nx*h,b[1]+ny*h,b[2]],
@@ -151,12 +152,16 @@ const RailWorldRenderer=(()=>{
    drawStock(stock);
    if(cutaway){
     gl.uniform1f(uniforms.verticalOffset,-cutawayDrop);
-    for(const tile of tiles)draw(tile.below);
+    for(const tile of tiles){
+     draw(tile.below);
+     for(const wall of tile.walls||[])draw(farWall(wall,view));
+    }
     drawStock(metroStock);
    }
   }
   function dispose(tile){
-   for(const part of Object.values(tile))if(part?.buffer){gl.deleteBuffer(part.buffer);part.buffer=null}
+   for(const part of [...Object.values(tile),...(tile.walls||[]).flat()])
+    if(part?.buffer){gl.deleteBuffer(part.buffer);part.buffer=null}
   }
   return {present,dispose,mode:"depth-buffer"};
  }
@@ -175,7 +180,11 @@ const RailWorldRenderer=(()=>{
      faces.push({screen,z:p.reduce((n,q)=>n+view.depth(q),0),c:a.slice(i+3,i+6)});
     }
    }
-   for(const t of tiles){if(!cutaway||!t.aperture.data.length)addMesh(t.ground);addMesh(t.geometry);if(cutaway)addMesh(t.below,-cutawayDrop)}
+   for(const t of tiles){
+    if(!cutaway||!t.aperture.data.length)addMesh(t.ground);
+    addMesh(t.geometry);
+    if(cutaway){addMesh(t.below,-cutawayDrop);for(const wall of t.walls||[])addMesh(farWall(wall,view),-cutawayDrop)}
+   }
    addMesh(stock);
    if(cutaway)addMesh(metroStock,-cutawayDrop);
    faces.sort((a,b)=>a.z-b.z);
