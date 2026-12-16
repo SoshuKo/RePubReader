@@ -98,6 +98,13 @@ for(const day of [0,1])for(const t of [23040,23070,23100,43380,43500]){
   ok(Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1])>.1,"no exact car overlap "+a.id+"/"+b.id);
  }
 }
+const bil=installed.stationRoutes["53"].find(r=>r.host==="kmrt"&&r.key==="kirt");
+const bilRoad=models.kirt.nodes["KI-D2"],projected=bil.projection.point(bilRoad);
+ok(Math.hypot(projected[0]-models.kmrt.nodes["KM-B1"][0],projected[1]-models.kmrt.nodes["KM-B1"][1])<.001&&projected[2]===0,
+ "KIRT and KMRT use the same Bilaytsa depot road and elevation");
+ok(!models.kmrt.tracks.some(track=>track.id.startsWith("SH-53-kirt-")&&track.kind==="storage"),
+ "Bilaytsa renders one six-road yard");
+ok(!installed.exit("kmrt",projected[0],projected[1]),"Panning through the shared yard stays in one premises");
 // Through paths share one set of platform and refuge roads, then split
 // past the station throat. The diverging approach clears the other main.
 for(const [code,side] of [["05",1],["0E",-1]]){

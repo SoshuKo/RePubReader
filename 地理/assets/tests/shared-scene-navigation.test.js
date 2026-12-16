@@ -30,17 +30,17 @@ function verifyNavigation(N,G,lines,transport,assert){
  const seek=new Function("views","base","sharedArkei","sharedUrban","borderModel","borderView","$","tick","unifiedNav","let selectedDetail='metro1',sharedPending=null,sharedSwitching=false,sharedRouteNavigation=null;const branchRouteValues=new Set(['kirt','kmrt','coast','seran']);"+source+";return seek")(vv,514300,a,u,{urban:{seam:38000-514300,center:()=>2.1}},vv.border,()=>({value:"oblique"}),()=>{},{activate(){}});
  for(const m of [0,38100,76000,77801,232200,687200,38000])seek(m);assert.deepEqual(routed,[["metro1",0],["metro1",38100],["metro1",76000],["border",77801],["metro2",232200],["border",687200],["metro1",38000]]);
  const branchMoves=[];
- const model=key=>({navState:()=>({main:true,meters:0,zoom:4}),focus:(x,y,u,z)=>branchMoves.push([key,x,y,z])});
+ const model=key=>({navState:()=>({main:true,meters:0,zoom:4}),focus:(x,y,u,z)=>branchMoves.push([key,x,y,z]),moveCamera:(x,y)=>branchMoves.push([key,x,y,4])});
  const branchSeek=new Function("views","$","tick","unifiedNav",`
   let selectedDetail="coast",sharedPending=null,sharedSwitching=false;
   const branchRouteValues=new Set(["coast","kirt"]);
-  const sharedEntryDistance=1650;
+  const sharedRail={inverse:(link,x,y)=>({p:[x-142300,y]})};
   const sharedRouteNavigation={host:"coast",route:"kirt",link:{
    origin:[0,0],projection:{point:([x,y])=>[142300+x,y]}}};
-  ${source};return seek;` )({coast:model("coast"),kirt:model("kirt")},()=>({value:"oblique"}),()=>{},{activate(){}});
- branchSeek(680,"coast");branchSeek(1600,"coast");branchSeek(1700,"coast");branchSeek(39000,"coast");
- assert.deepEqual(branchMoves,[["coast",142980,2.1,4],["coast",143900,2.1,4],["kirt",1700,2.1,4],["kirt",39000,2.1,4]]);
- return {passengerStations:34,globalSliderSamples:6,productionRoutes:7,branchLinkSamples:4,
+  ${source};return seek;` )({coast:model("coast"),kirt:model("kirt")},()=>({value:"oblique",dataset:{cameraX:"142960",cameraY:"5.75"}}),()=>{},{activate(){}});
+ branchSeek(680,"coast");branchSeek(1600,"coast");branchSeek(1700,"coast");branchSeek(1780,"coast");branchSeek(39000,"coast");
+ assert.deepEqual(branchMoves,[["coast",142980,5.75,4],["coast",143900,2.1,4],["coast",144000,2.1,4],["kirt",1780,2.1,4],["kirt",39000,2.1,4]]);
+ return {passengerStations:34,globalSliderSamples:6,productionRoutes:7,branchLinkSamples:5,
   pointerAcrossViews:true,stableViewport:true,duplicatesRemoved:true};
 }
 console.log(verifyNavigation(N,G,R.lines,read("transport.js"),assert));

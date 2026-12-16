@@ -65,7 +65,7 @@ const SharedSceneNavigation=(()=>{
   if(gestures)gestures.bridge(surface,available.map(k=>legacy[k].root),()=>legacy[active]?.root,()=>{controls.place.value="";refresh()});
   // The active renderer updates its camera during RAF, including train following.
   if(typeof MutationObserver!=="undefined"){const observer=new MutationObserver(()=>{if(!refreshQueued){refreshQueued=true;queueMicrotask(()=>{refreshQueued=false;refresh()})}});for(const a of Object.values(legacy))observer.observe(a.root,{attributes:true,attributeFilter:["data-chainage","data-camera-x","data-camera-y","data-zoom","viewBox"]})}
-  host.hidden=true;return {activate,refresh,groups,max};
+  host.hidden=true;return {activate,refresh,groups,max,navState:()=>active?navigation():null};
  }
  return {mount,catalog};
 })();if(typeof module!=="undefined")module.exports=SharedSceneNavigation;

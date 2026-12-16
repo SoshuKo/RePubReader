@@ -190,13 +190,17 @@ const RailSharedPremises=(()=>{
     const other=sources[premise.other],origin=sourceStation(other,premise.other,premise.code);
     if(!origin)continue;
     if(premise.other==="tsapa")origin[1]=other.axis;
-    const sharedTrack=premise.code==="53"||key==="coast"&&premise.other==="kirt";
+    const bilaytsa=premise.code==="53";
+    const sharedTrack=bilaytsa||key==="coast"&&premise.other==="kirt";
+    // KIRT and KMRT use the same six roads, ladders and sheds at Bilaytsa.
+    // Keep the approaches on the shared axis until they clear the yard.
+    const straight=bilaytsa?2120:950;
     const terminalSide=(premise.other==="kirt"&&premise.code==="05"||
      premise.other==="seran"&&premise.code==="0E"||premise.other==="kmrt"&&premise.code==="53")?1:
      (premise.other==="kirt"&&premise.code==="0E"||premise.other==="seran"&&premise.code==="27")?-1:0;
-    const geometry={...premise,join:premise.code==="53",terminalSide,
-     ...(sharedTrack?{yDown:0,forward:1,straight:950,ramp:Math.abs(premise.relDeg)>50?2200:1600,
-      riseStart:950,riseLength:370,raiseSide:terminalSide||1}:{}),
+    const geometry={...premise,join:bilaytsa,terminalSide,
+     ...(sharedTrack?{yDown:0,forward:1,straight,ramp:bilaytsa?850:Math.abs(premise.relDeg)>50?2200:1600,
+      riseStart:straight,riseLength:370,raiseSide:terminalSide||1}:{}),
      grade:sharedTrack?10:14,...(premise.other==="tsapa"?{raiseSide:1}:{})};
     const projection=transform(geometry,origin);
     if(other.depot)model.sharedDepots.push({...other.depot,point:projection.point});
@@ -205,7 +209,9 @@ const RailSharedPremises=(()=>{
      const p=[origin[0]+d,origin[1]+2.1];
      samples.push({point:projection.point(p),p,d});
     }
-    const link={geometry,origin,projection,samples,key:premise.other,landscape:other.landscape};
+    const urbanYila=key==="coast"&&premise.code==="05"&&premise.other==="trunk";
+    const link={geometry,origin,projection,samples,key:premise.other,landscape:other.landscape,
+     ...(urbanYila?{entryDistance:750,exitDistance:850}:bilaytsa?{entryDistance:2400,exitDistance:2550}:{})};
     links.push(link);
     for(const unit of other.allUnits||[])model.sharedUnits.add(unit);
     (stationRoutes[premise.code]??=[]).push({host:key,...link});
@@ -227,9 +233,6 @@ const RailSharedPremises=(()=>{
       projection.point,prefix(geometry)));
      if(key==="kmrt"&&premise.other==="kirt")model.tracks.push(...selectTracks(main,lo,origin[0]-1200,
       projection.point,prefix(geometry)+"WEST-"));
-     if(premise.code==="53")model.tracks.push(...selectTracks(
-      selected.filter(t=>t.kind==="storage"||t.kind==="throat"||t.kind==="crossover"&&t.id.includes("depot")),
-      split,hi,projection.point,prefix(geometry)));
     }else{
      const tracks=selectTracks(selected.filter(t=>t.kind!=="main"),lo,hi,projection.point,prefix(geometry));
      const min=terminalSide>0?origin[0]-1200:lo,max=terminalSide<0?origin[0]+1200:hi;
@@ -318,11 +321,11 @@ const RailSharedPremises=(()=>{
    for(const routes of Object.values(stationRoutes))for(const link of routes){
     if(link.host!==host||Math.abs(link.geometry.cx-x)>approach+90)continue;
     const candidate=inverse(link,x,y),d=candidate.p[0]-link.origin[0],side=link.geometry.terminalSide;
-    if(Math.abs(d)<1750||Math.abs(d)>approach-170||side&&d*side<0||
+    if(Math.abs(d)<(link.exitDistance??1750)||Math.abs(d)>approach-170||side&&d*side<0||
        link.geometry.join&&d<0&&host!=="kmrt")continue;
     // At a diverging junction the native corridor still owns its side
     // of the scene, even if the other line lies inside the camera margin.
-    if(candidate.gap>=gap||candidate.gap>=Math.abs(y-2.1)-8&&!(link.geometry.join&&d<0))continue;
+    if(candidate.gap>=gap||candidate.gap>=Math.abs(y-2.1)-14&&!(link.geometry.join&&d<0))continue;
     gap=candidate.gap;nearest={key:link.key,p:candidate.p,link};
    }
    return nearest;

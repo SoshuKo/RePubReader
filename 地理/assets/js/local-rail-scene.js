@@ -134,8 +134,8 @@ function matchSceneProjection(reference,P,a,b){
  const ax=oldX[0]-old[0],ay=oldX[1]-old[1],bx=oldY[0]-old[0],by=oldY[1]-old[1];
  const matrix=[(ax*vy-bx*uy)/det,(ay*vy-by*uy)/det,(bx*ux-ax*vx)/det,(by*ux-ay*vx)/det,0,0];
  if(matrix.some(v=>!Number.isFinite(v)||Math.abs(v)>3)||matrix[0]*matrix[3]-matrix[1]*matrix[2]<.25)return null;
- const elevated=projectScenePoint(P(a,b,reference.height||0),matrix),flat=projectScenePoint(origin,matrix);
- const offset=reference.center.map((v,i)=>v-old[i]+elevated[i]-flat[i]);
+ const elevated=projectScenePoint(P(a,b,reference.height||0),matrix),camera=projectScenePoint(P(a,b,reference.cameraHeight||0),matrix);
+ const offset=reference.center.map((v,i)=>v-old[i]+elevated[i]-camera[i]);
  return {a,b,origin,matrix,offset};
 }
 function sceneProjectionAt(transition,x,y){
@@ -171,12 +171,12 @@ function orderSceneObjects(layer,nodes){
  let next=null;
  for(let i=nodes.length-1;i>=0;i--){
   const n=nodes[i];
-  if(n._staticBuilding)layer.insertBefore(n,next);
+  if(n._staticBuilding&&(n.parentNode!==layer||n.nextSibling!==next))layer.insertBefore(n,next);
   next=n;
  }
  layer._railOrder=nodes.slice();
 }
-const RailStockRenderer={attributes:stableAttributes,order:stableOrder,paintKLV9,paintPassenger,paintFreightStock,matchSceneProjection,sceneProjectionAt,projectScenePoint,setSceneProjection};
+const RailStockRenderer={attributes:stableAttributes,order:stableOrder,orderObjects:orderSceneObjects,paintKLV9,paintPassenger,paintFreightStock,matchSceneProjection,sceneProjectionAt,projectScenePoint,setSceneProjection};
 // Shared Tsapa-style local railway renderer; existing model coordinates are preserved.
 const klv9ConfirmedDesign={length_m:20,width_m:2.9,roof_m:4,gauge_mm:1468.5,livery:{body:"#e8e9e6",front:"#414747",gold:"#c49338",window:"#33555e"}};
 const klvEv1SceneDesign={length_m:20,width_m:2.9,roof_m:4.1,gauge_mm:1468.5,
@@ -185,9 +185,9 @@ const klvEv1SceneDesign={length_m:20,width_m:2.9,roof_m:4.1,gauge_mm:1468.5,
 function mountLocal(model,fleet,els,cfg){
  const root=els.root,ns="http://www.w3.org/2000/svg",svg=(tag,attrs={},content)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(content!==undefined)e.textContent=content;return e},add=(g,tag,attrs,content)=>{const e=svg(tag,attrs,content);g.append(e);return e},group=()=>svg("g"),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fmt=p=>p.map(v=>v.toFixed(3)).join(",");
  const pts=model.tracks.flatMap(t=>t.points);let lo=Math.min(...pts.map(p=>p[0]))-45,hi=Math.max(...pts.map(p=>p[0]))+45;const facRects=[model.freight,model.maintenance,model.facilities].filter(Boolean).flatMap(q=>[...(q.surfaces||[]),...(q.buildings||[]),...(q.equipment||[])]),yl=Math.min(-42,...pts.map(p=>p[1]),...facRects.map(r=>r.y))-(cfg.stations?48:8),yh=Math.max(42,...pts.map(p=>p[1]),...facRects.map(r=>r.y+r.d))+18;
- const aspect=960/350,baseW=460,gauge=model.spec.gaugeMm/1000,continuous=!!cfg.stations,alignment=continuous&&model.alignment;let x=0,y=15,z=1,view="oblique",target="",last="",latest=[0,0,false],P,rolling,minZoom,windowBounds=null,signalLamps=[],branchMode=false,overviewCenter=null;const carNodes=new Map(),rowNodes=new Map();let sharedFocus=null;
+ const aspect=960/350,gauge=model.spec.gaugeMm/1000,continuous=!!cfg.stations,alignment=continuous&&model.alignment;let baseW=460,x=0,y=15,z=1,view="oblique",target="",last="",latest=[0,0,false],P,rolling,minZoom,windowBounds=null,signalLamps=[],branchMode=false,overviewCenter=null;const carNodes=new Map(),rowNodes=new Map();let sharedFocus=null;
  const sceneryCache=new Map(),trackBounds=[];
- let buildings=[],transition=null,lastFollow=null,screenMatrix=[1,0,0,1,0,0],screenOffset=[0,0];
+ let staticObjects=[],transition=null,lastFollow=null,screenMatrix=[1,0,0,1,0,0],screenOffset=[0,0];
  let geometryRevision=-1;
  function refreshTrackBounds(){
   geometryRevision=model.geometryRevision||0;
@@ -224,21 +224,25 @@ function mountLocal(model,fleet,els,cfg){
    [a+w+ov,e,h],[a-ov,e,h]],"#6d7d74","#5f6d64")}
   return {east,south,y};
  }
- function building(a,b,w,d,label){
-  const node=group(),p=[a+w/2,b+d/2];
+ function sceneObject(p,attribute,label,radius=24){
+  const node=group();
   node._staticBuilding=true;
-  node.setAttribute("data-building",label);
-  buildings.push({node,p});
+  node.setAttribute(attribute,label);
+  staticObjects.push({node,depth:P.depth(...p),p:P(...p),radius});
   return node;
+ }
+ function building(a,b,w,d,label,height=0){
+  return sceneObject([a+w/2,b+d/2,height/2],"data-building",label,Math.hypot(w,d,height));
  }
  function desiredWindow(){const width=baseW/z,overview=continuous&&width>3500,half=overview?hi-lo:Math.max(640,width/2+Math.abs(yh-yl)*.35+240);return {lo:continuous?x-half:lo,hi:continuous?x+half:hi,overview,center:x,half,branch:!!model.spec.branch&&(alignment?branchMode&&x>=model.spec.branch.turnouts[0].x+2050:continuous&&y< -90&&x>model.spec.branch.turnouts[0].x+2500&&x<=model.spec.branch.endX+45)}}
  function clippedTracks(w){if(!continuous||w.overview)return trackBounds.map(q=>q.t);const out=[];for(const {t,lo,hi} of trackBounds){if(hi<w.lo||lo>w.hi)continue;if(lo>=w.lo&&hi<=w.hi){out.push(t);continue}let part=[],origin=0,walked=0;function flush(){if(part.length>1)out.push({...t,points:part,distanceOrigin:origin});part=[]}for(let i=1;i<t.points.length;i++){const a=t.points[i-1],b=t.points[i],dx=b[0]-a[0],len=Math.hypot(dx,b[1]-a[1]),prev=walked;walked+=len;let l=0,h=1;if(Math.abs(dx)<1e-9){if(a[0]<w.lo||a[0]>w.hi){flush();continue}}else{const f=(w.lo-a[0])/dx,g=(w.hi-a[0])/dx;l=Math.max(0,Math.min(f,g));h=Math.min(1,Math.max(f,g));if(h<=l){flush();continue}}const p=f=>[a[0]+dx*f,a[1]+(b[1]-a[1])*f,(a[2]||0)+((b[2]||0)-(a[2]||0))*f],u=p(l),v=p(h);if(part.length&&Math.hypot(part.at(-1)[0]-u[0],part.at(-1)[1]-u[1])>1e-6)flush();if(!part.length){origin=prev+l*len;part.push(u)}part.push(v);if(h<1)flush()}flush()}return out}
  function rebuild(){
   if(geometryRevision!==(model.geometryRevision||0))refreshTrackBounds();
-  buildings=[];
+  staticObjects=[];
   const o=view==="overhead"?.34:.65,d=view==="overhead"?.94:.63,s=view==="overhead"?.06:.14,h=view==="overhead"?.66:1,overview=desiredWindow().overview;
   const ref=model.spec.northUp?0:alignment?alignment.mainHeading(0):0,cos=Math.cos(ref),sin=Math.sin(ref),project=(a,b,c=0)=>[a+o*b,-s*a+d*b-h*c];
-  P=(a,b,c=0)=>{if(alignment&&overview){const p=alignment.mapPoint(a,b);return [p[0]*alignment.mapScale,p[1]*alignment.mapScale]}let q=alignment?alignment.world(a,b):[a,b];
+  const world=(a,b,c=0)=>{
+   let q=alignment?alignment.world(a,b):[a,b];
    if(alignment&&model.sharedPremises?.length&&!model.urban){
     const m=clamp(a,-1500,model.spec.lengthM+1500);
     if(m!==a){
@@ -246,7 +250,17 @@ function mountLocal(model,fleet,els,cfg){
      q=end.map((v,i)=>v+Math.abs(a-m)*(v-prev[i]));
     }
    }
-   const u=q[0]*cos+q[1]*sin,v=-q[0]*sin+q[1]*cos;return project(u,v,c+(continuous&&model.elevation?model.elevation(a,b)-model.spec.vertical.datumM:0))};P.height=h;
+   const u=q[0]*cos+q[1]*sin,v=-q[0]*sin+q[1]*cos;
+   return [u,v,c+(continuous&&model.elevation?model.elevation(a,b)-model.spec.vertical.datumM:0)];
+  };
+  P=(a,b,c=0)=>{
+   if(alignment&&overview){const p=alignment.mapPoint(a,b);return [p[0]*alignment.mapScale,p[1]*alignment.mapScale]}
+   return project(...world(a,b,c));
+  };
+  P.height=h;
+  // Camera depth is the normal of the projection plane. Projected screen Y
+  // includes the apparent height, so it cannot order solid objects.
+  P.depth=(...p)=>{const [u,v,z]=world(...p);return -o*h*u+h*v+(d+o*s)*z};
   const corners=alignment?[[alignment.bounds.minX*alignment.mapScale,alignment.bounds.minY*alignment.mapScale],[alignment.bounds.maxX*alignment.mapScale,alignment.bounds.maxY*alignment.mapScale]]:[[lo,yl],[hi,yl],[lo,yh],[hi,yh]].map(p=>P(...p));minZoom=baseW/Math.max((Math.max(...corners.map(p=>p[0]))-Math.min(...corners.map(p=>p[0])))*1.12,(Math.max(...corners.map(p=>p[1]))-Math.min(...corners.map(p=>p[1])))*1.12*aspect,alignment?model.spec.lengthM+1000:0);
   const board=group(),land=group(),rails=group(),furniture=group(),stock=rolling||group(),front=group();rolling=stock;const layers=[board,land,rails,furniture,stock,front];function installLayers(){if(continuous&&root.children.length===6&&typeof root.replaceChild==="function"){for(let i=0;i<layers.length;i++)if(root.children[i]!==layers[i])root.replaceChild(layers[i],root.children[i])}else root.replaceChildren(...layers)}signalLamps=[];windowBounds=desiredWindow();const w=windowBounds,xlo=w.lo,xhi=w.hi,near=(a,b=0)=>a+b>=xlo&&a-b<=xhi;const branchFocus=w.branch;const junction=alignment&&model.spec.branch&&Math.abs(x-(model.spec.branch.turnouts[0].x+1000))<2400;const mdYard=!!model.central&&x<model.central.marks[0]+250,urban=model.urban&&x<model.urban.seam,uc=urban?model.urban.center(x):0;const nativeY0=branchFocus?-225:urban?(x<model.urban.start+100?yl:uc-55):mdYard?-110:alignment&&!junction?-125:alignment?Math.max(yl,-140):yl,nativeY1=branchFocus?-130:urban?uc+55:Math.max(yh,125);
   const terrain=continuous&&model.approachTerrain?.(x,y);
@@ -281,7 +295,19 @@ function mountLocal(model,fleet,els,cfg){
     [cut(ps,start,slope,-1),cut(ps,end,slope,1)].filter(p=>p.length>=3));
    for(const strip of strips)polygon(g,strip.map(p=>[...p,-.25]),fill);
   }
-  if(alignment&&w.overview){const scale=alignment.mapScale,bb=alignment.bounds;add(board,"rect",{x:(bb.minX-4)*scale,y:(bb.minY-4)*scale,width:(bb.maxX-bb.minX+8)*scale,height:(bb.maxY-bb.minY+8)*scale,fill:"#a8b298"});add(board,"image",{href:"assets/maps/地形図.PNG",x:0,y:0,width:1428*scale,height:1005*scale,opacity:.67});for(const points of [...alignment.traces,...(alignment.east?[alignment.east]:[]),...(alignment.south?[alignment.south]:[])])add(rails,"polyline",{points:points.map(p=>fmt(p.map(v=>v*scale))).join(" "),fill:"none",stroke:"#424b49","stroke-width":Math.max(3.1,baseW/z/960*1.6),"stroke-linejoin":"round","stroke-linecap":"round"});for(const p of Object.values(alignment.stationMap||{}))add(rails,"circle",{cx:p[0]*scale,cy:p[1]*scale,r:Math.max(4,baseW/z/960*4),fill:"#f4f1e6",stroke:"#375b50","stroke-width":Math.max(1.5,baseW/z/960*1.5)});installLayers();return}
+  if(alignment&&w.overview){
+   const scale=alignment.mapScale,bb=alignment.bounds,width=baseW/z;
+   const overview=model.surfaceOverview;
+   const traces=overview?.traces??[...alignment.traces,...(alignment.east?[alignment.east]:[]),...(alignment.south?[alignment.south]:[])];
+   const stations=overview?.stations??alignment.stationMap;
+   add(board,"rect",{x:(bb.minX-4)*scale,y:(bb.minY-4)*scale,width:(bb.maxX-bb.minX+8)*scale,height:(bb.maxY-bb.minY+8)*scale,fill:"#a8b298"});
+   add(board,"image",{href:"assets/maps/地形図.PNG",x:0,y:0,width:1428*scale,height:1005*scale,opacity:.67});
+   for(const points of traces)add(rails,"polyline",{points:points.map(p=>fmt(p.map(v=>v*scale))).join(" "),
+    fill:"none",stroke:"#424b49","stroke-width":Math.max(3.1,width/960*1.6),"stroke-linejoin":"round","stroke-linecap":"round"});
+   for(const p of Object.values(stations||{}))add(rails,"circle",{cx:p[0]*scale,cy:p[1]*scale,
+    r:Math.max(4,width/960*4),fill:"#f4f1e6",stroke:"#375b50","stroke-width":Math.max(1.5,width/960*1.5)});
+   installLayers();return;
+  }
   polygon(board,[[xlo,renderY1,-.25],[xhi,renderY1,-.25],[xhi,renderY1,-2.6],[xlo,renderY1,-2.6]],"#a39a83","#706955");if(!continuous||w.overview||!model.landscape)ground(board,xlo,renderY0,xhi,renderY1,-.25,"#a8b298","#777e69");else{const colors={...(typeof HavareikiScenery!=="undefined"?HavareikiScenery.palettes:{}),valley:["#a4b496","#80956c"],farmland:["#bdc49b","#a1ad79"],woodland:["#9ba98e","#73896a"],upland:["#aca78e","#8c8972"],station:["#b7b7a4","#a4aa93"],bridge:["#7095a1","#668b9a"],mountain:["#9d9c88","#777e70"]};for(let a=Math.floor(xlo/32)*32;a<xhi;a+=32){const l=Math.max(xlo,a),r=Math.min(xhi,a+32),b=model.landscape((l+r)/2,branchFocus?-178:0),[naturalGround,naturalSide]=colors[b],guest=colors[terrain?.zone],groundColor=tint(naturalGround,guest?.[0]),sideColor=tint(naturalSide,guest?.[1]);if(b==="bridge"&&model.urban){const u=model.urban,c0=u.center(l)+5.2,c1=u.center(r)+5.2,h0=-u.railHeight(l),h1=-u.railHeight(r),w=u.bridgeWidth/2;polygon(land,[[l,renderY0,h0],[r,renderY0,h1],[r,renderY1,h1],[l,renderY1,h0]],groundColor);polygon(land,[[l,c0+w,-.18],[r,c1+w,-.18],[r,c1+w,-u.bridgeDepth],[l,c0+w,-u.bridgeDepth]],"#a5a8a4","#777d78");polygon(land,[[l,c0-w,-.18],[r,c1-w,-.18],[r,c1+w,-.18],[l,c0+w,-.18]],"#bfc1ba","#8b918b");continue}dryGround(land,l,r,groundColor);for(const side of branchFocus?[-222,-134]:[-104,Math.min(renderY1-8,104)]){const edge=side+(side<0?-3:3),height=b==="mountain"?7.5:b==="desert"?1.2:b==="steppe"?.45:b==="upland"?4.2:b==="woodland"?2.4:b==="farmland"?.3:.8;if(!waterAt((l+r)/2,side)&&(!model.scenery||sceneryClear((l+r)/2,(side+edge)/2,(r-l)/2,2)))polygon(land,[[l,side,-.25],[r,side,-.25],[r,edge,height],[l,edge,height]],sideColor)}}}if(w.overview){for(const t of model.tracks)add(rails,"polyline",{points:t.points.map(p=>fmt(P(...p))).join(" "),fill:"none",stroke:t.kind==="branch"?"#526e5b":"#424b49","stroke-width":Math.max(3.1,baseW/z/960*1.2),"stroke-linejoin":"round"});installLayers();return}
   for(const [a,b,slope] of rivers){
    const river=group();river.setAttribute("data-river",a);board.append(river);
@@ -320,7 +346,7 @@ function mountLocal(model,fleet,els,cfg){
    for(const r of model.control?.nearSubstations?.(a-rx-35,a+rx+35,branchFocus)||[])if(Math.abs(r.x-a)<rx+35&&Math.abs(r.y-b)<ry+14)return false;return true}
   const centers=continuous?(branchFocus?[]:cfg.stations.map(st=>st.x-cfg.km*1000).filter(a=>near(a,150))):[0];
   function house(a,b,h,roof){
-   const g=building(a,b,19,8,"house"),side=box(g,a,b,19,8,h,roof);
+   const g=building(a,b,19,8,"house",h),side=box(g,a,b,19,8,h,roof);
    const y=side.y+(side.south?.02:-.02);
    for(let x=a+2;x<a+17;x+=4)for(let z=1;z<h-1;z+=2.2)
     polygon(g,[[x,y,z],[x+1.5,y,z],[x+1.5,y,z+1.4],[x,y,z+1.4]],"#52696d","#f1ede1");
@@ -364,7 +390,7 @@ function mountLocal(model,fleet,els,cfg){
      ([x,y])=>sceneryClear(x,y,stationLength/2+1,stationDepth/2+1));
     if(location){
      const [gx,gy]=location,a=gx-stationLength/2,b=gy-stationDepth/2,c=gx+stationLength/2,d=gy+stationDepth/2;
-     const hall=building(a,b,stationLength,stationDepth,"station");hall.setAttribute("data-station-hall",prof.kind);
+     const hall=building(a,b,stationLength,stationDepth,"station",stationHeight);hall.setAttribute("data-station-hall",prof.kind);
      ground(land,a-5,b-3,c+5,d+5,.06,"#c8c4af","#898e7e");
      const side=box(hall,a,b,stationLength,stationDepth,stationHeight,roofColor,"#e8e2d1");
      const ridge=stationHeight+1.8;
@@ -427,19 +453,21 @@ function mountLocal(model,fleet,els,cfg){
       box(furniture,center+18,py-1.2,6,2.4,2.4,"#7d8d84","#cfd4c8");
      }
     }else{
-    const bridge=group();bridge.setAttribute("data-footbridge","span");furniture.append(bridge);
-    for(const q of plats){const sign=q.edgeSide||1,py=q.y+sign*3.0;
-     for(const dx of [-halfW+.3,halfW-.3])line(bridge,[[bx+dx,py,1.1],[bx+dx,py,deckH-.35]],"#556f64",.24)}
-    ground(bridge,bx-halfW,ySouth,bx+halfW,yNorth,deckH,"#aebbb1","#54675e");
-    polygon(bridge,[[bx+halfW,ySouth,deckH-.38],[bx+halfW,yNorth,deckH-.38],
-     [bx+halfW,yNorth,deckH],[bx+halfW,ySouth,deckH]],"#60746a","#4e655c");
-    for(const dx of [-halfW,halfW]){
-     line(bridge,[[bx+dx,ySouth,deckH-.35],[bx+dx,yNorth,deckH-.35]],"#71837a",.18);
-     line(bridge,[[bx+dx,ySouth,deckH+.95],[bx+dx,yNorth,deckH+.95]],"#4e5f56",.14);
-     for(let y=ySouth+2;y<yNorth;y+=8)line(bridge,[[bx+dx,y,deckH],[bx+dx,y,deckH+.95]],"#4e5f56",.1);
+    for(const q of plats){const py=q.y+(q.edgeSide||1)*3,z=(q.z||0)+1.1;
+     const pier=sceneObject([bx,py,(z+deckH)/2],"data-footbridge","pier");
+     for(const dx of [-halfW+.3,halfW-.3])line(pier,[[bx+dx,py,z],[bx+dx,py,deckH-.35]],"#556f64",.24)}
+    for(let a=ySouth;a<yNorth;a+=6){
+     const b=Math.min(a+6,yNorth),span=sceneObject([bx,(a+b)/2,deckH],"data-footbridge","span");
+     ground(span,bx-halfW,a,bx+halfW,b,deckH,"#aebbb1","#54675e");
+     for(const dx of [-halfW,halfW]){
+      polygon(span,[[bx+dx,a,deckH-.38],[bx+dx,b,deckH-.38],[bx+dx,b,deckH],[bx+dx,a,deckH]],"#60746a","#4e655c");
+      line(span,[[bx+dx,a,deckH+.95],[bx+dx,b,deckH+.95]],"#4e5f56",.14);
+      line(span,[[bx+dx,a,deckH],[bx+dx,a,deckH+.95]],"#4e5f56",.1);
+     }
     }
     const stair=(y0,dir)=>{
      const steps=12,run=1.05;
+     const bridge=sceneObject([bx,y0+dir*run*steps/2,deckH/2],"data-footbridge","stairs");
      for(const dx of [-halfW,halfW]){
       const pts=[[bx+dx,y0,deckH]];
       for(let i=0;i<steps;i++){const y=y0+dir*run*(i+1),h=deckH*(1-(i+1)/steps);
@@ -461,7 +489,7 @@ function mountLocal(model,fleet,els,cfg){
   }
   if(!branchFocus)for(const q of [model.freight,model.maintenance,model.facilities].filter(Boolean)){for(const r of q.surfaces||[]){if(!near(r.x,r.w))continue;ground(land,r.x,r.y,r.x+r.w,r.y+r.d,-.12,r.kind==="road"?"#9b9b90":r.kind==="ballast"?"#b5afa1":r.kind==="water"?"#6f96a3":r.kind==="quay"?"#a9a79b":"#c9c6b9");if(r.kind==="road")for(let p=r.x+5;p<r.x+r.w;p+=16)line(land,[[p,r.y+3.5,-.08],[p+7,r.y+3.5,-.08]],"#e2ddc7",.18)}
  for(const r of q.buildings||[]){if(!near(r.x,r.w))continue;
-  const g=building(r.x,r.y,r.w,r.d,r.kind);
+  const g=building(r.x,r.y,r.w,r.d,r.kind,r.h);
   const side=box(g,r.x,r.y,r.w,r.d,r.h,r.kind==="workshop"?"#778b82":"#8f9b91","#d4d1c4");
   const fy=side.y+(side.south?.015:-.015);
   for(let p=r.x+3;p<r.x+r.w-3;p+=5)
@@ -497,7 +525,7 @@ function mountLocal(model,fleet,els,cfg){
  }
  if(!branchFocus)for(const q of [model.freight,model.maintenance,model.facilities].filter(Boolean))for(const st of q.sites||[])for(const sw of st.switches){if(!near(sw.x,5))continue;ground(furniture,sw.x-1,sw.y+1.65,sw.x+1,sw.y+2.35,.04,"#626d64");line(furniture,[[sw.x,sw.y+2,0],[sw.x,sw.y+2,.7]],"#67796b",.22);const p=P(sw.x,sw.y+2,.7);add(furniture,"circle",{cx:p[0],cy:p[1],r:.13,fill:"#d8c08e","data-switch-locked":"true"})}
 
-  const sleepers=[],wires=[],poles=[],polesBack=[],steel=[];const seg=(a,p,q)=>a.push("M"+fmt(p)+"L"+fmt(q));
+  const sleepers=[],wires=[],steel=[];const seg=(a,p,q)=>a.push("M"+fmt(p)+"L"+fmt(q));
   const bridge=group();land.append(bridge);
   for(const t of clippedTracks(w)){if(branchFocus&&t.kind!=="branch")continue;if(alignment&&!branchFocus&&t.kind==="branch"&&model.spec.branch&&t.points[0][0]>model.spec.branch.turnouts[0].x+3500)continue;const ps=continuous&&model.elevation?t.points.flatMap((p,i)=>{if(!i)return [p];const a=t.points[i-1],n=Math.ceil(Math.hypot(p[0]-a[0],p[1]-a[1])/20);
     return Array.from({length:n},(_,j)=>a.map((v,k)=>v+(p[k]-v)*(j+1)/n))}):t.points,ballast=[],left=[],right=[];const mod=(x,m)=>(x%m+m)%m;let carry=mod(.325-(t.distanceOrigin||0),.65),pole=mod(17-(t.distanceOrigin||0),35);
@@ -508,16 +536,19 @@ function mountLocal(model,fleet,els,cfg){
     stroke:t.kind==="boundary"?"#90948a":"#8c8d82","stroke-width":3.1,"stroke-linejoin":"round"});
    for(let i=1;i<ps.length;i++){const a=ps[i-1],b=ps[i],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(!l)continue;const nx=-dy/l,ny=dx/l,az=a[2]||0,bz=b[2]||0;
     const deck=q=>az+(bz-az)*q/l;
-    const overWater=waterAt((a[0]+b[0])/2,(a[1]+b[1])/2);
+    const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2,(az+bz)/2];
+    const overWater=waterAt(mid[0],mid[1]);
+    const elevated=Math.min(az,bz)>=5;
+    const bridgePart=elevated?sceneObject(mid,"data-elevated-track",t.id):bridge;
     if(overWater||az>2||bz>2){
      if(overWater)bridge.setAttribute("data-rail-bridge","river");
-     polygon(bridge,[[a[0]+nx*2,a[1]+ny*2,az-.25],[b[0]+nx*2,b[1]+ny*2,bz-.25],
+     polygon(bridgePart,[[a[0]+nx*2,a[1]+ny*2,az-.25],[b[0]+nx*2,b[1]+ny*2,bz-.25],
       [b[0]+nx*2,b[1]+ny*2,bz-.95],[a[0]+nx*2,a[1]+ny*2,az-.95]],"#737d74");
-     polygon(bridge,[[a[0]-nx*2,a[1]-ny*2,az-.25],[b[0]-nx*2,b[1]-ny*2,bz-.25],
+     polygon(bridgePart,[[a[0]-nx*2,a[1]-ny*2,az-.25],[b[0]-nx*2,b[1]-ny*2,bz-.25],
       [b[0]+nx*2,b[1]+ny*2,bz-.25],[a[0]+nx*2,a[1]+ny*2,az-.25]],"#bcc0b2");
      if(overWater){
-      line(bridge,[[a[0]+nx*2,a[1]+ny*2,az-.95],[b[0]+nx*2,b[1]+ny*2,bz-.95]],"#596c68",.21);
-      line(bridge,[[a[0]+nx*1.96,a[1]+ny*1.96,az+.20],[b[0]+nx*1.96,b[1]+ny*1.96,bz+.20]],"#e0dfcc",.28);
+      line(bridgePart,[[a[0]+nx*2,a[1]+ny*2,az-.95],[b[0]+nx*2,b[1]+ny*2,bz-.95]],"#596c68",.21);
+      line(bridgePart,[[a[0]+nx*1.96,a[1]+ny*1.96,az+.20],[b[0]+nx*1.96,b[1]+ny*1.96,bz+.20]],"#e0dfcc",.28);
      }
      if(Math.abs(dx)>1e-6){
       for(let k=Math.ceil(Math.min(a[0],b[0])/46)*46;k<Math.max(a[0],b[0]);k+=46){
@@ -536,12 +567,16 @@ function mountLocal(model,fleet,els,cfg){
       }
      }
     }
-    for(let q=carry;q<l;q+=.65){const u=a[0]+dx*q/l,v=a[1]+dy*q/l;seg(sleepers,P(u-nx*1.21,v-ny*1.21,deck(q)-.045),P(u+nx*1.21,v+ny*1.21,deck(q)-.045))}carry=(carry-l)%.65;if(carry<0)carry+=.65;
-    if(t.wire!==false){seg(wires,P(a[0],a[1],az+5.1),P(b[0],b[1],bz+5.1));
+    for(let q=carry;q<l;q+=.65){const u=a[0]+dx*q/l,v=a[1]+dy*q/l;if(elevated)line(bridgePart,[[u-nx*1.21,v-ny*1.21,deck(q)-.045],[u+nx*1.21,v+ny*1.21,deck(q)-.045]],"#5d5e56",.19);else seg(sleepers,P(u-nx*1.21,v-ny*1.21,deck(q)-.045),P(u+nx*1.21,v+ny*1.21,deck(q)-.045))}carry=(carry-l)%.65;if(carry<0)carry+=.65;
+    if(elevated)for(const offset of [-gauge/2,gauge/2])
+     line(bridgePart,[[a[0]+nx*offset,a[1]+ny*offset,az],[b[0]+nx*offset,b[1]+ny*offset,bz]],"#424b49",.16);
+    if(t.wire!==false){
+     if(elevated)line(bridgePart,[[a[0],a[1],az+5.1],[b[0],b[1],bz+5.1]],"#626c66",.10);
+     else seg(wires,P(a[0],a[1],az+5.1),P(b[0],b[1],bz+5.1));
     // Poles stand outside the track pair (never between the running
-    // lines, where they pierced passing vehicles); north-side poles are
-    // drawn behind the stock, south-side poles in front.
-    const side=t.kind==="storage"?-1:/-D(-|$)|D-main|D-loop/.test(t.id)?-1:/-U(-|$)|U-main|U-loop/.test(t.id)?1:a[1]<2.1?-1:1,target=side<0?poles:polesBack;
+    // lines, where they pierced passing vehicles). The camera depth
+    // determines which poles pass in front of the stock.
+    const side=t.kind==="storage"?-1:/-D(-|$)|D-main|D-loop/.test(t.id)?-1:/-U(-|$)|U-main|U-loop/.test(t.id)?1:a[1]<2.1?-1:1;
     for(let q=pole;q<l;q+=35){const u=a[0]+dx*q/l,v=a[1]+dy*q/l,px=u+nx*3.1*side,py=v+ny*3.1*side;
      let clear=true;
      for(const qb of trackBounds){if(qb.hi<px-3||qb.lo>px+3)continue;
@@ -555,7 +590,7 @@ function mountLocal(model,fleet,els,cfg){
      const h=deck(q);
      if(h>2&&Math.abs(Math.round((t.distanceOrigin||0)/35)+Math.round(pole/35))%2===0)
       line(land,[[u,v,0],[u,v,h-.75]],"#89968e",.72);
-     seg(target,P(px,py,h),P(px,py,h+6.1));seg(target,P(px,py,h+5.9),P(u,v,h+5.1))}pole=(pole-l)%35;if(pole<0)pole+=35;}
+     const post=sceneObject([px,py,h+3],"data-catenary-post",t.id);line(post,[[px,py,h],[px,py,h+6.1]],"#65736c",.24);line(post,[[px,py,h+5.9],[u,v,h+5.1]],"#65736c",.24)}pole=(pole-l)%35;if(pole<0)pole+=35;}
    }
    steel.push("M"+left.map(fmt).join("L"),"M"+right.map(fmt).join("L"));
    const end=t.bufferAt==="start"?0:-1;
@@ -565,17 +600,38 @@ function mountLocal(model,fleet,els,cfg){
    }
   }
   for(const [a,stroke,sw] of [[sleepers,"#5d5e56",.19],[steel,"#424b49",.16]])add(rails,"path",{d:a.join(""),fill:"none",stroke,"stroke-width":sw});
-  for(const p of model.platforms){const cx=p.x||0;if(branchFocus||!near(cx,180))continue;const sign=p.edgeSide||1,e=p.y+sign*1.8,outer=e+sign*2.4,y0=Math.min(e,outer),y1=Math.max(e,outer),half=(p.length||model.spec.platformLength||340)/2;box(furniture,cx-half,y0,half*2,y1-y0,1.1,"#dad9ce","#b1b0a4");ground(furniture,cx-half,Math.min(e,e+sign*.25),cx+half,Math.max(e,e+sign*.25),1.115,"#d3ad55");const prof=model.stationProfiles&&continuous?profileAt(cx-cfg.km*1000):null,roofHalf=Math.min(21,half-8),roofH=4;const r0=e+sign*.15,r1=e+sign*2.35;
-  if(p.lineColor)ground(furniture,cx-half,Math.min(e+sign*.55,e+sign*1.05),cx+half,Math.max(e+sign*.55,e+sign*1.05),1.12,p.lineColor);
-  if(/loop/.test(p.id||""))continue;
-  for(let q=cx-roofHalf+5;q<=cx+roofHalf-5;q+=12){
-   line(furniture,[[q,e+sign*2.05,1.1],[q,e+sign*2.05,roofH-.32]],"#54655c",.36);
-   line(furniture,[[q,e+sign*2.05,roofH-.32],[q,r0,roofH-.32]],"#54655c",.26);
-   line(furniture,[[q-1.6,e+sign*2.05,1.1],[q+1.6,e+sign*2.05,1.1]],"#54655c",.3);
+  for(const p of model.platforms){
+   const cx=p.x||0,half=(p.length||model.spec.platformLength||340)/2;
+   if(branchFocus||!near(cx,half+20))continue;
+   const base=p.z||0,deck=base+1.1,roof=base+4;
+   const sign=p.edgeSide||1,edge=p.y+sign*1.8,outer=edge+sign*2.4;
+   const y0=Math.min(edge,outer),y1=Math.max(edge,outer);
+   for(let a=cx-half;a<cx+half;a+=12){
+    const b=Math.min(cx+half,a+12);
+    const slab=sceneObject([(a+b)/2,(y0+y1)/2,base+.55],"data-platform-deck",p.id);
+    const side=facing((a+b)/2,(y0+y1)/2),v=side.south?y1:y0;
+    polygon(slab,[[a,v,base],[b,v,base],[b,v,deck],[a,v,deck]],"#b1b0a4");
+    const end=side.east?b:a;
+    if(end===cx-half||end===cx+half)polygon(slab,[[end,y0,base],[end,y1,base],[end,y1,deck],[end,y0,deck]],"#a1aa9f");
+    ground(slab,a,y0,b,y1,deck,"#dad9ce");
+    ground(slab,a,Math.min(edge,edge+sign*.25),b,Math.max(edge,edge+sign*.25),deck+.015,"#d3ad55");
+    if(p.lineColor)ground(slab,a,Math.min(edge+sign*.55,edge+sign*1.05),b,Math.max(edge+sign*.55,edge+sign*1.05),deck+.02,p.lineColor);
+   }
+   if(/loop/.test(p.id||""))continue;
+   const span=Math.min(21,half-8),r0=edge+sign*.15,r1=edge+sign*2.35;
+   const start=cx-span,end=cx+span,far=Math.min(r0,r1),nearSide=Math.max(r0,r1);
+   for(let a=start;a<end;a+=12){
+    const b=Math.min(end,a+12),mid=(a+b)/2,postY=edge+sign*2.05;
+    const post=sceneObject([mid,postY,(deck+roof)/2],"data-canopy-support",p.id);
+    line(post,[[mid,postY,deck],[mid,postY,roof-.32],[mid,r0,roof-.32]],"#54655c",.32);
+    const canopy=sceneObject([mid,(far+nearSide)/2,roof],"data-platform-canopy",p.id);
+    const side=facing(mid,(far+nearSide)/2),v=side.south?nearSide:far,rx=side.east?b:a;
+    polygon(canopy,[[a,v,roof-.38],[b,v,roof-.38],[b,v,roof],[a,v,roof]],"#6d7d74");
+    if(rx===start||rx===end)
+     polygon(canopy,[[rx,far,roof-.38],[rx,nearSide,roof-.38],[rx,nearSide,roof],[rx,far,roof]],"#7d8d84");
+    ground(canopy,a,far,b,nearSide,roof,"#8c9b91");
+   }
   }
-  ground(furniture,cx-roofHalf,Math.min(r0,r1),cx+roofHalf,Math.max(r0,r1),roofH,"#8c9b91","#5f6d64");
-  for(const ry of [r0,r1])polygon(furniture,[[cx-roofHalf,ry,roofH-.38],[cx+roofHalf,ry,roofH-.38],[cx+roofHalf,ry,roofH],[cx-roofHalf,ry,roofH]],"#6d7d74","#5f6d64");
-  for(const rx of [cx-roofHalf,cx+roofHalf])polygon(furniture,[[rx,Math.min(r0,r1),roofH-.38],[rx,Math.max(r0,r1),roofH-.38],[rx,Math.max(r0,r1),roofH],[rx,Math.min(r0,r1),roofH]],"#7d8d84","#5f6d64")}
   if(continuous&&model.spec.branch){const [cx,cy]=model.spec.branch.crossing;if(near(cx,10)){for(const off of [-.99,.99])line(furniture,[[cx-4,cy+off,.015],[cx+4,cy+off,.015]],"#56615a",.13)}for(const b of [...model.spec.branch.signals,...(model.spec.branch.boundarySignal?[model.spec.branch.boundarySignal]:[]),...(model.spec.south?.signals||[])]){if(!near(b.x,10))continue;line(furniture,[[b.x,b.y,0],[b.x,b.y,3.7]],"#4e5b55",.22);const p=P(b.x,b.y,3.7);add(furniture,"circle",{cx:p[0],cy:p[1],r:.22,fill:"#b93530",stroke:"#303d36","stroke-width":.10})}}
   if(continuous&&model.control){
    for(const s of [...model.control.nearbySignals(xlo,xhi,branchFocus),...(model.sharedSignals||[]).filter(s=>s.x>=xlo&&s.x<=xhi)]){
@@ -605,9 +661,9 @@ function mountLocal(model,fleet,els,cfg){
    }
   }
   if(model.spec.throughTracks===2&&!model.spec.explicitPlatforms)box(furniture,-170,-5.9,340,4.1,1.1,"#dad9ce","#b1b0a4");
-  add(furniture,"path",{d:polesBack.join(""),fill:"none",stroke:"#65736c","stroke-width":.24});add(front,"path",{d:poles.join(""),fill:"none",stroke:"#65736c","stroke-width":.24});add(front,"path",{d:wires.join(""),fill:"none",stroke:"#626c66","stroke-width":.10,opacity:.8});installLayers();
+  add(front,"path",{d:wires.join(""),fill:"none",stroke:"#626c66","stroke-width":.10,opacity:.8});installLayers();
  }
- function enterView(reference,a,b){transition=matchSceneProjection(reference,P,a,b)}
+ function enterView(reference,a,b){transition=matchSceneProjection(reference?.point?reference:null,P,a,b)}
  function updateProjection(){
   const q=sceneProjectionAt(transition,x,y);
   if(!q.active)transition=null;
@@ -623,10 +679,13 @@ function mountLocal(model,fleet,els,cfg){
   if(sharedFocus&&baseW/z<=3500&&!branchMode){
    const projection=P,matrix=screenMatrix;
    sharedFocus({x,y,unit:target,state:s,lastState:lastFollow,place:els.place.value,day,t,zoom:z,camera:view,
-    elevation:(s||lastFollow)?.p[2]||0,center:viewCenter((s||lastFollow)?.p[2]||0),screen:p=>projectScenePoint(projection(p[0],p[1],p[2]||0),matrix)});
+    width:baseW,elevation:(s||lastFollow)?.p[2]||0,center:viewCenter((s||lastFollow)?.p[2]||0),screen:p=>projectScenePoint(projection(p[0],p[1],p[2]||0),matrix)});
   }if(model.control){for(const {s,lamps} of signalLamps){const a=s.aspect?s.aspect(t,day):model.control.liveAspect?model.control.liveAspect(s.id,t,moving,day).aspect:model.control.aspect(s.id,t).aspect;for(const [i,lamp] of lamps.entries())RailStockRenderer.attributes(lamp,{fill:["red","yellow","green"][i]===a?["#d33d38","#e6ba45","#4cb86c"][i]:"#39443e"})}}const p=viewCenter((s||lastFollow)?.p[2]||0),w=baseW/z,h=w/aspect,items=(windowBounds?.branch&&!windowBounds.overview?[]:continuous&&windowBounds&&!windowBounds.overview?states.filter(s=>s.p[0]>=windowBounds.lo-220&&s.p[0]<=windowBounds.hi+220):states).flatMap(s=>s.cars.map((c,i)=>({s,c,i,p:projectScenePoint(P(...c.p),screenMatrix)}))).filter(q=>Math.abs(q.p[0]-p[0])<w/2+30&&Math.abs(q.p[1]-p[1])<h/2+20).sort((a,b)=>a.p[1]-b.p[1]);if(windowBounds?.overview){const markers=[];for(const s of states){const p=P(...s.p);let marker=carNodes.get("overview:"+s.unit);if(!marker){marker=svg("circle",{"data-unit":s.unit});marker.addEventListener("click",()=>{z=1;follow(s.unit)});carNodes.set("overview:"+s.unit,marker)}RailStockRenderer.attributes(marker,{cx:p[0],cy:p[1],r:Math.max(3,baseW/z/960*4.5),fill:"#b3543f",stroke:"#e4e9e1","stroke-width":baseW/z/960});markers.push(marker)}RailStockRenderer.order(rolling,markers)}else{
-   const objects=buildings.map(({node,p})=>({node,depth:projectScenePoint(P(...p),screenMatrix)[1]}));
-   for(const q of items)objects.push({node:car(q.c,q.i,q.s),depth:projectScenePoint(P(q.c.p[0],q.c.p[1]),screenMatrix)[1]});
+   const objects=staticObjects.filter(o=>{
+    const q=projectScenePoint(o.p,screenMatrix),margin=o.radius*1.5;
+    return Math.abs(q[0]-p[0])<=w/2+margin&&Math.abs(q[1]-p[1])<=h/2+margin;
+   });
+   for(const q of items)objects.push({node:car(q.c,q.i,q.s),depth:P.depth(q.c.p[0],q.c.p[1],(q.c.p[2]||0)+1.8)});
    objects.sort((a,b)=>a.depth-b.depth);
    orderSceneObjects(rolling,objects.map(q=>q.node));
   }
@@ -635,10 +694,10 @@ function mountLocal(model,fleet,els,cfg){
  function animate(now){raf=null;if(!anchor)return;const t=Math.min(86399.999,Math.max(latest[0]===anchor.day?latest[1]:0,anchor.t+Math.max(0,(now-anchor.now)/1000)*anchor.rate));paint(anchor.day,t,true);if(anchor)raf=requestAnimationFrame(animate)}
  function sync(day,t,visible=true,rate=0,sampledAt,automatic=false){if(!visible){stop();return}if(rate<=0||typeof requestAnimationFrame!=="function"){stop();paint(day,t,true);return}const continuing=automatic&&anchor&&anchor.day===day&&anchor.rate===rate;anchor={day,t,rate,now:sampledAt??performance.now()};if(!continuing)paint(day,t,true);if(raf===null)raf=requestAnimationFrame(animate)}
  const refresh=()=>{last="";if(!sharedFocus||!latest[2])camera();paint(...latest)},follow=id=>{lastFollow=null;target=id;els.follow.value=id;if(z<1){z=2.5;overviewCenter=null;if(els.zoom)els.zoom.value="2.5"}refresh()},manual=(a,b=y)=>{lastFollow=null;target="";els.follow.value="";overviewCenter=null;if(alignment&&branchMode){x=clamp(a,model.spec.branch.turnouts[0].x+1750,model.spec.branch.endX);y=clamp(b,-225,-105)}else{x=clamp(a,lo,hi);y=clamp(b,model.sharedPremises?.length&&!model.urban?-3800:alignment?(model.urban&&x<model.urban.seam?yl:model.central&&x<model.central.marks[0]+250?-110:-115):yl,model.sharedPremises?.length&&!model.urban?3800:yh)}els.place.value="free";refresh()};
- function place(id){transition=null;lastFollow=null;target="";els.follow.value="";if(id==="overview"){branchMode=false;x=(lo+hi)/2;y=0;z=minZoom;overviewCenter=alignment?[(alignment.bounds.minX+alignment.bounds.maxX)*alignment.mapScale/2,(alignment.bounds.minY+alignment.bounds.maxY)*alignment.mapScale/2]:null;if(els.zoom)els.zoom.value="1"}else if(choices.has(id)){[x,y]=choices.get(id);branchMode=!!alignment&&!!model.spec.branch&&id.startsWith("DT-");overviewCenter=null;z=continuous&&cfg.stations?.some(st=>st.code===id)?1.5:1;if(els.zoom)els.zoom.value=String(z)}els.place.value=id;refresh()}
+ function place(id){baseW=460;transition=null;lastFollow=null;target="";els.follow.value="";if(id==="overview"){branchMode=false;x=(lo+hi)/2;y=0;z=minZoom;overviewCenter=alignment?[(alignment.bounds.minX+alignment.bounds.maxX)*alignment.mapScale/2,(alignment.bounds.minY+alignment.bounds.maxY)*alignment.mapScale/2]:null;if(els.zoom)els.zoom.value="1"}else if(choices.has(id)){[x,y]=choices.get(id);branchMode=!!alignment&&!!model.spec.branch&&id.startsWith("DT-");overviewCenter=null;z=continuous&&cfg.stations?.some(st=>st.code===id)?1.5:1;if(els.zoom)els.zoom.value=String(z)}els.place.value=id;refresh()}
  rebuild();camera();els.place.value=continuous?cfg.stations[0].code:"station";els.place.addEventListener("change",()=>place(els.place.value));els.follow.addEventListener("change",()=>follow(els.follow.value));els.position?.addEventListener("input",()=>manual(Number(els.position.value)));els.km?.addEventListener("change",()=>{const v=Number(els.km.value);if(continuous&&model.branchKm&&y< -45&&x>=model.spec.branch.turnouts[0].x&&x<=model.spec.branch.endX+45){const bx=model.branchX(clamp(v*1000,1950+model.spec.branch.branchExcessM,model.spec.branch.lengthM));manual(bx,-177.9)}else manual((v-cfg.km)*1000)});els.camera?.addEventListener("change",()=>{view=els.camera.value;transition=null;rebuild();refresh()});els.zoom?.addEventListener("change",()=>{const zv=Number(els.zoom.value)||1;if(zv===1&&continuous&&model.spec.lengthM>10000){place("overview");return}z=zv;if(alignment&&overviewCenter&&baseW/z<=3500){const q=alignment.nearestMap(overviewCenter.map(v=>v/alignment.mapScale));branchMode=q.branch;overviewCenter=null;manual(q.x,q.y)}else refresh()});els.jump?.addEventListener("click",()=>{const a=(model.sceneFrame||model.frame)(latest[1],latest[0]).concat(model.freight?.stock||[],model.maintenance?.stock||[]).sort((a,b)=>Math.hypot(a.p[0]-x,a.p[1]-y)-Math.hypot(b.p[0]-x,b.p[1]-y));if(a[0])follow(a[0].unit)});
  if(typeof SceneGestures!=="undefined")SceneGestures.install(root,g=>{const old=z,next=clamp(z*g.scale,minZoom,8),ratio=next/old,[dx,dy]=SceneGestures.shift(root,g,ratio);z=next;if(els.zoom){if(next>=1)SceneGestures.setZoom(els.zoom,next);else els.zoom.value="1";}if(target&&!g.dx&&!g.dy){refresh();return}if(alignment&&windowBounds?.overview){const oldCenter=overviewCenter||P(x,y),p=[oldCenter[0]+dx,oldCenter[1]+dy];target="";els.follow.value="";els.place.value="free";if(baseW/z>3500){overviewCenter=p;refresh();return}const near=alignment.nearestMap(p.map(v=>v/alignment.mapScale));branchMode=near.branch;overviewCenter=null;manual(near.x,near.y);return}const o=projectScenePoint(P(x,y),screenMatrix),px=projectScenePoint(P(x+1,y),screenMatrix),py=projectScenePoint(P(x,y+1),screenMatrix),a=[px[0]-o[0],px[1]-o[1]],b=[py[0]-o[0],py[1]-o[1]],det=a[0]*b[1]-a[1]*b[0];if(Math.abs(det)<1e-6){manual(x+dx,y+dy);return}manual(x+(dx*b[1]-dy*b[0])/det,y+(a[0]*dy-a[1]*dx)/det)},()=>place(continuous?cfg.stations[0].code:"station"),true);
- return {sync,place,stop,navState(){return {main:continuous&&!branchMode&&x<=model.spec.lengthM+1e-6,meters:cfg.km*1000+x,zoom:z,lineLabel:cfg.lineLabel||cfg.name,maxMeters:cfg.maxMeters||model.spec.lengthM}},seekMain(m){transition=null;branchMode=false;overviewCenter=null;if(z<1){z=1;if(els.zoom)els.zoom.value="1"}const nx=m-cfg.km*1000;manual(nx,model.urban&&nx<model.urban.seam?model.urban.center(nx):2.1)},setSharedFocus(fn){sharedFocus=fn},focus(x0,y0,unit="",zoom=1,cameraMode="oblique",reference=null){lastFollow=null;branchMode=false;overviewCenter=null;x=clamp(x0,lo,hi);y=clamp(y0,model.sharedPremises?.length&&!model.urban?-3800:yl,
-  model.sharedPremises?.length&&!model.urban?3800:yh);target=unit;els.follow.value=unit;z=clamp(zoom,minZoom,8);view=cameraMode;els.camera.value=view;if(typeof SceneGestures!=="undefined"&&z>=1)z=SceneGestures.setZoom(els.zoom,z);else els.zoom.value=String(z);els.place.value="free";rebuild();enterView(reference,x,y);refresh()}};
+ return {sync,place,stop,scenePlace:id=>choices.get(id),navState(){return {main:continuous&&!branchMode&&x<=model.spec.lengthM+1e-6,meters:cfg.km*1000+x,zoom:z,width:baseW,lineLabel:cfg.lineLabel||cfg.name,maxMeters:cfg.maxMeters||model.spec.lengthM}},seekMain(m){transition=null;branchMode=false;overviewCenter=null;if(z<1){z=1;if(els.zoom)els.zoom.value="1"}const nx=m-cfg.km*1000;manual(nx,model.urban&&nx<model.urban.seam?model.urban.center(nx):2.1)},setSharedFocus(fn){sharedFocus=fn},focus(x0,y0,unit="",zoom=1,cameraMode="oblique",reference=null){baseW=reference?.width??460;lastFollow=null;branchMode=false;overviewCenter=null;x=clamp(x0,lo,hi);y=clamp(y0,model.sharedPremises?.length&&!model.urban?-3800:yl,
+  model.sharedPremises?.length&&!model.urban?3800:yh);target=unit;els.follow.value=unit;z=clamp(zoom,minZoom,8);view=cameraMode;els.camera.value=view;if(typeof SceneGestures!=="undefined"&&z>=1)z=SceneGestures.setZoom(els.zoom,z);else els.zoom.value=String(z);els.place.value="free";rebuild();enterView(reference,x,y);refresh()},moveCamera:manual};
 }
 const LocalRailScene={mount:mountLocal};if(typeof module!=="undefined")module.exports=LocalRailScene;
