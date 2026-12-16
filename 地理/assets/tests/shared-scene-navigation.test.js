@@ -49,7 +49,7 @@ console.log(verifyNavigation(N,G,R.lines,read("transport.js"),assert));
 // The two existing drawings meet on one cross-section, even if their
 // respective SVG projections have different rotations or metres per unit.
 {
- const {affine,sidePolygon}=require("../js/shared-scene-overlap.js");
+ const {affine,sidePolygon,branchPolygon}=require("../js/shared-scene-overlap.js");
  const {projectScenePoint}=new Function(read("local-rail-scene.js")+";return RailStockRenderer")();
  const old=[[8,32],[27,46],[30,12]],newer=[[380,120],[380,180],[324,150]];
  const matrix=affine(old,newer);
@@ -60,4 +60,20 @@ console.log(verifyNavigation(N,G,R.lines,read("transport.js"),assert));
  const inside=sidePolygon(frame,a,b,[20,85]),out=sidePolygon(frame,a,b,[410,85]);
  assert.equal(area(inside)+area(out),390*142);
  assert(inside.some(p=>p[0]===93&&p[1]===10)&&out.some(p=>p[0]===93&&p[1]===10));
+ // The outbound branch must not erase the parallel native route
+ // merely because the route is on the outbound side of the seam.
+ const branch=branchPolygon([-50,-100,100,200],[0,-12],[0,12],[8,0]);
+ assert(branch.every(([x,y])=>x>=0&&Math.abs(y)<=32+.2*x+1e-8));
+ assert(branch.some(([x,y])=>x===50&&Math.abs(y-42)<1e-8));
+}
+
+{
+ const {solid,sortSolids}=new Function(read("local-rail-scene.js")+";return RailStockRenderer")();
+ const screen=([x,y,z])=>[x+.65*y,-.14*x+.63*y-z];
+ const depth=([x,y,z])=>-.65*x+y+.721*z;
+ const platform={id:"deck",depth:7,solid:solid([-12,2,0],[0,5,1.1],screen,depth)};
+ const train={id:"car",depth:10,solid:solid([-14,-1.42,0],[6,1.42,4],screen,depth)};
+ assert.deepEqual(sortSolids([platform,train]).map(q=>q.id),["car","deck"]);
+ const roof={id:"roof",depth:2,solid:solid([-12,2,4.6],[0,5,4.9],screen,depth)};
+ assert.deepEqual(sortSolids([roof,train]).map(q=>q.id),["car","roof"]);
 }

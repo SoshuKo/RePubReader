@@ -41,11 +41,18 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,freigh
   const surfaceView=viewRoute==="mainline",surfaceVisible=showSurface(),chart=chartAt(x,y),axis=q=>axisAt(q,chart),unaxis=q=>unaxisAt(q,chart),cx=Math.round(x/40)*40,cy=Math.round(y/20)*20,cz=viewZ(),half=Math.max(230,viewSpan/2+115),lo=unaxis(axis(cx)-half),hi=unaxis(axis(cx)+half),scale=4.15;
   const overhead=els.camera?.value==="overhead",oblique=overhead?.34:.65,depthFactor=overhead?.94:.63,slope=overhead?.06:.14,height=overhead?.66:1;const P=(p)=>[480+(axis(p[0])-axis(cx))*scale+oblique*(p[1]-cy)*scale,175-(axis(p[0])-axis(cx))*slope*scale+depthFactor*(p[1]-cy)*scale-(p[2]-cz)*scale*height];
   const depth=([a,b,c])=>height*(-oblique*axis(a)+b)+(depthFactor+oblique*slope)*c;
-  const structures=[];
-  function structure(p,label){
+  const structures=[],renderer=typeof RailStockRenderer==="undefined"?null:RailStockRenderer;
+  const solid=(a,b)=>renderer?.solid(a,b,P,depth);
+  function structure(p,label,bounds){
    const node=group();node._staticBuilding=true;node.setAttribute("data-structure",label);
-   structures.push({node,depth:depth(p)});return node;
+   structures.push({node,depth:depth(p),solid:bounds&&solid(...bounds)});return node;
   }
+  function solidObject(a,b,attribute,label){
+   const node=structure(a.map((v,i)=>(v+b[i])/2),label,[a,b]);
+   node.setAttribute(attribute,label);
+   return node;
+  }
+  function sharedPlatform(layout){renderer?.metroPlatform({object:solidObject,polygon,line:poly},layout);return !!renderer}
   const land=group(),rail=group(),rear=group(),rolling=group(),front=group();els.root.replaceChildren(land,rail,rear,rolling,front);
   els.root.setAttribute("data-scene-level",surfaceView?"surface":"metro");
   function polygon(g,ps,fill,stroke="none",sw=.5){g.append(svg("polygon",{points:ps.map(p=>fmt(P(p))).join(" "),fill,stroke,"stroke-width":sw,"stroke-linejoin":"round"}))}
@@ -53,17 +60,23 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,freigh
   function ground(g,a,b,ya,yb,z,fill){const n=Math.max(1,Math.ceil((b-a)/5)),xs=Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);polygon(g,[...xs.map(xx=>[xx,ya,railZ(xx,(ya+yb)/2)+z]),...xs.slice().reverse().map(xx=>[xx,yb,railZ(xx,(ya+yb)/2)+z])],fill)}
   // Sea and reclaimed land use fixed elevation; the rail deck follows the design profile.
   const surface=(a,b,ya,yb,z,fill)=>{if(b>a)polygon(land,[[a,ya,z],[b,ya,z],[b,yb,z],[a,yb,z]],fill)};
+  const margin=viewSpan/2+70,far=cy-margin,near=cy+margin;
+  const soil="#acb59c";
   const slab=(a,b,ya,yb,z,h,fill)=>{if(b<=a)return;polygon(land,[[a,yb,z-h],[b,yb,z-h],[b,yb,z],[a,yb,z]],"#89938d","#75827b");polygon(land,[[a,ya,z],[b,ya,z],[b,yb,z],[a,yb,z]],fill,"#929b93")};
   const seaA=Math.max(lo,800),seaB=Math.min(hi,2600);
-  if(seaA<seaB){surface(seaA,seaB,cy-100,cy+100,0,"#86b4bf");for(let q=Math.ceil(seaA/12)*12;q<seaB;q+=12)poly(land,[[q,cy-65,0],[q+4,cy-65,0]],"#c3d6d9",.8);
+  if(seaA<seaB){surface(seaA,seaB,far,near,0,"#86b4bf");for(let q=Math.ceil(seaA/12)*12;q<seaB;q+=12)poly(land,[[q,cy-65,0],[q+4,cy-65,0]],"#c3d6d9",.8);
    for(let q=800;q<=2600;q+=60){if(q<lo-10||q>hi+10)continue;polygon(land,[[q-2,-7,0],[q+2,-7,0],[q+2,-7,11.5],[q-2,-7,11.5]],"#aab0a8","#7e8980");polygon(land,[[q-2,7,0],[q+2,7,0],[q+2,7,11.5],[q-2,7,11.5]],"#929d94","#7c877e");slab(q-3,q+3,-10,10,11.5,.8,"#b4bcb3")}
    slab(seaA,seaB,-11,11,13.95,2.45,"#c3c7bf");for(const yy of [-10.7,10.7])poly(rear,[[seaA,yy,14.7],[seaB,yy,14.7]],"#76857d",1.8);
   }
-  function surfaceApproach(a,b){if(b<=a)return;surface(a,b,-65,65,2,"#acb59c");const m=Math.max(1,Math.ceil((b-a)/10));for(let i=0;i<m;i++){const u=a+(b-a)*i/m,v=a+(b-a)*(i+1)/m,zu=engine.elevation(u)-.12,zv=engine.elevation(v)-.12;const width=u<220?38:11,far=x=>Math.min(-width,-7.3-40*(1-(1-Math.cos(Math.PI*clamp(x/800,0,1)))/2)-8);polygon(land,[[u,far(u),zu],[v,far(v),zv],[v,width,zv],[u,width,zu]],"#c1c5b8");polygon(land,[[u,width,2],[v,width,2],[v,width,zv],[u,width,zu]],"#a1aaa0")}}
-  surfaceApproach(lo,Math.min(hi,800));if(surfaceVisible&&d.triport_mainline_depot){const g=d.triport_mainline_depot.land,a=Math.max(lo,g.x_min),b=Math.min(hi,g.x_max);if(b>a){surface(a,b,g.y_min,g.y_max,2,"#aeb9aa");slab(a,b,g.y_min,g.y_max,7.87,5.87,"#c4c7ba");surface(a,b,g.y_min+3,g.y_min+8,7.90,"#a3a99d");}}surfaceApproach(Math.max(lo,2600),Math.min(hi,3350));
+  function surfaceApproach(a,b,ya,yb){if(b<=a)return;surface(a,b,ya,yb,2,soil);const m=Math.max(1,Math.ceil((b-a)/10));for(let i=0;i<m;i++){const u=a+(b-a)*i/m,v=a+(b-a)*(i+1)/m,zu=engine.elevation(u)-.12,zv=engine.elevation(v)-.12;const width=u<220?38:11,edge=x=>Math.min(-width,-7.3-40*(1-(1-Math.cos(Math.PI*clamp(x/800,0,1)))/2)-8);polygon(land,[[u,edge(u),zu],[v,edge(v),zv],[v,width,zv],[u,width,zu]],"#c1c5b8");polygon(land,[[u,width,2],[v,width,2],[v,width,zv],[u,width,zu]],"#a1aaa0")}}
+  surfaceApproach(lo,Math.min(hi,800),-65,near);if(surfaceVisible&&d.triport_mainline_depot){const g=d.triport_mainline_depot.land,a=Math.max(lo,g.x_min),b=Math.min(hi,g.x_max);if(b>a){surface(a,b,g.y_min,g.y_max,2,"#aeb9aa");slab(a,b,g.y_min,g.y_max,7.87,5.87,"#c4c7ba");surface(a,b,g.y_min+3,g.y_min+8,7.90,"#a3a99d");}}surfaceApproach(Math.max(lo,2600),Math.min(hi,3350),far,near);
   const cutStart=Math.max(lo,3350),cutEnd=Math.min(hi,surfaceView?urbanPortal:branchEnd[0]);
   const cuts=[cutStart,cutEnd,urbanPortal,14780,15000,15220,15440,...d.line.stations.flatMap(s=>[s.chainage_m-85,s.chainage_m+85])].filter(q=>q>=cutStart&&q<=cutEnd).sort((a,b)=>a-b);
   for(let i=1;i<cuts.length;i++){const a=cuts[i-1],b=cuts[i],mid=(a+b)/2;if(b<=a)continue;const st=d.line.stations.find(s=>Math.abs(s.chainage_m-mid)<85),yard=mid>total+85,open=mid<3950,wide=mid>total-220,center=mid<3950?engine.mainY(mid,0):0,f=yard?-38:st?-st.station_box_internal_width_m/2:wide?-20:center-4.5,n=yard?(mid>15440?branchY+12:38):st?st.station_box_internal_width_m/2:wide?20:center+4.5;
+   if(open&&surfaceVisible){
+    surface(a,b,Math.min(f-4,far),f,2,soil);
+    surface(a,b,n,Math.max(n+2,near),2,soil);
+   }
    ground(land,a,b,f,n,-.12,"#939c93");const ht=open?Math.max(2,4-engine.elevation(mid)):st?6.5:6;
    const m=Math.max(1,Math.ceil((b-a)/10));for(let j=0;j<m;j++){const u=a+(b-a)*j/m,v=a+(b-a)*(j+1)/m,zu=engine.elevation(u),zv=engine.elevation(v);polygon(land,[[u,f,zu],[v,f,zv],[v,f,zv+ht],[u,f,zu+ht]],open?"#b8b9a7":"#b2bab2","#939e95",.45)}
    ground(land,a,b,f-4,f,ht,open?"#aab49a":"#88948a");ground(land,a,b,n,n+2,.2,"#b0b8ac");
@@ -71,6 +84,16 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,freigh
   const transferEdge=surfaceView?Math.max(lo,portalX):Math.max(lo,branchEnd[0]);
   if(hi>transferEdge){const a=transferEdge,b=Math.min(hi,surfaceView?(shared?.extension?shared.detailStart:hi):portalX);if(b>a)ground(land,a,b,branchY-12,branchY+12,-.12,"#a5afa0");const p=engine.nodes.get("TL-P")[0];for(let u=a;u<Math.min(b,p);u+=10){const v=Math.min(u+10,b,p),zu=railZ(u,branchY),zv=railZ(v,branchY);polygon(land,[[u,branchY-3,zu],[v,branchY-3,zv],[v,branchY-3,zv+6],[u,branchY-3,zu+6]],"#b3bbb1","#929c92")}}
   if(surfaceVisible){
+  surface(Math.max(lo,urbanPortal),Math.min(hi,5000),far,near,2,soil);
+  // Extend the old mainland terrain around its engineering cross-section
+  // to cover the camera, including the off-track area during a handoff.
+  if(engine.mainlineSurface)for(let a=Math.max(lo,5000),end=Math.min(hi,shared?.extension?shared.detailEnd:hi);a<end;){
+   const b=unaxis(Math.min(axis(a)+30,axis(end)));
+   if(b<=a)break;
+   const z=q=>(extended(q)?shared.localZ(q):engine.mainlineSurface(q)[2])-1.6;
+   polygon(land,[[a,far,z(a)],[b,far,z(b)],[b,near,z(b)],[a,near,z(a)]],soil);
+   a=b;
+  }
   if(hi>branchJ[0]){const a=Math.max(lo,branchJ[0]),b0=Math.min(hi,shared?.extension?shared.detailStart:hi);surface(a,b0,-38,104,4.88,"#b1baa2");const md=engine.nodes.get("MD-J");if(md){const b=Math.max(a,md[0]-150),c=Math.min(hi,md[0]+1100);surface(b,c,-32,64,4.89,"#b7bdb3")}}
   // Mainland parallel railway approaches are supported separately after the divergence.
   if(hi>3350&&lo<5000){const a=Math.max(lo,3350),b=Math.min(hi,5000);for(let u=a;u<b;u+=10){const v=Math.min(u+10,b);const tr=engine.tracks.find(t=>t.id==="HV-bridge-0"),p=tr.points[Math.round(u/5)],q=tr.points[Math.round(v/5)];if(!p||!q)continue;polygon(land,[[u,p[1]-3,p[2]-.12],[v,q[1]-3,q[2]-.12],[v,q[1]+9,q[2]-.12],[u,p[1]+9,p[2]-.12]],"#b2baa9")}}
@@ -83,7 +106,7 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,freigh
    const q=freight.land,a=Math.max(lo,q.x0),b=Math.min(hi,q.x1);
    if(b>a){surface(a,b,q.y0-75,q.y0,0,"#86b4bf");surface(a,b,q.y0,q.y1,2,"#aeb9aa");slab(a,b,q.y0,q.y1,q.z,5.87,"#c2c5ba");surface(a,b,-350,-331,q.z+.01,"#a4aca4");surface(a,b,freight.road.y0,freight.road.y1,q.z+.015,"#969f97");for(let x=Math.ceil(a/12)*12;x<b;x+=12)poly(land,[[x,-211,q.z+.025],[Math.min(x+5,b),-211,q.z+.025]],"#d5d7ca",.6);for(let x=Math.ceil(a/30)*30;x<b;x+=30){poly(land,[[x,-354,7.9],[x,-354,8.8]],"#576960",2);poly(land,[[x,-346,7.9],[x+12,-346,7.9]],"#e3e0cb",1)}}
    const access=freight.tracks.find(t=>t.id===freight.access);for(let i=1;i<access.points.length;i++){const p=access.points[i-1],r=access.points[i];if(Math.max(p[0],r[0])<lo||Math.min(p[0],r[0])>hi)continue;polygon(land,[[p[0],p[1]-6,7.86],[r[0],r[1]-6,7.86],[r[0],r[1]+6,7.86],[p[0],p[1]+6,7.86]],"#c4c7ba")}
-   const box=(r,color,roof)=>{const {x,y,w,d,h}=r,z=7.87,g=structure([x+w/2,y+d/2,z+h/2],r.kind||"cargo-building");polygon(g,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],color,"#697a70");polygon(g,[[x,y,z],[x,y+d,z],[x,y+d,z+h],[x,y,z+h]],"#9da9a0","#697a70");polygon(g,[[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],roof,"#697a70");return g};
+   const box=(r,color,roof)=>{const {x,y,w,d,h}=r,z=7.87,g=structure([x+w/2,y+d/2,z+h/2],r.kind||"cargo-building",[[x,y,z],[x+w,y+d,z+h]]);polygon(g,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],color,"#697a70");polygon(g,[[x,y,z],[x,y+d,z],[x,y+d,z+h],[x,y,z+h]],"#9da9a0","#697a70");polygon(g,[[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],roof,"#697a70");return g};
    for(const r of freight.buildings){if(r.x+r.w<lo||r.x>hi)continue;const g=box(r,"#c9c9ba","#84948b");for(let x=r.x+4;x<r.x+r.w-4;x+=8)polygon(g,[[x,r.y+r.d+.02,8.5],[x+4,r.y+r.d+.02,8.5],[x+4,r.y+r.d+.02,11.4],[x,r.y+r.d+.02,11.4]],"#68817e")}
    for(const r of freight.equipment){if(r.x+r.w<lo||r.x>hi)continue;const {x,y,w,d,h}=r,z=8;if(r.kind==="container"){const g=box(r,"#a48a73","#b9a58b");for(let p=x+.5;p<x+w;p+=.6)poly(g,[[p,y+d+.02,z],[p,y+d+.02,z+h-.13]],"#7b7063",.5)}else if(r.kind==="gantry"||r.kind==="quayCrane"||r.kind==="shed"){const g=r.kind==="shed"?rear:front;for(const a of [x,x+w])for(const b of [y,y+d])poly(g,[[a,b,z],[a,b,z+h]],"#607970",2);for(const a of [x,x+w])poly(g,[[a,y,z+h],[a,y+d,z+h]],"#607970",3);for(const b of [y,y+d])poly(g,[[x,b,z+h],[x+w,b,z+h]],"#758a80",2);if(r.kind==="quayCrane"){poly(g,[[x+w/2,y+d,z+h],[x+w/2,y-28,z+h+4]],"#667c72",3);poly(g,[[x+w/2,y-23,z+h+3],[x+w/2,y-23,z+6]],"#54645c",1)}else if(r.kind==="shed")polygon(g,[[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],"rgba(105,128,120,.3)","#82918a");else poly(g,[[x+w/2,y,z+h],[x+w/2,y+d,z+h],[x+w/2,y+d/2,z+4]],"#b69a56",2)}else box(r,"#b2bfb3","#7d8982")}
    for(const s of freight.signals){const [x,y,z]=s.p;if(x<lo||x>hi)continue;poly(front,[[x,y,z],[x,y,z+3.6]],"#5c6863",1.3);const p=P([x,y,z+3.6]);front.append(svg("circle",{cx:p[0],cy:p[1],r:1.6,fill:"#d33d38","data-freight-signal":s.id}))}
@@ -93,7 +116,7 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,freigh
   for(const q of maintenance||[]){
    if(q.land){const a=Math.max(lo,q.land.x0),b=Math.min(hi,q.land.x1);if(b>a){surface(a,b,q.land.y0,q.land.y1,2,"#aeb9aa");slab(a,b,q.land.y0,q.land.y1,7.87,5.87,"#c4c7ba")}}
    const zOf=r=>r.z??8,visible=r=>r.x+r.w>=lo&&r.x<=hi;
-   const box=(r,color,roof)=>{const {x,y,w,d,h}=r,z=zOf(r),g=structure([x+w/2,y+d/2,z+h/2],r.kind||"maintenance-building");polygon(g,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],color,"#697a70");polygon(g,[[x,y,z],[x,y+d,z],[x,y+d,z+h],[x,y,z+h]],"#899a8f","#697a70");polygon(g,[[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],roof,"#697a70");return g};
+   const box=(r,color,roof)=>{const {x,y,w,d,h}=r,z=zOf(r),g=structure([x+w/2,y+d/2,z+h/2],r.kind||"maintenance-building",[[x,y,z],[x+w,y+d,z+h]]);polygon(g,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],color,"#697a70");polygon(g,[[x,y,z],[x,y+d,z],[x,y+d,z+h],[x,y,z+h]],"#899a8f","#697a70");polygon(g,[[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],roof,"#697a70");return g};
    for(const r of q.surfaces.filter(visible)){const z=zOf(r)-.12;polygon(land,[[r.x,r.y,z],[r.x+r.w,r.y,z],[r.x+r.w,r.y+r.d,z],[r.x,r.y+r.d,z]],r.kind==="road"?"#929b93":"#c9c6b9")}
    for(const r of q.buildings.filter(visible)){const g=box(r,"#b8beb2","#82938b"),z=zOf(r);for(let x=r.x+4;x<r.x+r.w-4;x+=7)polygon(g,[[x,r.y+r.d+.02,z+.5],[x+3,r.y+r.d+.02,z+.5],[x+3,r.y+r.d+.02,z+2.8],[x,r.y+r.d+.02,z+2.8]],"#647d77")}
    for(const r of q.equipment.filter(visible)){const {x,y,w,d,h}=r,z=zOf(r);if(r.kind==="shed"||r.kind==="gantry"){for(const a of [x,x+w])for(const b of [y,y+d])poly(rear,[[a,b,z],[a,b,z+h]],"#647b71",1.6);for(const b of [y,y+d])poly(rear,[[x,b,z+h],[x+w,b,z+h]],"#647b71",2);if(r.kind==="shed")polygon(front,[[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],"rgba(105,128,120,.3)","#82918a");else poly(rear,[[x,y,z+h],[x,y+d,z+h],[x,y+d/2,z+3.5]],"#b39955",2)}else if(r.kind==="ballastPile"){polygon(rear,[[x,y,z],[x+w,y,z],[x+w*.7,y+d/2,z+h],[x+w*.3,y+d/2,z+h]],"#928f82");polygon(rear,[[x,y+d,z],[x+w,y+d,z],[x+w*.7,y+d/2,z+h],[x+w*.3,y+d/2,z+h]],"#a7a497")}else box(r,"#84948b","#bbc5b8")}
@@ -119,10 +142,13 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,freigh
    for(const o of [-gauge/2,gauge/2]){poly(rail,[off(a,o),off(b,o)],main?"#424b49":"#38433f",main?.67:1.35,/^CE-/.test(t.id)?{"data-central-track":t.id}:t.freight?{"data-freight-track":t.id}:t.maintenance?{"data-maintenance-track":t.id}:surfaceTrack(t)?{"data-mainline-track":t.id}:{});if(!main)poly(rail,[off(a,o,.025),off(b,o,.025)],"#c5cbc4",.55)}
   }
   for(const [a,b,t] of trackPieces)trackPiece(a,b,t);
-  function platform(s,y0,y1,island=false){const a=s.chainage_m-s.platform_length_m/2,b=s.chainage_m+s.platform_length_m/2,z=s.rail_elevation_m,h=s.platform_height_mm/1000,g=group();g.setAttribute("data-platform",s.id);(y0>=0?front:rear).append(g);
+  function platform(s,y0,y1,island=false){
+   const a=s.chainage_m-s.platform_length_m/2,b=s.chainage_m+s.platform_length_m/2,z=s.rail_elevation_m,h=s.platform_height_mm/1000;
+   const edges=island?[y0+.22,y1-.22]:[y0>=0?y0+.22:y1-.22];
+   if(sharedPlatform({a,b,y0,y1,z,h,id:s.id,attribute:"data-platform",edges,screenDoors:true}))return;
+   const g=group();g.setAttribute("data-platform",s.id);(y0>=0?front:rear).append(g);
    polygon(g,[[a,y1,z],[b,y1,z],[b,y1,z+h],[a,y1,z+h]],"#929c96","#78827c");
    polygon(g,[[a,y0,z+h],[b,y0,z+h],[b,y1,z+h],[a,y1,z+h]],"#d9dad1","#a3aaa2");
-   const edges=island?[y0+.22,y1-.22]:[y0>=0?y0+.22:y1-.22];
    for(const ey of edges){poly(g,[[a,ey,z+h+.015],[b,ey,z+h+.015]],"#c69c48",1.4);
     // Full-height glass screen doors; low opacity allows viewing through them.
     for(let q=a+2;q<b;q+=4){const q1=Math.min(q+3.85,b),top=z+h+2.15;polygon(g,[[q,ey,z+h],[q1,ey,z+h],[q1,ey,top],[q,ey,top]],"rgba(146,181,181,.13)","#8faaa6",.38);poly(g,[[q,ey,z+h],[q,ey,top]],"#778d88",.55)}
@@ -134,10 +160,25 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,freigh
   if(surfaceVisible){
   // Mainline platform ends are shown with their own approach tracks.
   for(const [xx,key,zz] of [[0,"HV-TP",8],[5000,"HV-YL",4]]){if(Math.abs(xx-cx)>280)continue;const tt=[1,2].map(i=>engine.tracks.find(t=>t.id===key+"-P"+i)),yy=tt.map(t=>t.points[0][1]),s={id:key,chainage_m:xx,platform_length_m:120,rail_elevation_m:zz,platform_height_mm:1050};
-   const left=yy[0]-1.525,right=yy[1]+1.525;for(const [a,b] of [[left-4.5,left],[right,right+4.5]]){const g=group();rear.append(g);polygon(g,[[xx-60,a,zz+1.05],[xx+60,a,zz+1.05],[xx+60,b,zz+1.05],[xx-60,b,zz+1.05]],"#cbd0c6","#89968d");polygon(g,[[xx-60,b,zz],[xx+60,b,zz],[xx+60,b,zz+1.05],[xx-60,b,zz+1.05]],"#929e94");const ey=a===left-4.5?b-.22:a+.22;poly(g,[[xx-60,ey,zz+1.06],[xx+60,ey,zz+1.06]],"#c69c48",1.2)}
+   const left=yy[0]-1.525,right=yy[1]+1.525;for(const [a,b] of [[left-4.5,left],[right,right+4.5]]){const ey=a===left-4.5?b-.22:a+.22;
+    if(sharedPlatform({a:xx-60,b:xx+60,y0:a,y1:b,z:zz,h:1.05,id:key,attribute:"data-mainline-platform",edges:[ey]}))continue;
+    const g=group();rear.append(g);polygon(g,[[xx-60,a,zz+1.05],[xx+60,a,zz+1.05],[xx+60,b,zz+1.05],[xx-60,b,zz+1.05]],"#cbd0c6","#89968d");polygon(g,[[xx-60,b,zz],[xx+60,b,zz],[xx+60,b,zz+1.05],[xx-60,b,zz+1.05]],"#929e94");poly(g,[[xx-60,ey,zz+1.06],[xx+60,ey,zz+1.06]],"#c69c48",1.2)}
   }
-  const maridia=engine.nodes.get("MD-station");if(maridia&&Math.abs(maridia[0]-cx)<280){const [xx,yy,zz]=maridia;for(const [a,b] of [[yy-6.025,yy-1.525],[yy+5.725,yy+10.225]]){polygon(rear,[[xx-110,a,zz+1.05],[xx+110,a,zz+1.05],[xx+110,b,zz+1.05],[xx-110,b,zz+1.05]],"#d1d4ca","#88958b");poly(rear,[[xx-110,b-.22,zz+1.06],[xx+110,b-.22,zz+1.06]],"#c69c48",1.2)}}
-  if(shared?.extension)for(const p of shared.platforms){if(Math.abs(axis(p.x)-axis(cx))>400)continue;const a=unaxis(axis(p.x)-p.length/2),b=unaxis(axis(p.x)+p.length/2),e=p.y+(p.edgeSide||1)*1.8,o=e+(p.edgeSide||1)*2.4,z=p.z,h=1.1,g=group();g.setAttribute("data-central-platform",p.id);rear.append(g);polygon(g,[[a,o,z],[b,o,z],[b,o,z+h],[a,o,z+h]],"#929c96","#78827c");polygon(g,[[a,e,z+h],[b,e,z+h],[b,o,z+h],[a,o,z+h]],"#d9dad1","#a3aaa2");poly(g,[[a,e+(p.edgeSide||1)*.15,z+h+.01],[b,e+(p.edgeSide||1)*.15,z+h+.01]],"#c69c48",1.4);for(let q=-60;q<=60;q+=12){const x=unaxis(axis(p.x)+q);poly(g,[[x,e+(p.edgeSide||1)*2.05,z+h],[x,e+(p.edgeSide||1)*2.05,z+4]],"#65756b",1)}const l=unaxis(axis(p.x)-65),r=unaxis(axis(p.x)+65);polygon(g,[[l,e+(p.edgeSide||1)*.3,z+4],[r,e+(p.edgeSide||1)*.3,z+4],[r,e+(p.edgeSide||1)*2.3,z+4],[l,e+(p.edgeSide||1)*2.3,z+4]],"#8c9b91","#69776d")}
+  const maridia=engine.nodes.get("MD-station");if(maridia&&Math.abs(maridia[0]-cx)<280){const [xx,yy,zz]=maridia;for(const [a,b] of [[yy-6.025,yy-1.525],[yy+5.725,yy+10.225]]){
+   const edge=a<yy?b-.22:a+.22;
+   if(sharedPlatform({a:xx-110,b:xx+110,y0:a,y1:b,z:zz,h:1.05,id:"MD-station",attribute:"data-mainline-platform",edges:[edge]}))continue;
+   polygon(rear,[[xx-110,a,zz+1.05],[xx+110,a,zz+1.05],[xx+110,b,zz+1.05],[xx-110,b,zz+1.05]],"#d1d4ca","#88958b");poly(rear,[[xx-110,b-.22,zz+1.06],[xx+110,b-.22,zz+1.06]],"#c69c48",1.2)}}
+  if(shared?.extension)for(const p of shared.platforms){
+   if(Math.abs(axis(p.x)-axis(cx))>400)continue;
+   const a=unaxis(axis(p.x)-p.length/2),b=unaxis(axis(p.x)+p.length/2),side=p.edgeSide||1;
+   const e=p.y+side*1.8,o=e+side*2.4,z=p.z,h=1.1;
+   const ey=e+side*.15,canopy={a:unaxis(axis(p.x)-65),b:unaxis(axis(p.x)+65),y0:e+side*.3,y1:e+side*2.3,z:z+4,postY:e+side*2.05};
+   if(sharedPlatform({a,b,y0:Math.min(e,o),y1:Math.max(e,o),z,h,id:p.id,attribute:"data-central-platform",edges:[ey],canopy}))continue;
+   const g=group();g.setAttribute("data-central-platform",p.id);rear.append(g);
+   polygon(g,[[a,o,z],[b,o,z],[b,o,z+h],[a,o,z+h]],"#929c96","#78827c");
+   polygon(g,[[a,e,z+h],[b,e,z+h],[b,o,z+h],[a,o,z+h]],"#d9dad1","#a3aaa2");
+   poly(g,[[a,ey,z+h+.01],[b,ey,z+h+.01]],"#c69c48",1.4);
+  }
   if(shared&&!transferActive())for(const s of shared.signalSource(lo,hi)){const [xx,yy,zz]=s.p,foot=P(s.p),top=P([xx,yy,zz+3.2]),g=group();g.setAttribute("data-central-signal",s.id);rear.append(g);g.append(svg("line",{x1:foot[0],y1:foot[1],x2:top[0],y2:top[1],stroke:"#4e5e55","stroke-width":1.6}));g.append(svg("rect",{x:top[0]-4,y:top[1]-12,width:8,height:24,rx:2,fill:"#35453e"}));const lamps=[-7,0,7].map(d=>svg("circle",{cx:top[0],cy:top[1]+d,r:2.5,fill:"#39443e"}));g.append(...lamps);centralLamps.push({id:s.id,lamps})}
   }
   for(const t of tracks.filter(t=>["inspection","wash"].includes(t.kind)&&surfaceTrack(t)===surfaceView)){const [a,b]=[t.points[0],t.points.at(-1)];if(Math.max(a[0],b[0])<lo||Math.min(a[0],b[0])>hi)continue;const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),z=a[2],y=a[1];for(let q=x0;q<=x1;q+=12){poly(rear,[[q,y-2.7,z],[q,y-2.7,z+5]],"#747e78",1.4);poly(front,[[q,y+2.7,z],[q,y+2.7,z+5]],"#747e78",1.2)}polygon(front,[[x0,y-2.7,z+5],[x1,y-2.7,z+5],[x1,y+2.7,z+5],[x0,y+2.7,z+5]],"rgba(105,128,120,.22)","#82918a")}
@@ -151,7 +192,7 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,freigh
   }
   for(const [a,b,t] of trackPieces){if(t.wire===false)continue;const h=(a[0]<3950||t.kind==="external")?4.9:4.5;poly(front,[[a[0],a[1],a[2]+h],[b[0],b[1],b[2]+h]],"#858e86",.65)}
   if(cx<urbanPortal&&cx>-900){for(let q=Math.ceil(lo/45)*45;q<=Math.min(hi,3950);q+=45){const z=engine.elevation(q);poly(rear,[[q,10.7,z],[q,10.7,z+6],[q,-10.7,z+6],[q,-10.7,z]],"#78867e",1.1)}}
-  scene={height,cx,cy,cz,P,depth,structures,rolling,scale,chart,axis,unaxis,centralLamps,route:viewRoute,surfaceVisible};applyView();
+  scene={height,cx,cy,cz,P,depth,solid,structures,rolling,scale,chart,axis,unaxis,centralLamps,route:viewRoute,surfaceVisible};applyView();
  }
  function applyView(){
   if(!scene)return;
@@ -164,7 +205,8 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,freigh
    c=RailStockRenderer.projectScenePoint(c,q.matrix).map((v,i)=>v+q.offset[i]);
   }
   const z=Number(els.zoom.value)||1,ww=viewSpan*scene.scale/z,hh=ww*350/960;
-  els.root.setAttribute("viewBox",[c[0]-ww/2,c[1]-hh/2,ww,hh].map(n=>n.toFixed(3)).join(" "));
+  scene.box=[c[0]-ww/2,c[1]-hh/2,ww,hh];
+  els.root.setAttribute("viewBox",scene.box.map(n=>n.toFixed(3)).join(" "));
  }
  function surfaceCamera(nx=x,ny=y,elevation=viewZ()){
   const {P,matrix,offset,scale}=scene;
@@ -208,12 +250,24 @@ function mountMetro1(engine,els,onDay,onOpen,mainline,transfer,onScenario,freigh
    }
   }
   updateControls();for(const s of scene.centralLamps){const a=shared.aspect(day,t,s.id);for(const [i,lamp] of s.lamps.entries()){const fill=["red","yellow","green"][i]===a?["#d33d38","#e6ba45","#4cb86c"][i]:"#39443e";if(lamp._aspect!==fill){lamp.setAttribute("fill",fill);lamp._aspect=fill}}}  const visibleStates=states.filter(visibleInRoute);
-  const cars=visibleStates.flatMap(s=>s.cars.filter(c=>viewRoute!=="mainline"||stockRoute(s)==="mainline"||c.p[0]<urbanPortal).map((c,i)=>c.family==="KLV-9"?{...c,panUp:i===1&&(s.speed>.1||s.kind==="run"||s.kind==="dwell")}:c)).filter(c=>Math.abs(scene.axis(c.p[0])-scene.axis(x))<150&&Math.abs(c.p[1]-y)<55);const objects=scene.structures.concat(cars.map(c=>({node:drawCar(c),depth:scene.depth([c.p[0],c.p[1],c.p[2]+1.8])})));
-  objects.sort((a,b)=>a.depth-b.depth);
-  const nodes=objects.map(o=>o.node);
-  if(typeof RailStockRenderer!=="undefined")RailStockRenderer.orderObjects(scene.rolling,nodes);
+  const objects=scene.structures.slice(),visibleUnits=new Set();
+  const renderer=typeof RailStockRenderer==="undefined"?null:RailStockRenderer;
+  const box=scene.box;
+  const inFrame=p=>p[0]>=box[0]-60&&p[0]<=box[0]+box[2]+60&&p[1]>=box[1]-18&&p[1]<=box[1]+box[3]+32;
+  for(const s of visibleStates)for(const [i,original] of s.cars.entries()){
+   if(viewRoute==="mainline"&&stockRoute(s)!=="mainline"&&original.p[0]>=urbanPortal)continue;
+   const c=original.family==="KLV-9"?{...original,panUp:i===1&&(s.speed>.1||s.kind==="run"||s.kind==="dwell")}:original;
+   const p=scene.P(c.p),inView=inFrame(scene.matrix?renderer.projectScenePoint(p,scene.matrix):p);
+   if(!inView&&(Math.abs(scene.axis(c.p[0])-scene.axis(x))>=150||Math.abs(c.p[1]-y)>=55))continue;
+   if(inView)visibleUnits.add(s.unit);
+   const main=c.family==="KLV-9",loco=c.type==="L16",design=c.design|| (main?mainline.design:null);
+   const bounds=renderer?.stockSolid(c,design?.length_m??design?.length??(loco?16:L),design?.width_m??design?.width??(loco?2.8:w),design?.roof_m??design?.height??(loco?3.9:H),scene.solid);
+   objects.push({node:drawCar(c),depth:scene.depth([c.p[0],c.p[1],c.p[2]+1.8]),solid:bounds});
+  }
+  const nodes=(renderer?renderer.sortSolids(objects):objects.sort((a,b)=>a.depth-b.depth)).map(o=>o.node);
+  if(renderer)renderer.orderObjects(scene.rolling,nodes);
   else scene.rolling.replaceChildren(...nodes);
-  els.caption.textContent=visibleStates.filter(s=>Math.abs(scene.axis(s.p[0])-scene.axis(x))<135&&Math.abs(s.p[1]-y)<45).map(s=>(s.mainline?s.typeName+" "+s.to+"行":s.unit)+" "+stateName(s)+(s.speed>.1?" "+s.speed.toFixed(1)+" km/h":"")).join("　／　")||"表示範囲に車両はありません";previous={day,t,states};
+  els.caption.textContent=visibleStates.filter(s=>visibleUnits.has(s.unit)).map(s=>(s.mainline?s.typeName+" "+s.to+"行":s.unit)+" "+stateName(s)+(s.speed>.1?" "+s.speed.toFixed(1)+" km/h":"")).join("　／　")||"表示範囲に車両はありません";previous={day,t,states};
  }
  const blockNodes=new Map();els.blocks.replaceChildren();
  for(const [dir,row] of [["down",0],["up",1]]){els.blocks.append(svg("text",{x:12,y:25+row*30,fill:"#53615a","font-size":12},dir==="down"?"下り":"上り"));for(let i=0;i<30;i++){const bx=60+i*27.2,g=svg("g"),r=svg("rect",{x:bx,y:9+row*30,width:25.2,height:20,fill:"#cbd0c9",stroke:"#a0a8a0","stroke-width":.4}),lamp=svg("circle",{cx:bx+5,cy:13+row*30,r:2.8,fill:"#34885b"}),title=svg("title");g.append(r,lamp,title);els.blocks.append(g);blockNodes.set(dir+":"+i,{r,lamp,title})}}

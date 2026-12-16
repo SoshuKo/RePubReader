@@ -63,7 +63,7 @@ const SharedSceneNavigation=(()=>{
   controls.place.addEventListener("change",()=>{const item=items.get(controls.place.value);if(item){callbacks.place(item);refresh()}});
   for(const key of ["camera","zoom","follow"])controls[key].addEventListener("change",()=>{if(!active)return;const el=legacy[active][key],value=controls[key].value;if(key==="follow"&&views[active].navState().main&&callbacks.follow?.(value,active)){refresh();return}if(key==="zoom"&&gestures)gestures.setZoom(el,Number(value));else el.value=value;fire(el,"change");refresh()});
   controls.jump.addEventListener("click",()=>{if(active){fire(legacy[active].jump,"click");refresh()}});
-  if(gestures)gestures.bridge(surface,available.map(k=>legacy[k].root),()=>legacy[active]?.root,()=>{controls.place.value="";refresh()});
+  if(gestures)gestures.bridge(surface,available.map(k=>legacy[k].root),()=>legacy[active]?.root,()=>{controls.place.value="";callbacks.pan?.();refresh()});
   // The active renderer updates its camera during RAF, including train following.
   if(typeof MutationObserver!=="undefined"){const observer=new MutationObserver(records=>{if(records.some(r=>r.target===legacy[active]?.root)&&!refreshQueued){refreshQueued=true;queueMicrotask(()=>{refreshQueued=false;refresh()})}});for(const a of Object.values(legacy))observer.observe(a.root,{attributes:true,attributeFilter:["data-chainage","data-camera-x","data-camera-y","data-zoom","viewBox"]})}
   host.hidden=true;return {activate,refresh,groups,max,navState:()=>active?navigation():null};

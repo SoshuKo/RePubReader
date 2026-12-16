@@ -205,7 +205,7 @@ const branchRoute={"KIRT貨物短絡線":"kirt","KMRTゴネイキ線":"kmrt","�
 let sharedRouteNavigation=null;
 function bindSharedRoute(code,route,host){
  const link=sharedRail?.stationRoutes[code]?.find(r=>r.host===host&&r.key===route);
- sharedRouteNavigation=link&&(branchRouteValues.has(route)||route==="trunk")?{route,host,link}:null;
+ sharedRouteNavigation=link&&(branchRouteValues.has(route)||route==="trunk"||route==="tsapa")?{route,host,link}:null;
 }
 const branchRouteValues=new Set(Object.values(branchRoute));
 // Enter the common scene on the straight overlap, with room to reverse
@@ -302,6 +302,11 @@ function switchShared(from,to,action){
  const request={from,to,action};sharedPending=request;
  queueMicrotask(()=>{if(sharedPending!==request||selectedDetail!==from)return;sharedPending=null;sharedSwitching=true;try{selectedDetail=to;action();tick(false)}finally{sharedSwitching=false}});
  return true;
+}
+function enterFromTsapa(){
+ if(selectedDetail!=="rail"||!operationView?.location)return;
+ const camera=operationView.location();
+ if(camera.x>=0)transferSharedRail("tsapa","rail",{...camera,t:minute*60});
 }
 if(sharedUrban||sharedArkei){
  const byCode=new Map(borderModel.stations.map(s=>[s.code,s]));
@@ -410,10 +415,7 @@ function tick(advance=true){const t=performance.now();if(advance&&!paused){if($(
  if(selectedTrain){lcd.update(actualTrain(selectedTrain),minute);const p=position(selectedTrain,minute),key=selectedTrain.id+"|"+(p?.at||p?.from||"")+"|"+(p?.to||"");if(key!==infoKey){infoKey=key;trainInfo(p)}refreshUnitInfo(p)}else if(selectedStation&&infoKey!==selectedStation.code+"|"+Math.floor(minute)){infoKey=selectedStation.code+"|"+Math.floor(minute);stationInfo()}
  if(operationView){
   operationView.render(operationDay,minute*60,mode==="rail"&&selectedDetail==="rail",mode==="rail",paused?0:+$("speed").value,t,advance);
-  if(selectedDetail==="rail"&&operationView.location){
-   const camera=operationView.location();
-   if(camera.x>=0)transferSharedRail("tsapa","rail",{...camera,t:minute*60});
-  }
+  enterFromTsapa();
  }
  for(const [key,v] of [["radeiki",radeikiView],["havareiki",havareikiView],["yashaan",yashaanView],["darfley",darfleyView],["border",borderView],["kirt",kirtView],["kmrt",kmrtView],["coast",coastView],["seran",seranView]]){const visible=!!v&&selectedDetail===key;$(key+"Panel").hidden=!visible;v?.sync(["kirt","kmrt","coast","seran"].includes(key)?railDay:metro1Day,minute*60,visible,paused?0:+$("speed").value,t,advance)}
  if(metro1View)metro1View.sync(metro1Day,minute*60,selectedDetail==="metro1",paused?0:+$("speed").value,t,advance);
@@ -574,6 +576,13 @@ function observeSharedApproach(views){
     if(active!==host&&active!==guest||!views[guest]?.sceneViewport||!views[host]?.sceneViewport)continue;
     if(active===host&&Math.abs(pose.x-link.geometry.cx)>3900)continue;
     const position=active===guest?{p:common(guest,[pose.x,pose.y]),gap:0}:sharedRail.inverse(link,pose.x,pose.y);
+    if(active===host){
+     const route=sharedRouteNavigation;
+     const bound=route?.host===host&&sharedRail.inverse(route.link,pose.x,pose.y).gap<=35;
+     if(bound&&route.link!==link)continue;
+     const center=host==="border"&&borderModel.urban&&pose.x<borderModel.urban.seam?borderModel.urban.center(pose.x):2.1;
+     if(!bound&&position.gap+4>=Math.abs(pose.y-center))continue;
+    }
     const d=position.p[0]-link.origin[0],direction=Math.sign(d);
     const side=link.geometry.terminalSide;
     if(!direction||side&&direction!==side||link.geometry.join&&direction<0&&host!=="kmrt")continue;
@@ -606,7 +615,8 @@ function observeSharedApproach(views){
    approach:{...approach,screen:p=>{
     const q=local(guest,p);return approach.screen([...q,level(guest,q)]);
    }},
-   section:[[x,y-12],[x,y+12],[x-direction*8,y],[x+direction*8,y]]};
+   section:[[x,y-12],[x,y+12],[x-direction*8,y],[x+direction*8,y]],
+   branch:link.key!==undefined};
  };
 }
 
@@ -621,7 +631,7 @@ if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
   const link=sharedRouteNavigation;
   if(!link||link.host!==active)return state;
   const trunk=link.route==="trunk";
-  const route=(trunk?views.border:views[link.route]).navState(),root=$(active+"Root");
+  const route=(trunk?views.border:link.route==="tsapa"?views.rail:views[link.route]).navState(),root=$(active+"Root");
   const x=Number(root.dataset.cameraX),y=Number(root.dataset.cameraY);
   if(!Number.isFinite(x)||!Number.isFinite(y))return state;
   const position=sharedRail.inverse(link.link,x,y);
@@ -648,7 +658,9 @@ if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
     const p=route.link.projection.point([m,Math.abs(a-m)<500?b:route.link.origin[1]+2.1]);
     views[active].moveCamera(p[0],p[1]);tick(false);
    }else{
-    navigate(route.route,()=>views[route.route].focus(m,2.1,"",current.zoom,camera,{width:current.width}));
+    if(route.route==="tsapa"){
+     navigate("rail",()=>views.rail.focus(m,2.1,"",current.zoom*views.rail.location().width/current.width,camera));
+    }else navigate(route.route,()=>views[route.route].focus(m,2.1,"",current.zoom,camera,{width:current.width}));
     tick(false);
    }
    return;
@@ -679,7 +691,7 @@ if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
  function place(item){
   if(item.value.includes("station:")){
    const code=item.code,rail=!code.startsWith("M"),s=StationScene.select(code,rail?"rail":"metro",{shared:true,rail:!!operationView,metro1:!!metro1View,metro2:!!metroView,border:!!borderView,kirt:!!kirtView,kmrt:!!kmrtView,coast:!!coastView,seran:!!seranView,kirtPreferred:item.key==="kirt",kmrtPreferred:item.key==="kmrt",coastPreferred:item.key==="coast",seranPreferred:item.key==="seran",trunkPreferred:item.key==="border",tsapaPreferred:item.key==="rail",central:!!borderModel.central,urban:!!borderModel.urban,mountain:!!borderModel.west,arkei:!!sharedArkei,gij:!!sharedUrban?.extension});
-   if(!s)return;bindSharedRoute(code,item.key==="border"?"trunk":item.key,s.key);clearSelection();const line=lines.find(l=>l.stations.some(st=>st[2]===code));if((rail&&mode==="rail")||(!rail&&mode==="metro")){selectedStation={code,name:line.stations.find(st=>st[2]===code)[0]};stationInfo()}
+   if(!s)return;bindSharedRoute(code,item.key==="border"?"trunk":item.key==="rail"?"tsapa":item.key,s.key);clearSelection();const line=lines.find(l=>l.stations.some(st=>st[2]===code));if((rail&&mode==="rail")||(!rail&&mode==="metro")){selectedStation={code,name:line.stations.find(st=>st[2]===code)[0]};stationInfo()}
    navigate(s.key,()=>{if(s.key==="border")borderView.place(s.place);else if(s.key==="kirt")kirtView.place(s.place);else if(s.key==="kmrt")kmrtView.place(s.place);else if(s.key==="coast")coastView.place(s.place);else if(s.key==="seran")seranView.place(s.place);else if(s.key==="rail")operationView.selectPlace(s.place);else{views[s.key].normal?.();views[s.key].selectPlace(s.place,s.mainline||rail?"mainline":"metro")}});return
   }
   sharedRouteNavigation=null;
@@ -732,7 +744,7 @@ if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
  // particular Tsapa must not insert its tables above a captured drag.
  const tsapaPanel=$("railOperation");
  if(tsapaPanel)$("sharedScenePanel").after(tsapaPanel);
- unifiedNav=SharedSceneNavigation.mount(document,$("sharedScenePanel"),views,lines,{seek,place,navigation,mainlineUnits,follow:followHvFleetUnit,overlap},SceneGestures);
+ unifiedNav=SharedSceneNavigation.mount(document,$("sharedScenePanel"),views,lines,{seek,place,navigation,mainlineUnits,follow:followHvFleetUnit,overlap,pan:enterFromTsapa},SceneGestures);
 }}
 // Four branch lines are built after first paint, one route per idle
 // slice; any station/train interaction forces synchronous completion

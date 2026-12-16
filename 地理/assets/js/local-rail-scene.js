@@ -157,6 +157,92 @@ function setSceneProjection(root,matrix,scale=1){
  const transform="matrix("+m.join(" ")+")";
  for(const layer of root.children)stableAttributes(layer,{transform});
 }
+function sceneSolid(a,b,screen,depth){
+ const min=a.map((v,i)=>Math.min(v,b[i])),max=a.map((v,i)=>Math.max(v,b[i]));
+ const corners=[];
+ for(const x of [min[0],max[0]])for(const y of [min[1],max[1]])for(const z of [min[2],max[2]])corners.push(screen([x,y,z]));
+ const left=Math.min(...corners.map(p=>p[0])),right=Math.max(...corners.map(p=>p[0]));
+ const top=Math.min(...corners.map(p=>p[1])),bottom=Math.max(...corners.map(p=>p[1]));
+ const direction=min.map((v,i)=>{
+  const p=min.slice();
+  p[i]=Math.max(max[i],v+.1);
+  return depth(p)-depth(min);
+ });
+ return {min,max,left,right,top,bottom,direction};
+}
+function sortSceneSolids(objects){
+ const ordered=objects.slice().sort((a,b)=>a.depth-b.depth);
+ const visible=ordered.filter(q=>q.solid).sort((a,b)=>a.solid.left-b.solid.left);
+ const before=new Map();
+ for(let i=0;i<visible.length;i++){
+  const first=visible[i],a=first.solid;
+  for(let j=i+1;j<visible.length;j++){
+   const second=visible[j],b=second.solid;
+   if(b.left>=a.right)break;
+   if(a.top>=b.bottom||b.top>=a.bottom)continue;
+   // If one solid is wholly across a separating plane, that plane
+   // determines the occlusion along every shared viewing ray.
+   let order=0;
+   for(let axis=0;axis<3;axis++){
+    const direction=Math.sign(a.direction[axis]+b.direction[axis]);
+    const side=a.max[axis]<=b.min[axis]?-direction:b.max[axis]<=a.min[axis]?direction:0;
+    if(!side)continue;
+    if(order&&order!==side){order=0;break}
+    order=side;
+   }
+   if(!order)continue;
+   const behind=order<0?first:second,front=order<0?second:first;
+   if(!before.has(front))before.set(front,[]);
+   before.get(front).push(behind);
+  }
+ }
+ const result=[],seen=new Set();
+ function visit(item){
+  if(seen.has(item))return;
+  seen.add(item);
+  for(const previous of before.get(item)||[])visit(previous);
+  result.push(item);
+ }
+ for(const item of ordered)visit(item);
+ return result;
+}
+function stockSolid(c,length,width,height,solid){
+ const [x,y,z=0]=c.p,[u,v,slope=0]=c.u;
+ const dx=(Math.abs(u)*length+Math.abs(v)*width)/2;
+ const dy=(Math.abs(v)*length+Math.abs(u)*width)/2;
+ const dz=Math.abs(slope)*length/2;
+ return solid([x-dx,y-dy,z-dz],[x+dx,y+dy,z+dz+height]);
+}
+function metroStationPlatform(draw,platform){
+ const {object,polygon,line}=draw;
+ const {a,b,y0,y1,z,h,id,attribute,edges,screenDoors=false,canopy=null}=platform;
+ const deck=z+h;
+ for(let x=a;x<b;x+=12){
+  const end=Math.min(x+12,b);
+  const g=object([x,y0,z],[end,y1,deck+.015],x===a?attribute:"data-platform-segment",id);
+  polygon(g,[[x,y1,z],[end,y1,z],[end,y1,deck],[x,y1,deck]],"#929c96");
+  polygon(g,[[x,y0,deck],[end,y0,deck],[end,y1,deck],[x,y1,deck]],"#d9dad1");
+  for(const ey of edges)line(g,[[x,ey,deck+.015],[end,ey,deck+.015]],"#c69c48",1.4);
+ }
+ if(screenDoors)for(const ey of edges)for(let x=a+2;x<b;x+=4){
+  const end=Math.min(x+3.85,b),top=deck+2.15;
+  const g=object([x,ey-.03,deck],[end,ey+.03,top],"data-platform-door",id);
+  polygon(g,[[x,ey,deck],[end,ey,deck],[end,ey,top],[x,ey,top]],"rgba(146,181,181,.13)","#8faaa6",.38);
+  line(g,[[x,ey,deck],[x,ey,top]],"#778d88",.55);
+ }
+ const postY=canopy?.postY??(y0+y1)/2;
+ const postTop=canopy?.z??deck+4.5;
+ const postStart=canopy?.a??a+10,postEnd=canopy?.b??b-5,spacing=canopy?12:24;
+ if(screenDoors||canopy)for(let x=postStart;x<postEnd;x+=spacing){
+  const g=object([x-.12,postY-.12,deck],[x+.12,postY+.12,postTop],"data-canopy-support",id);
+  line(g,[[x,postY,deck],[x,postY,postTop]],"#65756b",1.1);
+ }
+ if(canopy)for(let x=canopy.a;x<canopy.b;x+=12){
+  const end=Math.min(x+12,canopy.b),{y0,y1,z}=canopy;
+  const g=object([x,y0,z-.15],[end,y1,z],"data-platform-canopy",id);
+   polygon(g,[[x,y0,z],[end,y0,z],[end,y1,z],[x,y1,z]],"#8c9b91");
+ }
+}
 function orderSceneObjects(layer,nodes){
  const old=layer._railOrder||[];
  if(old.length===nodes.length&&old.every((n,i)=>n===nodes[i]))return;
@@ -176,7 +262,7 @@ function orderSceneObjects(layer,nodes){
  }
  layer._railOrder=nodes.slice();
 }
-const RailStockRenderer={attributes:stableAttributes,order:stableOrder,orderObjects:orderSceneObjects,paintKLV9,paintPassenger,paintFreightStock,matchSceneProjection,sceneProjectionAt,projectScenePoint,setSceneProjection};
+const RailStockRenderer={attributes:stableAttributes,order:stableOrder,orderObjects:orderSceneObjects,paintKLV9,paintPassenger,paintFreightStock,matchSceneProjection,sceneProjectionAt,projectScenePoint,setSceneProjection,solid:sceneSolid,stockSolid,sortSolids:sortSceneSolids,metroPlatform:metroStationPlatform};
 // Shared Tsapa-style local railway renderer; existing model coordinates are preserved.
 const klv9ConfirmedDesign={length_m:20,width_m:2.9,roof_m:4,gauge_mm:1468.5,livery:{body:"#e8e9e6",front:"#414747",gold:"#c49338",window:"#33555e"}};
 const klvEv1SceneDesign={length_m:20,width_m:2.9,roof_m:4.1,gauge_mm:1468.5,
@@ -224,15 +310,17 @@ function mountLocal(model,fleet,els,cfg){
    [a+w+ov,e,h],[a-ov,e,h]],"#6d7d74","#5f6d64")}
   return {east,south,y};
  }
- function sceneObject(p,attribute,label,radius=24){
+ function solid(a,b){return sceneSolid(a,b,p=>P(...p),p=>P.depth(...p))}
+ function sceneObject(p,attribute,label,radius=24,bounds){
   const node=group();
   node._staticBuilding=true;
   node.setAttribute(attribute,label);
-  staticObjects.push({node,depth:P.depth(...p),p:P(...p),radius});
+  staticObjects.push({node,depth:P.depth(...p),p:P(...p),radius,solid:bounds&&solid(...bounds)});
   return node;
  }
  function building(a,b,w,d,label,height=0){
-  return sceneObject([a+w/2,b+d/2,height/2],"data-building",label,Math.hypot(w,d,height));
+  return sceneObject([a+w/2,b+d/2,height/2],"data-building",label,Math.hypot(w,d,height),
+   [[a,b,0],[a+w,b+d,height]]);
  }
  function desiredWindow(){const width=baseW/z,overview=continuous&&width>3500,half=overview?hi-lo:Math.max(640,width/2+Math.abs(yh-yl)*.35+240);return {lo:continuous?x-half:lo,hi:continuous?x+half:hi,overview,center:x,half,branch:!!model.spec.branch&&(alignment?branchMode&&x>=model.spec.branch.turnouts[0].x+2050:continuous&&y< -90&&x>model.spec.branch.turnouts[0].x+2500&&x<=model.spec.branch.endX+45)}}
  function clippedTracks(w){if(!continuous||w.overview)return trackBounds.map(q=>q.t);const out=[];for(const {t,lo,hi} of trackBounds){if(hi<w.lo||lo>w.hi)continue;if(lo>=w.lo&&hi<=w.hi){out.push(t);continue}let part=[],origin=0,walked=0;function flush(){if(part.length>1)out.push({...t,points:part,distanceOrigin:origin});part=[]}for(let i=1;i<t.points.length;i++){const a=t.points[i-1],b=t.points[i],dx=b[0]-a[0],len=Math.hypot(dx,b[1]-a[1]),prev=walked;walked+=len;let l=0,h=1;if(Math.abs(dx)<1e-9){if(a[0]<w.lo||a[0]>w.hi){flush();continue}}else{const f=(w.lo-a[0])/dx,g=(w.hi-a[0])/dx;l=Math.max(0,Math.min(f,g));h=Math.min(1,Math.max(f,g));if(h<=l){flush();continue}}const p=f=>[a[0]+dx*f,a[1]+(b[1]-a[1])*f,(a[2]||0)+((b[2]||0)-(a[2]||0))*f],u=p(l),v=p(h);if(part.length&&Math.hypot(part.at(-1)[0]-u[0],part.at(-1)[1]-u[1])>1e-6)flush();if(!part.length){origin=prev+l*len;part.push(u)}part.push(v);if(h<1)flush()}flush()}return out}
@@ -449,15 +537,19 @@ function mountLocal(model,fleet,els,cfg){
      // and freight lead pass south of the platforms): use an underpass
      // with entrance shelters on each platform island instead.
      for(const q of plats){const sign=q.edgeSide||1,py=q.y+sign*3.0;
-      ground(furniture,center+16,py-1.6,center+26,py+1.6,1.16,"#4e5a54");
-      box(furniture,center+18,py-1.2,6,2.4,2.4,"#7d8d84","#cfd4c8");
+      const x=center+18,y=py-1.2,z=(q.z||0)+1.1;
+      const entrance=sceneObject([x+3,py,z+1.2],"data-footbridge","underpass",12,[[x,y,z],[x+6,y+2.4,z+2.4]]);
+      ground(entrance,x-2,py-1.6,x+8,py+1.6,z+.06,"#4e5a54");
+      box(entrance,x,y,6,2.4,2.4,"#7d8d84","#cfd4c8",z);
      }
     }else{
     for(const q of plats){const py=q.y+(q.edgeSide||1)*3,z=(q.z||0)+1.1;
-     const pier=sceneObject([bx,py,(z+deckH)/2],"data-footbridge","pier");
+     const pier=sceneObject([bx,py,(z+deckH)/2],"data-footbridge","pier",8,
+      [[bx-halfW,py-.12,z],[bx+halfW,py+.12,deckH-.35]]);
      for(const dx of [-halfW+.3,halfW-.3])line(pier,[[bx+dx,py,z],[bx+dx,py,deckH-.35]],"#556f64",.24)}
     for(let a=ySouth;a<yNorth;a+=6){
-     const b=Math.min(a+6,yNorth),span=sceneObject([bx,(a+b)/2,deckH],"data-footbridge","span");
+     const b=Math.min(a+6,yNorth),span=sceneObject([bx,(a+b)/2,deckH],"data-footbridge","span",8,
+      [[bx-halfW,a,deckH-.38],[bx+halfW,b,deckH+.95]]);
      ground(span,bx-halfW,a,bx+halfW,b,deckH,"#aebbb1","#54675e");
      for(const dx of [-halfW,halfW]){
       polygon(span,[[bx+dx,a,deckH-.38],[bx+dx,b,deckH-.38],[bx+dx,b,deckH],[bx+dx,a,deckH]],"#60746a","#4e655c");
@@ -467,7 +559,8 @@ function mountLocal(model,fleet,els,cfg){
     }
     const stair=(y0,dir)=>{
      const steps=12,run=1.05;
-     const bridge=sceneObject([bx,y0+dir*run*steps/2,deckH/2],"data-footbridge","stairs");
+     const bridge=sceneObject([bx,y0+dir*run*steps/2,deckH/2],"data-footbridge","stairs",15,
+      [[bx-halfW,y0,0],[bx+halfW,y0+dir*run*steps,deckH+.95]]);
      for(const dx of [-halfW,halfW]){
       const pts=[[bx+dx,y0,deckH]];
       for(let i=0;i<steps;i++){const y=y0+dir*run*(i+1),h=deckH*(1-(i+1)/steps);
@@ -608,7 +701,8 @@ function mountLocal(model,fleet,els,cfg){
    const y0=Math.min(edge,outer),y1=Math.max(edge,outer);
    for(let a=cx-half;a<cx+half;a+=12){
     const b=Math.min(cx+half,a+12);
-    const slab=sceneObject([(a+b)/2,(y0+y1)/2,base+.55],"data-platform-deck",p.id);
+    const slab=sceneObject([(a+b)/2,(y0+y1)/2,base+.55],"data-platform-deck",p.id,12,
+     [[a,y0,base],[b,y1,deck+.02]]);
     const side=facing((a+b)/2,(y0+y1)/2),v=side.south?y1:y0;
     polygon(slab,[[a,v,base],[b,v,base],[b,v,deck],[a,v,deck]],"#b1b0a4");
     const end=side.east?b:a;
@@ -622,9 +716,11 @@ function mountLocal(model,fleet,els,cfg){
    const start=cx-span,end=cx+span,far=Math.min(r0,r1),nearSide=Math.max(r0,r1);
    for(let a=start;a<end;a+=12){
     const b=Math.min(end,a+12),mid=(a+b)/2,postY=edge+sign*2.05;
-    const post=sceneObject([mid,postY,(deck+roof)/2],"data-canopy-support",p.id);
+    const post=sceneObject([mid,postY,(deck+roof)/2],"data-canopy-support",p.id,8,
+     [[mid-.16,r0,deck],[mid+.16,postY,roof-.32]]);
     line(post,[[mid,postY,deck],[mid,postY,roof-.32],[mid,r0,roof-.32]],"#54655c",.32);
-    const canopy=sceneObject([mid,(far+nearSide)/2,roof],"data-platform-canopy",p.id);
+    const canopy=sceneObject([mid,(far+nearSide)/2,roof],"data-platform-canopy",p.id,12,
+     [[a,far,roof-.38],[b,nearSide,roof]]);
     const side=facing(mid,(far+nearSide)/2),v=side.south?nearSide:far,rx=side.east?b:a;
     polygon(canopy,[[a,v,roof-.38],[b,v,roof-.38],[b,v,roof],[a,v,roof]],"#6d7d74");
     if(rx===start||rx===end)
@@ -673,7 +769,28 @@ function mountLocal(model,fleet,els,cfg){
  const viewCenter=(h=0)=>projectScenePoint(P(x,y,h),screenMatrix).map((v,i)=>v+screenOffset[i]);
  function camera(elevation=0){if(continuous){const w=desiredWindow();if(geometryRevision!==(model.geometryRevision||0)||!windowBounds||w.overview!==windowBounds.overview||w.branch!==windowBounds.branch||!w.overview&&(
  model.sharedPremises?.length&&(y<windowBounds.y0+45||y>windowBounds.y1-45)||Math.abs(x-windowBounds.center)>Math.max(50,windowBounds.half-baseW/z/2-Math.abs(yh-yl)*.35-65)||w.half>windowBounds.half*1.25))rebuild()}updateProjection();const p=alignment&&windowBounds?.overview&&overviewCenter?overviewCenter:viewCenter(elevation),w=baseW/z,h=w/aspect;RailStockRenderer.attributes(root,{"viewBox":[p[0]-w/2,p[1]-h/2,w,h].join(" "),"data-camera-x":x,"data-camera-y":y,"data-zoom":z});if(els.position){const b=continuous&&model.branchKm&&y< -45&&x>=model.spec.branch.turnouts[0].x&&x<=model.spec.branch.endX+45;els.position.min=String(b?model.spec.branch.turnouts[0].x:lo);els.position.max=String(b?model.spec.branch.endX:hi);els.position.value=String(Math.round(x))}if(els.km&&continuous&&model.branchKm){const b=y< -45&&x>=model.spec.branch.turnouts[0].x&&x<=model.spec.branch.endX+45;els.km.min=String(b?1:cfg.km+lo/1000);els.km.max=String(b?model.spec.branch.lengthM/1000:cfg.km+hi/1000)}if(els.km&&document.activeElement!==els.km)els.km.value=(continuous&&model.branchKm&&y< -45&&x>=model.spec.branch.turnouts[0].x&&x<=model.spec.branch.endX+45?model.branchKm(x)/1000:cfg.clampKm?clamp(cfg.km+x/1000,cfg.km,cfg.km+(cfg.maxMeters||model.spec.lengthM)/1000):cfg.km+x/1000).toFixed(3);if(els.location){const branch=continuous&&model.spec.branch&&y< -45&&x>=model.spec.branch.turnouts[0].x&&x<=(model.spec.branch.endX||model.nodes["DT-East"][0])+45;const km=branch&&model.branchKm?model.branchKm(x)/1000:cfg.clampKm?clamp(cfg.km+x/1000,cfg.km,cfg.km+(cfg.maxMeters||model.spec.lengthM)/1000):cfg.km+x/1000;const locText=(branch?model.spec.branch.name:continuous&&model.spec.south&&x>model.spec.lengthM?model.spec.south.name:cfg.name)+"　｜　"+km.toFixed(3)+" km"+(continuous&&model.elevation?"　｜　標高 "+Math.round(model.elevation(x,y))+" m":"");if(els.location._text!==locText){els.location._text=locText;els.location.textContent=locText}}}
- function car(c,i,s){let g=carNodes.get(c.id);if(!g){g=group();g.setAttribute("data-car",c.id);g.setAttribute("data-unit",s.unit);g.addEventListener("click",()=>follow(g.getAttribute("data-unit")));carNodes.set(c.id,g)}RailStockRenderer.attributes(g,{"data-unit":s.unit});const u=c.u,n=[-u[1],u[0]],at=(a,b,h)=>P(c.p[0]+a*u[0]+b*n[0],c.p[1]+a*u[1]+b*n[1],(c.p[2]||0)+a*(u[2]||0)+h);if(c.design)return RailStockRenderer.paintFreightStock(g,svg,at,c.design);const design=c.family==="KLV-EV1"?klvEv1SceneDesign:c.family==="LRP-20000-5000"&&typeof LRP20000Design!=="undefined"?LRP20000Design:c.family==="KLV-F12"&&typeof KLVF12Design!=="undefined"?KLVF12Design:c.family==="KLV-7-300"&&typeof KLV7Design!=="undefined"?KLV7Design:typeof KLV9Design!=="undefined"?KLV9Design:klv9ConfirmedDesign;return RailStockRenderer.paintPassenger(g,svg,at,c.type||(i===0||i===s.cars.length-1?"mc":"m"),c.flip??(i===s.cars.length-1),design,c.panUp!==undefined?c.panUp:((design.pantograph_cars||[2]).includes(i+1)?(s.speed>.1||!/留置|予備|待機/.test(s.status||"留置")):null))}
+ function passengerDesign(c){
+  if(c.family==="KLV-EV1")return klvEv1SceneDesign;
+  if(c.family==="LRP-20000-5000"&&typeof LRP20000Design!=="undefined")return LRP20000Design;
+  if(c.family==="KLV-F12"&&typeof KLVF12Design!=="undefined")return KLVF12Design;
+  if(c.family==="KLV-7-300"&&typeof KLV7Design!=="undefined")return KLV7Design;
+  return typeof KLV9Design!=="undefined"?KLV9Design:klv9ConfirmedDesign;
+ }
+ function car(c,i,s,design){
+  let g=carNodes.get(c.id);
+  if(!g){
+   g=group();g.setAttribute("data-car",c.id);carNodes.set(c.id,g);
+   g.addEventListener("click",()=>follow(g.getAttribute("data-unit")));
+  }
+  stableAttributes(g,{"data-unit":s.unit});
+  const u=c.u,n=[-u[1],u[0]];
+  const at=(a,b,h)=>P(c.p[0]+a*u[0]+b*n[0],c.p[1]+a*u[1]+b*n[1],(c.p[2]||0)+a*(u[2]||0)+h);
+  if(c.design)return paintFreightStock(g,svg,at,design);
+  const type=c.type||(i===0||i===s.cars.length-1?"mc":"m");
+  const panUp=c.panUp!==undefined?c.panUp:((design.pantograph_cars||[2]).includes(i+1)?(s.speed>.1||!/留置|予備|待機/.test(s.status||"留置")):null);
+  return paintPassenger(g,svg,at,type,c.flip??(i===s.cars.length-1),design,panUp);
+ }
+
  function paint(day,t,visible=true){latest=[day,t,visible];if(!visible)return;const moving=model.frame(t,day),states=(model.sceneFrame?.(t,day)||moving).concat(model.freight?.stock||[],model.maintenance?.stock||[]),s=states.find(q=>q.unit===target);if(s){lastFollow=s;branchMode=false;overviewCenter=null;x=s.p[0];y=s.p[1]}
   camera((s||lastFollow)?.p[2]||0);
   if(sharedFocus&&baseW/z<=3500&&!branchMode){
@@ -685,9 +802,12 @@ function mountLocal(model,fleet,els,cfg){
     const q=projectScenePoint(o.p,screenMatrix),margin=o.radius*1.5;
     return Math.abs(q[0]-p[0])<=w/2+margin&&Math.abs(q[1]-p[1])<=h/2+margin;
    });
-   for(const q of items)objects.push({node:car(q.c,q.i,q.s),depth:P.depth(q.c.p[0],q.c.p[1],(q.c.p[2]||0)+1.8)});
-   objects.sort((a,b)=>a.depth-b.depth);
-   orderSceneObjects(rolling,objects.map(q=>q.node));
+   for(const {c,i,s} of items){
+    const design=c.design||passengerDesign(c);
+    const bounds=stockSolid(c,design.length_m??design.length,design.width_m??design.width,design.roof_m??design.height,solid);
+    objects.push({node:car(c,i,s,design),depth:P.depth(c.p[0],c.p[1],(c.p[2]||0)+1.8),solid:bounds});
+   }
+   orderSceneObjects(rolling,sortSceneSolids(objects).map(q=>q.node));
   }
   const key=(model.control?.dispatchRevision?.()||0)+":"+day+":"+Math.floor(t)+":"+target+":"+Math.floor(x/250)+":"+Math.floor(y/50);if(key!==last){last=key;els.status.textContent="営業走行・回送 "+states.filter(s=>s.tripId).length+"編成　｜　留置・予備 "+states.filter(s=>["留置","予備"].includes(s.status)).length+"編成　｜　構内入出庫 "+states.filter(s=>/入庫回送|出庫回送/.test(s.status)).length+"編成";if(continuous&&model.control&&(!(model.urban&&x<model.urban.seam)||model.control.urbanPower)){const d=model.control.districtAt(x,y),near=model.control.nearbySignals(x-250,x+250,!!windowBounds?.branch),counts={red:0,yellow:0,green:0};for(const s of near)counts[(model.control.liveAspect?model.control.liveAspect(s.id,t,moving,day):model.control.aspect(s.id,t)).aspect]++;const q=model.control.liveSupply?.(t,day,x,y);els.status.textContent+="　｜　閉塞信号 進行 "+counts.green+"・注意 "+counts.yellow+"・停止 "+counts.red+"　｜　給電区 "+d.id+"（"+d.installedKw/1000+" MW"+(q?"・"+Math.round(q.voltage)+" V":"")+"）"}if(model.freight)els.status.textContent+="　｜　貨物編成 "+model.freight.sites.length+"・機関車 "+model.freight.sites.length+" 留置（ダイヤ未設定）";if(model.maintenance)els.status.textContent+="　｜　保線基地 "+model.maintenance.sites.length+"・保線車両留置（運用未設定）";if(cfg.facilityStatus)els.status.textContent+="　｜　"+cfg.facilityStatus;if(els.caption)els.caption.textContent=items.length?states.filter(s=>items.some(q=>q.s===s)).map(s=>s.unit+" "+s.status+" "+s.speed.toFixed(1)+" km/h").join("　／　"):"表示範囲に車両はありません";{const rows=[];for(const s of states){let entry=rowNodes.get(s.unit);if(!entry){const tr=document.createElement("tr"),cells=[0,1,2,3].map(i=>{const td=document.createElement(i===0?"th":"td");if(i===0)td.scope="row";tr.append(td);return td});tr.addEventListener("click",()=>follow(s.unit));entry={tr,cells};rowNodes.set(s.unit,entry)}const values=[s.unit,s.status,s.track,s.speed.toFixed(1)+" km/h"+(s.delaySeconds>0?"（遅れ "+Math.ceil(s.delaySeconds/60)+"分）":"")];for(let i=0;i<4;i++)if(entry.cells[i].textContent!==values[i])entry.cells[i].textContent=values[i];rows.push(entry.tr)}const oldRows=els.rows.children;if(oldRows.length!==rows.length||rows.some((r,i)=>oldRows[i]!==r))els.rows.replaceChildren(...rows)}}}
  let anchor=null,raf=null;function stop(){anchor=null;if(raf!==null&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null;latest[2]=false}

@@ -12,10 +12,13 @@ const SharedSceneOverlap=(()=>{
   m[4]=p[0]-m[0]*a[0]-m[2]*a[1];m[5]=p[1]-m[1]*a[0]-m[3]*a[1];
   return m;
  }
- function sidePolygon(box,a,b,side){
-  const [x,y,w,h]=box,dx=b[0]-a[0],dy=b[1]-a[1],sign=Math.sign(dx*(side[1]-a[1])-dy*(side[0]-a[0]));
+ function rectangle([x,y,w,h]){
+  return [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+ }
+ function clipSide(points,a,b,side){
+  const dx=b[0]-a[0],dy=b[1]-a[1],sign=Math.sign(dx*(side[1]-a[1])-dy*(side[0]-a[0]));
   if(!sign)return null;
-  const points=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],value=p=>sign*(dx*(p[1]-a[1])-dy*(p[0]-a[0]));
+  const value=p=>sign*(dx*(p[1]-a[1])-dy*(p[0]-a[0]));
   const result=[];
   for(let i=0;i<points.length;i++){
    const p=points[i],q=points[(i+1)%points.length],u=value(p),v=value(q);
@@ -23,6 +26,21 @@ const SharedSceneOverlap=(()=>{
    if((u<0)!==(v<0)){const w=u/(u-v);result.push(p.map((a,j)=>a+(q[j]-a)*w))}
   }
   return result;
+ }
+ function sidePolygon(box,a,b,side){return clipSide(rectangle(box),a,b,side)}
+ function branchPolygon(box,a,b,toward){
+  const center=a.map((v,i)=>(v+b[i])/2);
+  const forward=toward.map((v,i)=>(v-center[i])/8);
+  const across=a.map((v,i)=>(b[i]-v)/24);
+  // Only the departing corridor owns this part of the scene. Leave
+  // neighbouring tracks and buildings on the station drawing.
+  let area=sidePolygon(box,a,b,toward);
+  for(const sign of [-1,1]){
+   const edge=center.map((v,i)=>v+sign*32*across[i]);
+   const end=edge.map((v,i)=>v+forward[i]+sign*.20*across[i]);
+   area=area&&clipSide(area,edge,end,toward);
+  }
+  return area;
  }
  function mount(doc,host,observe){
   const make=(tag,attrs={})=>{
@@ -34,7 +52,7 @@ const SharedSceneOverlap=(()=>{
   // event targets during composition so dragging and clicking still work.
   const display=make("svg",{id:"sharedSceneJoined","aria-hidden":"true",focusable:"false"}),defs=make("defs");
   const sheets=["station","approach"].map(key=>{
-   const id="shared-scene-clip-"+key,path=make("clipPath",{id}),polygon=make("polygon"),region=make("g",{"clip-path":"url(#"+id+")"}),layers=make("g");
+   const id="shared-scene-clip-"+key,path=make("clipPath",{id}),polygon=make("path",{"clip-rule":"evenodd"}),region=make("g",{"clip-path":"url(#"+id+")"}),layers=make("g");
    path.append(polygon);defs.append(path);region.append(layers);
    return {polygon,region,layers,refs:[]};
   });
@@ -67,7 +85,7 @@ const SharedSceneOverlap=(()=>{
   function update(active){
    const q=active&&observe(active);
    if(!q)return reset();
-   const {primary,station,approach,section}=q;
+   const {primary,station,approach,section,branch}=q;
    const box=primary.root.getAttribute("viewBox")?.trim().split(/[ ,]+/).map(Number);
    if(!box||box.length!==4||box.some(n=>!Number.isFinite(n)))return reset();
    function reveal(){
@@ -86,8 +104,10 @@ const SharedSceneOverlap=(()=>{
    if(!station||!approach)return standalone();
    const draw=q.primarySide==="station"?station:approach;
    const a=draw.screen(section[0]),b=draw.screen(section[1]);
-   const polygons=[sidePolygon(box,a,b,draw.screen(section[2])),sidePolygon(box,a,b,draw.screen(section[3]))];
-   if(polygons.some(p=>!p||p.length<3))return standalone();
+   const toward=draw.screen(section[3]);
+   const stationSide=sidePolygon(box,a,b,draw.screen(section[2]));
+   const approachSide=branch?branchPolygon(box,a,b,toward):sidePolygon(box,a,b,toward);
+   if([stationSide,approachSide].some(p=>!p||p.length<3))return standalone();
    const source=section.slice(0,3);
    const matrix=affine(source.map(q=>(draw===station?approach:station).screen(q)),source.map(q=>draw.screen(q)));
    if(!matrix)return standalone();
@@ -95,7 +115,7 @@ const SharedSceneOverlap=(()=>{
    display.dataset.overlap="true";
    single.layers.style.display="none";
    back.style.display=join.style.display="";
-   const toward=draw.screen(section[3]),tx=b[0]-a[0],ty=b[1]-a[1],length=Math.hypot(tx,ty)||1;
+   const tx=b[0]-a[0],ty=b[1]-a[1],length=Math.hypot(tx,ty)||1;
    const sign=Math.sign(tx*(toward[1]-a[1])-ty*(toward[0]-a[0]))||1;
    const fade=box[2]*.19;
    const end=[a[0]-ty/length*sign*fade,a[1]+tx/length*sign*fade];
@@ -104,18 +124,20 @@ const SharedSceneOverlap=(()=>{
    }
    for(const [k,v] of Object.entries({x1:a[0],y1:a[1],x2:end[0],y2:end[1]}))gradient.setAttribute(k,String(v));
    const transform=frame=>frame===draw?"matrix(1 0 0 1 0 0)":"matrix("+matrix.join(" ")+")";
+   const outline=ps=>"M"+ps.map(p=>p.join(",")).join("L")+"Z";
+   const outlines=[branch?outline(rectangle(box))+outline(approachSide):outline(stationSide),outline(approachSide)];
    for(const [i,sheet] of sheets.entries()){
     const frame=i===0?station:approach,count=frame.root.id==="metro1Root"?1:2;
     sheet.region.style.display="";
     layers(ground[i],frame.root,"ground",count);
     ground[i].layers.setAttribute("transform",transform(frame));
     layers(sheet,frame.root,"detail",count);
-    sheet.polygon.setAttribute("points",polygons[i].map(p=>p.join(",")).join(" "));
+    sheet.polygon.setAttribute("d",outlines[i]);
     sheet.layers.setAttribute("transform",transform(frame));
    }
   }
   return {update,reset};
  }
- return {mount,affine,sidePolygon};
+ return {mount,affine,sidePolygon,branchPolygon};
 })();
 if(typeof module!=="undefined")module.exports=SharedSceneOverlap;

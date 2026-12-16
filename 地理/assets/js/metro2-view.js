@@ -21,6 +21,16 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario,dispatch){
  function rebuild(){
   const surfaceView=route==="mainline",cx=Math.round(x/40)*40,cy=Math.round(y/20)*20,cz=viewZ(),lo=cx-230,hi=cx+230,scale=4.15;
   const overhead=els.camera?.value==="overhead",oblique=overhead?.34:.65,depth=overhead?.94:.63,slope=overhead?.06:.14,height=overhead?.66:1;const P=(p)=>[480+(p[0]-cx)*scale+oblique*(p[1]-cy)*scale,175-(p[0]-cx)*slope*scale+depth*(p[1]-cy)*scale-(p[2]-cz)*scale*height];
+  const renderer=typeof RailStockRenderer==="undefined"?null:RailStockRenderer,objects=[];
+  const cameraDepth=([a,b,c])=>height*(-oblique*a+b)+(depth+oblique*slope)*c;
+  const solid=(a,b)=>renderer?.solid(a,b,P,cameraDepth);
+  function object(a,b,attribute,id){
+   const node=group();node._staticBuilding=true;
+   node.setAttribute(attribute,id);
+   objects.push({node,depth:cameraDepth(a.map((v,i)=>(v+b[i])/2)),solid:solid(a,b)});
+   return node;
+  }
+  function sharedPlatform(layout){renderer?.metroPlatform({object,polygon,line:poly},layout);return !!renderer}
   const land=group(),rail=group(),rear=group(),rolling=group(),front=group();els.root.replaceChildren(land,rail,rear,rolling,front);
   els.root.setAttribute("data-scene-level",surfaceView?"surface":"metro");
   function polygon(g,ps,fill,stroke="none",sw=.5){g.append(svg("polygon",{points:ps.map(p=>fmt(P(p))).join(" "),fill,stroke,"stroke-width":sw,"stroke-linejoin":"round"}))}
@@ -29,7 +39,7 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario,dispatch){
   // The foreground wall and roof are cut away; the far lining and structural
   // slab remain visible. Draw the continuous design level, not a station card.
   if(!surfaceView)ground(land,Math.max(lo,portalX),hi,cy-38,cy+38,-.23,"#a4a39a");
-  else if(!shared)ground(land,lo,hi,cy-38,cy+38,-.23,"#9da98e");
+  else ground(land,lo,hi,cy-160,cy+160,-.23,"#9da98e");
   const regions=[];
   if(!surfaceView){
   if(lo<0){if(lo<-1000)regions.push([lo,Math.min(hi,-1000),"transfer"]);if(hi>-1000&&lo<-440)regions.push([Math.max(lo,-1000),Math.min(hi,-440),"yardCombined"]);if(hi>-440)regions.push([Math.max(lo,-440),Math.min(hi,0),"yard"])}
@@ -59,10 +69,13 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario,dispatch){
    for(const o of [-gauge/2,gauge/2]){poly(rail,[off(a,o),off(b,o)],"#38433f",1.35);poly(rail,[off(a,o,.025),off(b,o,.025)],"#c5cbc4",.55)}
   }
   for(const [a,b,t] of trackPieces)trackPiece(a,b,t);
-  function platform(s,y0,y1){const a=s.chainage_m-s.platform_length_m/2,b=s.chainage_m+s.platform_length_m/2,z=-s.rail_depth_m,h=s.platform_height_mm/1000,g=group();g.setAttribute("data-platform",s.id);(y0>=0?front:rear).append(g);
+  function platform(s,y0,y1){
+   const a=s.chainage_m-s.platform_length_m/2,b=s.chainage_m+s.platform_length_m/2,z=-s.rail_depth_m,h=s.platform_height_mm/1000;
+   const edges=s.track_ids.length===4?[y0+.22,y1-.22]:[y0>=0?y0+.22:y1-.22];
+   if(sharedPlatform({a,b,y0,y1,z,h,id:s.id,attribute:"data-platform",edges,screenDoors:true}))return;
+   const g=group();g.setAttribute("data-platform",s.id);(y0>=0?front:rear).append(g);
    polygon(g,[[a,y1,z],[b,y1,z],[b,y1,z+h],[a,y1,z+h]],"#929c96","#78827c");
    polygon(g,[[a,y0,z+h],[b,y0,z+h],[b,y1,z+h],[a,y1,z+h]],"#d9dad1","#a3aaa2");
-   const island=s.track_ids.length===4,edges=island?[y0+.22,y1-.22]:[y0>=0?y0+.22:y1-.22];
    for(const ey of edges){poly(g,[[a,ey,z+h+.015],[b,ey,z+h+.015]],"#c69c48",1.4);
     // Full-height glass screen doors; low opacity allows viewing through them.
     for(let q=a+2;q<b;q+=4){const q1=Math.min(q+3.85,b),top=z+h+2.15;polygon(g,[[q,ey,z+h],[q1,ey,z+h],[q1,ey,top],[q,ey,top]],"rgba(146,181,181,.13)","#8faaa6",.38);poly(g,[[q,ey,z+h],[q,ey,top]],"#778d88",.55)}
@@ -74,13 +87,22 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario,dispatch){
   // Actual catenary is aligned to the centre of each track. On the running
   // tunnel it uses the rigid-conductor height from the design.
   for(const [a,b,t] of trackPieces){if(t.kind==="external"&&(!shared||!(/^AK-/.test(t.id)||t.id==="HV-D"||t.id==="HV-U")))continue;const h=t.kind==="external"?5.1:t.id.startsWith("M2-TL")&&a[0]<branchJ[0]+d.transfer_link.portal_chainage_m?4.9:d.line.structure.overhead_contact_height_m;poly(front,[[a[0],a[1],a[2]+h],[b[0],b[1],b[2]+h]],"#858e86",.65)}
-  if(surfaceView&&shared)for(const p of shared.platforms){if(Math.abs(p.x-cx)>400)continue;const a=p.x-p.length/2,b=p.x+p.length/2,e=p.y+p.edgeSide*1.8,o=e+p.edgeSide*2.4,z=p.z,h=1.1,g=group();g.setAttribute("data-mainline-platform",p.id);rear.append(g);polygon(g,[[a,o,z],[b,o,z],[b,o,z+h],[a,o,z+h]],"#929c96","#78827c");polygon(g,[[a,e,z+h],[b,e,z+h],[b,o,z+h],[a,o,z+h]],"#d9dad1","#a3aaa2");poly(g,[[a,e+p.edgeSide*.15,z+h+.01],[b,e+p.edgeSide*.15,z+h+.01]],"#c69c48",1.4);for(let q=p.x-60;q<=p.x+60;q+=12)poly(g,[[q,e+p.edgeSide*2.05,z+h],[q,e+p.edgeSide*2.05,z+4]],"#65756b",1);polygon(g,[[p.x-65,e+p.edgeSide*.3,z+4],[p.x+65,e+p.edgeSide*.3,z+4],[p.x+65,e+p.edgeSide*2.3,z+4],[p.x-65,e+p.edgeSide*2.3,z+4]],"#8c9b91","#69776d")}
+  if(surfaceView&&shared)for(const p of shared.platforms){
+   if(Math.abs(p.x-cx)>400)continue;
+   const a=p.x-p.length/2,b=p.x+p.length/2,side=p.edgeSide,e=p.y+side*1.8,o=e+side*2.4,z=p.z,h=1.1;
+   const ey=e+side*.15,canopy={a:p.x-65,b:p.x+65,y0:e+side*.3,y1:e+side*2.3,z:z+4,postY:e+side*2.05};
+   if(sharedPlatform({a,b,y0:Math.min(e,o),y1:Math.max(e,o),z,h,id:p.id,attribute:"data-mainline-platform",edges:[ey],canopy}))continue;
+   const g=group();g.setAttribute("data-mainline-platform",p.id);rear.append(g);
+   polygon(g,[[a,o,z],[b,o,z],[b,o,z+h],[a,o,z+h]],"#929c96","#78827c");
+   polygon(g,[[a,e,z+h],[b,e,z+h],[b,o,z+h],[a,o,z+h]],"#d9dad1","#a3aaa2");
+   poly(g,[[a,ey,z+h+.01],[b,ey,z+h+.01]],"#c69c48",1.4);
+  }
   const mainLamps=[];if(surfaceView&&shared)for(const s of shared.signalSource(lo,hi)){const [xx,yy,zz]=s.p,foot=P(s.p),top=P([xx,yy,zz+3.2]),g=group();g.setAttribute("data-mainline-signal",s.id);rear.append(g);g.append(svg("line",{x1:foot[0],y1:foot[1],x2:top[0],y2:top[1],stroke:"#4e5e55","stroke-width":1.6}));g.append(svg("rect",{x:top[0]-4,y:top[1]-12,width:8,height:24,rx:2,fill:"#35453e"}));const lamps=[-7,0,7].map(d=>svg("circle",{cx:top[0],cy:top[1]+d,r:2.5,fill:"#39443e"}));g.append(...lamps);mainLamps.push({id:s.id,lamps})}
   const rx=engine.nodes.get("MZ-T1"),sx=rx[0]-84,sy=rx[1]-2.5,sz=rx[2],lamps=[];
   if(!surfaceView&&Math.abs(sx-cx)<250){const foot=P([sx,sy,sz]),top=P([sx,sy,sz+2.8]),g=group();g.setAttribute("data-transfer-signal","MZ-T1");front.append(g);g.append(svg("line",{x1:foot[0],y1:foot[1],x2:top[0],y2:top[1],stroke:"#4e5e55","stroke-width":1.6}));g.append(svg("rect",{x:top[0]-3.5,y:top[1]-4.5,width:7,height:9,rx:1,fill:"#35453e"}));const lamp=svg("circle",{cx:top[0],cy:top[1],r:2.4,fill:"#b74c40"});g.append(lamp);lamps.push(lamp)}
   const charger=nodeCharger();
   let chargerLamp=null;if(surfaceView&&Math.abs(charger[0]-cx)<250){const [xx,yy,zz]=charger,g=group();g.setAttribute("data-charger","HV-MZ-R");front.append(g);polygon(g,[[xx,yy,zz],[xx+1.8,yy,zz],[xx+1.8,yy,zz+1.7],[xx,yy,zz+1.7]],"#8d9a91","#65776b");polygon(g,[[xx,yy,zz+1.7],[xx+1.8,yy,zz+1.7],[xx+1.8,yy+.8,zz+1.7],[xx,yy+.8,zz+1.7]],"#b6c2b6","#65776b");polygon(g,[[xx+1.8,yy,zz],[xx+1.8,yy+.8,zz],[xx+1.8,yy+.8,zz+1.7],[xx+1.8,yy,zz+1.7]],"#65776b");const lamp=P([xx+.3,yy,zz+1.3]);chargerLamp=svg("circle",{cx:lamp[0],cy:lamp[1],r:1.7,fill:"#76877d"});g.append(chargerLamp)}
-  scene={height,cx,cy,cz,P,rolling,scale,order:"",lamps,chargerLamp,mainLamps,route};applyView();
+  scene={height,cx,cy,cz,P,rolling,scale,objects,solid,cameraDepth,lamps,chargerLamp,mainLamps,route};applyView();
  }
  function applyView(){if(!scene)return;const c=scene.P([x,y,viewZ()]),z=Number(els.zoom.value)||1,ww=960/z,hh=350/z;els.root.setAttribute("viewBox",[c[0]-ww/2,c[1]-hh/2,ww,hh].map(n=>n.toFixed(3)).join(" "))}
  function image(g,index,src,x,y,w,h,m){let el=g.parts[index];if(!el){el=svg("image");g.parts[index]=el;g.append(el)}const attrs={href:"assets/railway/"+src,x,y,width:w,height:h,preserveAspectRatio:"none",transform:"matrix("+m.map(n=>n.toFixed(6)).join(" ")+")"};if(typeof RailStockRenderer!=="undefined")RailStockRenderer.attributes(el,attrs);else{const last=el._railAttributes||(el._railAttributes={});for(const [k,v] of Object.entries(attrs))if(last[k]!==String(v)){el.setAttribute(k,String(v));last[k]=String(v)}}}
@@ -99,7 +121,18 @@ function mountMetro2(engine,els,onDay,onOpen,transfer,onScenario,dispatch){
   if(scene.chargerLamp)scene.chargerLamp.setAttribute("fill",en?.source==="地上充電"?"#34885b":en?.source==="地上給電"?"#c1a24e":"#76877d");
   if(els.energy){els.energy.hidden=!en;if(en)els.energy.textContent="L16-01　蓄電池 "+(en.soc*100).toFixed(1)+"%（"+en.kwh.toFixed(1)+" kWh）　"+en.source+"　"+(en.batteryKw<-.01?"充電 "+(-en.batteryKw).toFixed(1)+" kW":en.batteryKw>.01?"放電 "+en.batteryKw.toFixed(1)+" kW":"充放電なし")+(en.regenKw>.01?"　回生 "+en.regenKw.toFixed(1)+" kW":"")+(en.gridKw>.01?"　地上受電 "+en.gridKw.toFixed(1)+" kW":"")}
   const visibleStates=states.filter(s=>stockRoute(s)===route);
-  const cars=visibleStates.flatMap(s=>s.cars).filter(c=>Math.abs(c.p[0]-x)<150&&Math.abs(c.p[1]-y)<55).sort((a,b)=>scene.P(a.p)[1]-scene.P(b.p)[1]);const nodes=cars.map(drawCar),order=cars.map(c=>c.id).join("|");if(scene.order!==order){if(typeof RailStockRenderer!=="undefined")RailStockRenderer.order(scene.rolling,nodes);else scene.rolling.replaceChildren(...nodes);scene.order=order}
+  const cars=visibleStates.flatMap(s=>s.cars).filter(c=>Math.abs(c.p[0]-x)<150&&Math.abs(c.p[1]-y)<55);
+  const renderer=typeof RailStockRenderer==="undefined"?null:RailStockRenderer;
+  if(renderer){
+   const objects=scene.objects.concat(cars.map(c=>{
+    const design=c.family==="KLV-9"?shared?.design:null,loco=c.type==="L16";
+    const length=design?.length_m??(loco?16:d.vehicle.length_over_couplers_mm/1000);
+    const width=design?.width_m??(loco?2.8:d.vehicle.width_mm/1000);
+    const height=design?.roof_m??(loco?3.9:d.vehicle.roof_height_mm/1000);
+    return {node:drawCar(c),depth:scene.cameraDepth([c.p[0],c.p[1],c.p[2]+height/2]),solid:renderer.stockSolid(c,length,width,height,scene.solid)};
+   }));
+   renderer.orderObjects(scene.rolling,renderer.sortSolids(objects).map(o=>o.node));
+  }else scene.rolling.replaceChildren(...cars.sort((a,b)=>scene.P(a.p)[1]-scene.P(b.p)[1]).map(drawCar));
   els.caption.textContent=visibleStates.filter(s=>Math.abs(s.p[0]-x)<135&&Math.abs(s.p[1]-y)<45).map(s=>s.unit+" "+(s.mainline?s.status:stateName(s))+(s.speed>.1?" "+s.speed.toFixed(1)+" km/h":"")).join("　／　")||"表示範囲に車両はありません";previous={day,t,states};
  }
  const blockNodes=new Map();els.blocks.replaceChildren();

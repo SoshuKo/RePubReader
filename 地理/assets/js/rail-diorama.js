@@ -69,12 +69,13 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
    polygon(g,[...xs.map(x=>[x,y0,z]),...xs.slice().reverse().map(x=>[x,y1,z])],color,stroke);
   };
   const [x0,x1,y0,y1]=range;
+  const terrainY0=worldView?-175:y0,terrainY1=worldView?175:y1;
   // A physical model-board edge, instead of an abstract chart background.
   const boardX=Array.from({length:lineSide?37:2},(_,i)=>x0+(x1-x0)*i/(lineSide?36:1));
-  polygon(base,[...boardX.map(x=>[x,y1,-.25]),...boardX.slice().reverse().map(x=>[x,y1,-2.6])],"#a39a83","#706955");
-  polygon(base,[[x0,y0,-.25],[x0,y1,-.25],[x0,y1,-2.6],[x0,y0,-2.6]],"#7e7865","#706955");
+  polygon(base,[...boardX.map(x=>[x,terrainY1,-.25]),...boardX.slice().reverse().map(x=>[x,terrainY1,-2.6])],"#a39a83","#706955");
+  polygon(base,[[x0,terrainY0,-.25],[x0,terrainY1,-.25],[x0,terrainY1,-2.6],[x0,terrainY0,-2.6]],"#7e7865","#706955");
   const palettes={"0A":["#a9b49b","#d0cfc4"],"70":["#9cab83","#c9c3ae"],"71":["#a8b298","#c8c8bb"],"72":["#aeb6a2","#c1c6c0"],"73":["#a4b0a0","#c3c9c1"],"74":["#a8b49e","#c8c7bb"],D:["#a4aa96","#bbbdb3"],N:["#a5b29b","#c5c8b9"]};
-  const colors=palettes[code]||["#a8b298","#c8c8bb"];ground(base,x0,y0,x1,y1,-.25,colors[0],"#777e69");
+  const colors=palettes[code]||["#a8b298","#c8c8bb"];ground(base,x0,terrainY0,x1,terrainY1,-.25,colors[0],"#777e69");
   function box(g,x,y,w,d,h,wall,side,top,z=0){
    polygon(g,[[x,y,z],[x,y+d,z],[x,y+d,z+h],[x,y,z+h]],side,"#74776b",.45);
    polygon(g,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],wall,"#74776b",.45);
@@ -335,7 +336,7 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
   if(!scene||inTunnel(chainage))return null;
   const q=location();
   return {...q,root:element,screen:p=>q.screen(p).map(v=>v*scene.scale)};
- },setWorldView(){worldView=true;applyZoom()},getScene:()=>scene};
+ },setWorldView(){worldView=true;dirty=true;applyZoom()},getScene:()=>scene};
 }
 const RailDiorama={create:createDiorama};
 if(typeof module!=='undefined')module.exports=RailDiorama;
