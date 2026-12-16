@@ -108,7 +108,8 @@ const RailOperationView = {
    const count=states.filter(s=>s.kind==="run"||s.kind==="dwell").length;
    status.textContent="営業列車 "+count+"本　｜　ダリギナセイ―キラゴー "+lock("A")+"　｜　キラゴー―ノゴー "+lock("B");
   }
-  return {render,focus:diorama.focus,location:diorama.location,setWorldView:diorama.setWorldView,navState(){
+  return {render,focus:diorama.focus,location:diorama.location,sceneViewport:diorama.sceneViewport,
+  preview:(day,t)=>diorama.sync(day,t,0),setWorldView:diorama.setWorldView,navState(){
    const {x,zoom}=diorama.location(),maxMeters=Math.round(RailOperationData.line.length_km*1000);
    return {main:x>=0&&x<=maxMeters,meters:x,maxMeters,zoom,lineLabel:"ツァパ線"};
   },selectPlace(code){const s=byId("railDioramaScene");s.value=code;s.dispatchEvent(new Event("change"));},reset(){last="";}};

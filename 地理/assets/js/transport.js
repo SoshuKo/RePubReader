@@ -530,6 +530,86 @@ for(const id of ["parishBack","parishBackBottom"])$(id).addEventListener("click"
 for(const b of document.querySelectorAll("[data-image]"))b.onclick=()=>{for(const other of document.querySelectorAll("[data-image]"))other.setAttribute("aria-pressed",String(other===b));$("geoImage").src="assets/maps/"+b.dataset.image;$("geoImage").alt="カラベイ"+b.textContent};
 const mask=new Image();mask.onload=()=>{const c=document.createElement("canvas");c.width=mask.naturalWidth;c.height=mask.naturalHeight;const ctx=c.getContext("2d");ctx.drawImage(mask,0,0);const d=ctx.getImageData(0,0,c.width,c.height).data,points=new Map();for(let i=0;i<d.length;i+=4){if(!d[i+3]||d[i]||d[i+1])continue;const h=d[i+2].toString(16);if(!/^\d+$/.test(h)||!parishDatabase[+h])continue;const p=points.get(h)||{x:0,y:0,n:0};p.x+=(i/4)%c.width;p.y+=Math.floor(i/4/c.width);p.n++;points.set(h,p)}for(const [id,p] of points){const b=document.createElement("button");b.className="parish-point";b.dataset.id=id;b.style.left=p.x/p.n/c.width*100+"%";b.style.top=p.y/p.n/c.height*100+"%";b.setAttribute("aria-label",parishDatabase[+id].name);b.setAttribute("aria-pressed",String(parishSelect.value===String(+id)));b.onclick=()=>selectParish(String(+id));$("geoPoints").append(b)}};mask.src="assets/maps/カラーコード.png";
 function switchTab(){sharedPending=null;const key=location.hash.slice(1),articleMatch=/^geo\/(\d+)$/.exec(key),tab=articleMatch?"geo":["rail","metro","route","geo"].includes(key)?key:"rail";for(const a of document.querySelectorAll("[data-tab]")){if(a.dataset.tab===tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}$("operation").hidden=!["rail","metro"].includes(tab);if($("operation").hidden){selectedDetail=null;for(const [key,v] of [["radeiki",radeikiView],["havareiki",havareikiView],["yashaan",yashaanView],["darfley",darfleyView],["border",borderView],["kirt",kirtView],["kmrt",kmrtView],["coast",coastView],["seran",seranView]]){$(key+"Panel").hidden=true;v?.stop()}operationView?.render(operationDay,minute*60,false,false,0);metroView?.sync(metroDay,minute*60,false,0);metro1View?.sync(metro1Day,minute*60,false,0);}$("route").hidden=tab!=="route";$("geo").hidden=tab!=="geo";if(tab==="geo"){if(articleMatch&&parishDatabase[articleMatch[1]]?.pageUrl){showParish(articleMatch[1]);openParishArticle(articleMatch[1],true)}else hideParishArticle()}if(tab==="rail"||tab==="metro"){mode=tab;selectedDetail=null;operationView?.reset();$("mapTitle").textContent=tab==="metro"?"地下鉄運行図":"鉄道運行マップ";clearSelection();lineOptions();drawMap()}}
+// The observation window can see past a route boundary without changing
+// artwork, even while its controls are still using the incoming chainage.
+function observeSharedApproach(views){
+ let cached=null;
+ const viewKey=key=>key==="tsapa"?"rail":key==="trunk"?"border":key;
+ const panelId=key=>key==="rail"?"railOperation":key+"Panel";
+ const local=(key,p)=>key==="metro1"?sharedUrban.toDetail(...p):p;
+ const common=(key,p)=>key==="metro1"?sharedUrban.toCommon(...p):p;
+ const level=(key,p)=>key==="metro1"?(metro1Engine.mainlineSurface(p[0])?.[2]??sharedUrban.localZ(p[0])):0;
+ const railDayFor=key=>key==="rail"?operationDay:key==="metro1"||key==="border"?metro1Day:railDay;
+ function preview(key,point,pose){
+  const view=views[key],day=railDayFor(key),t=Math.floor(minute*60*10)/10;
+  const old=view.sceneViewport?.();
+  const moved=!old||Math.abs(old.x-point[0])>65||Math.abs(old.y-point[1])>40||old.camera!==pose.camera;
+  const sceneChanged=moved||cached?.view!==view||cached?.day!==day||cached?.t!==t;
+  if(sceneChanged){
+   const panel=$(panelId(key)),hidden=panel?.hidden,locked=sharedSwitching;
+   sharedSwitching=true;
+   try{
+    if(moved)view.focus(point[0],point[1],"",1.5,pose.camera);
+    if(key==="rail")view.preview(day,t);
+    else view.sync(day,t,true,0);
+    cached={view,day,t};
+   }finally{
+    if(panel)panel.hidden=hidden;
+    sharedSwitching=locked;
+   }
+  }
+  return view.sceneViewport?.();
+ }
+ return active=>{
+  if(!sharedRail||!views[active])return null;
+  const pose=views[active].sceneViewport?.();
+  if(!pose)return null;
+  const half=pose.width/pose.zoom*.6;
+  let best=null;
+  for(const [station,routes] of Object.entries(sharedRail.stationRoutes)){
+   const owner=StationScene.sharedStations[station];
+   for(const link of routes){
+    if(viewKey(link.host)!==owner)continue;
+    const host=owner,guest=station==="05"&&link.key==="trunk"&&sharedUrban?"metro1":viewKey(link.key);
+    if(active!==host&&active!==guest||!views[guest]?.sceneViewport||!views[host]?.sceneViewport)continue;
+    if(active===host&&Math.abs(pose.x-link.geometry.cx)>3900)continue;
+    const position=active===guest?{p:common(guest,[pose.x,pose.y]),gap:0}:sharedRail.inverse(link,pose.x,pose.y);
+    const d=position.p[0]-link.origin[0],direction=Math.sign(d);
+    const side=link.geometry.terminalSide;
+    if(!direction||side&&direction!==side||link.geometry.join&&direction<0&&host!=="kmrt")continue;
+    const x=link.origin[0]+direction*((link.entryDistance??1650)+(link.exitDistance??1750))/2;
+    const y=station==="05"&&guest==="metro1"?borderModel.urban.center(x):link.origin[1]+2.1;
+    const native=active===guest?Math.abs(position.p[1]-y):position.gap;
+    const distance=Math.hypot(position.p[0]-x,native);
+    if(native>half+65||distance>half+125||best&&distance>=best.distance)continue;
+    best={link,host,guest,x,y,direction,distance};
+   }
+  }
+  if(sharedUrban&&(active==="metro1"||active==="border")){
+   const [cx,cy]=common(active,[pose.x,pose.y]),x=sharedUrban.edge,y=2.1;
+   const distance=Math.hypot(cx-x,cy-y);
+   if(distance<=half+125&&(!best||distance<best.distance)){
+    // The already-engineered Maridia extension and central corridor
+    // use the same chainage; only their SVG origins are different.
+    best={link:{projection:{point:([x,y])=>[x,y,0]}},host:"border",guest:"metro1",x,y,direction:-1,distance};
+   }
+  }
+  if(!best)return {primary:pose};
+  const {link,host,guest,x,y,direction}=best,primarySide=active===host?"station":"approach";
+  const companion=active===host?guest:host;
+  const anchor=[x+direction*(companion===guest?100:-100),y];
+  const other=preview(companion,companion===guest?local(guest,anchor):link.projection.point(anchor),pose);
+  if(!other)return {primary:pose};
+  const station=active===host?pose:other,approach=active===guest?pose:other;
+  return {primary:pose,primarySide,
+   station:{...station,screen:p=>station.screen(link.projection.point(p))},
+   approach:{...approach,screen:p=>{
+    const q=local(guest,p);return approach.screen([...q,level(guest,q)]);
+   }},
+   section:[[x,y-12],[x,y+12],[x-direction*8,y],[x+direction*8,y]]};
+ };
+}
+
 // Global chainage remains independent of the renderer's local coordinate system.
 function initUnifiedNav(){if(unifiedNav)return;
 if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
@@ -646,7 +726,13 @@ if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
   });
   return true;
  };
- unifiedNav=SharedSceneNavigation.mount(document,$("sharedScenePanel"),views,lines,{seek,place,navigation,mainlineUnits,follow:followHvFleetUnit},SceneGestures);
+ const overlap=typeof SharedSceneOverlap!=="undefined"?
+  SharedSceneOverlap.mount(document,$("sharedSceneViewport"),observeSharedApproach(views)):null;
+ // The route's diagnostic tables follow the observation viewport. In
+ // particular Tsapa must not insert its tables above a captured drag.
+ const tsapaPanel=$("railOperation");
+ if(tsapaPanel)$("sharedScenePanel").after(tsapaPanel);
+ unifiedNav=SharedSceneNavigation.mount(document,$("sharedScenePanel"),views,lines,{seek,place,navigation,mainlineUnits,follow:followHvFleetUnit,overlap},SceneGestures);
 }}
 // Four branch lines are built after first paint, one route per idle
 // slice; any station/train interaction forces synchronous completion

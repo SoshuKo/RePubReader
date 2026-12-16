@@ -38,6 +38,7 @@ const SharedSceneNavigation=(()=>{
   function navigation(){const s=views[active].navState();return callbacks.navigation?.(active,s)||s}
   function refresh(){
    if(!active)return;const a=legacy[active],s=navigation(),main=s.main;
+   callbacks.overlap?.update(active);
    controls.location.textContent=s.locationLabel||
     (main?(s.lineLabel||"ハヴァレイキ線")+" 全線｜":"")+a.location.textContent;
    controls.caption.textContent=a.caption.textContent;
@@ -55,7 +56,7 @@ const SharedSceneNavigation=(()=>{
    if(sig!==followKey){followKey=sig;controls.follow.replaceChildren(...follow.map(([v,l,d])=>{const o=opt(v,l);o.disabled=d;return o}))}controls.follow.value=a.follow.value;
    controls.position.setAttribute("aria-label",main?(s.lineLabel||"ハヴァレイキ線")+" 全線観察位置":"観察位置");
   }
-  function activate(key){const next=legacy[key]?key:"";if(next===active)return;active=next;host.hidden=!active;for(const [k,a] of Object.entries(legacy)){a.root.hidden=k!==active;a.root.style.display=k===active?"block":"none"}if(active){followKey="";refresh()}}
+  function activate(key){const next=legacy[key]?key:"";if(next===active)return;active=next;host.hidden=!active;for(const [k,a] of Object.entries(legacy)){a.root.hidden=k!==active;a.root.style.display=k===active?"block":"none"}if(active){followKey="";refresh()}else callbacks.overlap?.reset()}
   function seek(value,isKm){if(!active||!Number.isFinite(value))return;const a=legacy[active],s=navigation();controls.place.value="";if(s.main)callbacks.seek(Math.max(0,Math.min(s.maxMeters||max,value*(isKm?1000:1))),active,s);else{const el=isKm?a.km:a.position;el.value=String(value);fire(el,isKm?"change":"input")}refresh()}
   controls.position.addEventListener("pointerdown",()=>{rangeActive=true});for(const e of ["pointerup","pointercancel","lostpointercapture","change","blur"])controls.position.addEventListener(e,()=>{rangeActive=false;refresh()});controls.position.addEventListener("input",()=>seek(Number(controls.position.value),false));
   controls.km.addEventListener("focus",()=>{editing=true});controls.km.addEventListener("blur",()=>{editing=false;refresh()});controls.km.addEventListener("change",()=>{editing=false;seek(Number(controls.km.value),true)});
@@ -64,7 +65,7 @@ const SharedSceneNavigation=(()=>{
   controls.jump.addEventListener("click",()=>{if(active){fire(legacy[active].jump,"click");refresh()}});
   if(gestures)gestures.bridge(surface,available.map(k=>legacy[k].root),()=>legacy[active]?.root,()=>{controls.place.value="";refresh()});
   // The active renderer updates its camera during RAF, including train following.
-  if(typeof MutationObserver!=="undefined"){const observer=new MutationObserver(()=>{if(!refreshQueued){refreshQueued=true;queueMicrotask(()=>{refreshQueued=false;refresh()})}});for(const a of Object.values(legacy))observer.observe(a.root,{attributes:true,attributeFilter:["data-chainage","data-camera-x","data-camera-y","data-zoom","viewBox"]})}
+  if(typeof MutationObserver!=="undefined"){const observer=new MutationObserver(records=>{if(records.some(r=>r.target===legacy[active]?.root)&&!refreshQueued){refreshQueued=true;queueMicrotask(()=>{refreshQueued=false;refresh()})}});for(const a of Object.values(legacy))observer.observe(a.root,{attributes:true,attributeFilter:["data-chainage","data-camera-x","data-camera-y","data-zoom","viewBox"]})}
   host.hidden=true;return {activate,refresh,groups,max,navState:()=>active?navigation():null};
  }
  return {mount,catalog};

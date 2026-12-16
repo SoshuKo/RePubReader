@@ -331,7 +331,11 @@ function createDiorama(engine,data,element,selection,zoom,readout,camera,positio
  function location(){return {x:chainage,y:cameraY,unit:following,zoom:Number(zoom.value)||1,camera:camera?.value||"oblique",
   width:worldView?460:scene?960/scene.scale:288,screen:scene?(p=>worldPoint(...p)):null,
   center:scene?worldPoint(chainage,cameraY).map((v,i)=>v+screenOffset[i]):null};}
- return {render,sync,stop,rebuild,edgePoints,modelPath,location,focus,setWorldView(){worldView=true;applyZoom()},getScene:()=>scene};
+ return {render,sync,stop,rebuild,edgePoints,modelPath,location,focus,sceneViewport(){
+  if(!scene||inTunnel(chainage))return null;
+  const q=location();
+  return {...q,root:element,screen:p=>q.screen(p).map(v=>v*scene.scale)};
+ },setWorldView(){worldView=true;applyZoom()},getScene:()=>scene};
 }
 const RailDiorama={create:createDiorama};
 if(typeof module!=='undefined')module.exports=RailDiorama;

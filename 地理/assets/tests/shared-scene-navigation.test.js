@@ -44,3 +44,20 @@ function verifyNavigation(N,G,lines,transport,assert){
   pointerAcrossViews:true,stableViewport:true,duplicatesRemoved:true};
 }
 console.log(verifyNavigation(N,G,R.lines,read("transport.js"),assert));
+
+
+// The two existing drawings meet on one cross-section, even if their
+// respective SVG projections have different rotations or metres per unit.
+{
+ const {affine,sidePolygon}=require("../js/shared-scene-overlap.js");
+ const {projectScenePoint}=new Function(read("local-rail-scene.js")+";return RailStockRenderer")();
+ const old=[[8,32],[27,46],[30,12]],newer=[[380,120],[380,180],[324,150]];
+ const matrix=affine(old,newer);
+ for(let i=0;i<old.length;i++)assert(Math.hypot(...projectScenePoint(old[i],matrix).map((v,j)=>v-newer[i][j]))<1e-8);
+ assert.equal(affine([[0,0],[10,10],[20,20]],newer),null);
+ const area=ps=>Math.abs(ps.reduce((sum,p,i)=>{const q=ps[(i+1)%ps.length];return sum+p[0]*q[1]-q[0]*p[1]},0))/2;
+ const frame=[20,10,390,142],a=[93,10],b=[344,152];
+ const inside=sidePolygon(frame,a,b,[20,85]),out=sidePolygon(frame,a,b,[410,85]);
+ assert.equal(area(inside)+area(out),390*142);
+ assert(inside.some(p=>p[0]===93&&p[1]===10)&&out.some(p=>p[0]===93&&p[1]===10));
+}
