@@ -168,13 +168,12 @@ const RailSharedPremises=(()=>{
      ...(samePlatform?{yDown:0,forward:1}:{}),
      grade:sharedTrack?0:(premise.other==="trunk"?15:8)};
     const projection=transform(geometry,origin);
-    const exits=[];
+    const samples=[];
     for(let d=-approach;d<=approach;d+=20){
-     if(Math.abs(d)<1050)continue;
      const p=[origin[0]+d,origin[1]+2.1];
-     exits.push({point:projection.point(p),p});
+     samples.push({point:projection.point(p),p,d});
     }
-    const link={geometry,origin,projection,exits,key:premise.other};
+    const link={geometry,origin,projection,samples,key:premise.other};
     links.push(link);
     for(const unit of other.allUnits||[])model.sharedUnits.add(unit);
     (stationRoutes[premise.code]??=[]).push({host:key,...link});
@@ -254,7 +253,8 @@ const RailSharedPremises=(()=>{
    let nearest=null,gap=22;
    for(const routes of Object.values(stationRoutes))for(const link of routes){
     if(link.host!==host||Math.abs(link.geometry.cx-x)>approach)continue;
-    for(const {point,p} of link.exits){
+    for(const {point,p,d} of link.samples){
+     if(Math.abs(d)<1050||link.geometry.join&&d<0&&host!=="kmrt")continue;
      const distance=Math.hypot(point[0]-x,point[1]-y);
      if(distance>=gap)continue;
      gap=distance;nearest={key:link.key,p};
@@ -262,7 +262,17 @@ const RailSharedPremises=(()=>{
    }
    return nearest;
   }
-  return {stationRoutes,raw,exit};
+  function chainage(link,x,y){
+   let best=link.origin[0],gap=Infinity;
+   for(let i=1;i<link.samples.length;i++){
+    const a=link.samples[i-1],b=link.samples[i],dx=b.point[0]-a.point[0],dy=b.point[1]-a.point[1];
+    const u=clamp(((x-a.point[0])*dx+(y-a.point[1])*dy)/(dx*dx+dy*dy),0,1);
+    const d=Math.hypot(x-a.point[0]-u*dx,y-a.point[1]-u*dy);
+    if(d<gap){gap=d;best=a.p[0]+u*(b.p[0]-a.p[0]);}
+   }
+   return best;
+  }
+  return {stationRoutes,raw,exit,chainage};
  }
 
  return {install,transform,transformState};

@@ -26,9 +26,11 @@ const SharedSceneNavigation=(()=>{
   const groups=catalog(lines,views,legacy),items=new Map(groups.flatMap(g=>g.items).map(x=>[x.value,x]));
   controls.place.replaceChildren(opt("","移動先を選択"));for(const g of groups){const group=doc.createElement("optgroup");group.label=g.label;for(const o of g.items)group.append(opt(o.value,o.label));controls.place.append(group)}
   function fire(el,type){el.dispatchEvent(new Event(type,{bubbles:true}))}
+  function navigation(){const s=views[active].navState();return callbacks.navigation?.(active,s)||s}
   function refresh(){
-   if(!active)return;const a=legacy[active],s=views[active].navState(),main=s.main;
-   controls.location.textContent=(main?(s.lineLabel||"ハヴァレイキ線")+" 全線｜":"")+a.location.textContent;
+   if(!active)return;const a=legacy[active],s=navigation(),main=s.main;
+   controls.location.textContent=s.locationLabel||
+    (main?(s.lineLabel||"ハヴァレイキ線")+" 全線｜":"")+a.location.textContent;
    controls.caption.textContent=a.caption.textContent;
    const lineMax=s.maxMeters||max,min=main?0:Number(a.position.min),end=main?lineMax:Number(a.position.max),v=main?s.meters:Number(a.position.value);
    if(!rangeActive){controls.position.min=String(min);controls.position.max=String(end);controls.position.value=String(Math.max(min,Math.min(end,Math.round(v))))}
@@ -45,7 +47,7 @@ const SharedSceneNavigation=(()=>{
    controls.position.setAttribute("aria-label",main?(s.lineLabel||"ハヴァレイキ線")+" 全線観察位置":"観察位置");
   }
   function activate(key){const next=legacy[key]?key:"";if(next===active)return;active=next;host.hidden=!active;for(const [k,a] of Object.entries(legacy)){a.root.hidden=k!==active;a.root.style.display=k===active?"block":"none"}if(active){followKey="";refresh()}}
-  function seek(value,isKm){if(!active||!Number.isFinite(value))return;const a=legacy[active],s=views[active].navState();controls.place.value="";if(s.main)callbacks.seek(Math.max(0,Math.min(s.maxMeters||max,value*(isKm?1000:1))),active,s);else{const el=isKm?a.km:a.position;el.value=String(value);fire(el,isKm?"change":"input")}refresh()}
+  function seek(value,isKm){if(!active||!Number.isFinite(value))return;const a=legacy[active],s=navigation();controls.place.value="";if(s.main)callbacks.seek(Math.max(0,Math.min(s.maxMeters||max,value*(isKm?1000:1))),active,s);else{const el=isKm?a.km:a.position;el.value=String(value);fire(el,isKm?"change":"input")}refresh()}
   controls.position.addEventListener("pointerdown",()=>{rangeActive=true});for(const e of ["pointerup","pointercancel","lostpointercapture","change","blur"])controls.position.addEventListener(e,()=>{rangeActive=false;refresh()});controls.position.addEventListener("input",()=>seek(Number(controls.position.value),false));
   controls.km.addEventListener("focus",()=>{editing=true});controls.km.addEventListener("blur",()=>{editing=false;refresh()});controls.km.addEventListener("change",()=>{editing=false;seek(Number(controls.km.value),true)});
   controls.place.addEventListener("change",()=>{const item=items.get(controls.place.value);if(item){callbacks.place(item);refresh()}});
