@@ -22,6 +22,9 @@ const KirtCorridor=(()=>{
  ];
  const elevationKnots=[[0,20],[12000,26],[39000,35],[60000,46],[80110,55],[100000,68],[119110,80],[140000,96],[159110,110],[180000,102],[198110,95],[220000,86],[238220,80],[260000,62],[277220,45],[300000,28],[316220,15]];
 
+ // Blue river pixels in 地形図.PNG, registered to the station-to-station trace.
+ const waterCrossings=[[22800,28000,0.24],[44400,45500,0.32],[49000,51700,0.38],[54400,57400,0.24],[60600,61700,0.2]];
+
  function create(network,trips,fleet,klvDesign,lrpDesign){
   const line=network.lines.find(l=>l.name==="KIRT貨物短絡線");
   if(!line)throw Error("KIRT line is missing from rail-network.js");
@@ -82,8 +85,8 @@ const KirtCorridor=(()=>{
   // Coast-line second refuge loops at the shared terminals, drawn so
   // Ira / Seran Central show the same physical station in both scenes.
   for(const cx of [0,span]){
-   addTrack("KI-"+(cx?"0E":"05")+"-D-loop2","loop",[...curve(cx-950,cx-300,0,-16),[cx+300,-16],...curve(cx+300,cx+950,-16,0).slice(1)]);
-   addTrack("KI-"+(cx?"0E":"05")+"-U-loop2","loop",[...curve(cx-950,cx-300,4.2,20.2),[cx+300,20.2],...curve(cx+300,cx+950,20.2,4.2).slice(1)]);
+   addTrack("KI-"+(cx?"0E":"05")+"-D-loop2","loop",yard.secondRefuge(cx,0,-8));
+   addTrack("KI-"+(cx?"0E":"05")+"-U-loop2","loop",yard.secondRefuge(cx,4.2,8));
   }
   // Emergency crossovers at intermediate stations (locked in normal service).
   for(const st of stations.slice(1,-1)){if(st.code==="53")continue;
@@ -371,7 +374,7 @@ const KirtCorridor=(()=>{
     const dy=(laneY(cx+1,dir,service)-laneY(cx-1,dir,service))/2;
     const mag=Math.hypot(1,dy);
     out.push({id:unit+"-"+(i+1),p:[cx,cy],u:[1/mag,dy/mag],family:family===families.lrp?"LRP-20000-5000":"KLV-9",
-     type:family.types[i],panUp:!family.panCars.has(i+1)?null:(speed>0.1||!/留置|予備/.test(status||""))});
+     type:family.types[i],flip:i===family.cars-1,panUp:!family.panCars.has(i+1)?null:(speed>0.1||!/留置|予備/.test(status||""))});
    }
    return out;
   }
@@ -497,7 +500,7 @@ const KirtCorridor=(()=>{
   }
 
     const stationProfiles={"05":{scale:"hub",kind:"urban"},"53":{scale:"city",kind:"town"},"0E":{scale:"hub",kind:"urban"}};
-  return {spec,stations,stationProfiles,sharedPremises,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
+  return {spec,stations,waterCrossings,stationProfiles,sharedPremises,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,runs,runById,roles,allUnits,reserves,
    families,frame,roster,mapPosition,actualTrip,actualAt,actualTimeAt,actualStart,actualEnd,
    unitFor,roleForUnit,jobsForUnit,loadKw,powerStates,setPlan,get plan(){return plan},get revision(){return revision},

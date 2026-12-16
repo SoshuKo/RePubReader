@@ -32,6 +32,9 @@ const SeranCorridor=(()=>{
   [166460,470],[216620,320],[237020,150]];
  const signalBox={code:"44",name:"キノノ砂漠信号場",x:166460};
 
+ // Blue river pixels in 地形図.PNG, registered to the station-to-station trace.
+ const waterCrossings=[[231800,236100,-0.4]];
+
  function create(network,trips,klvDesign){
   const line=(network.geometryLines||network.lines).find(l=>l.name==="セラン線");
   if(!line)throw Error("Seran line is missing from rail-network.js");
@@ -310,8 +313,8 @@ const SeranCorridor=(()=>{
   // from it, terminating trains arrive into the first loop.
   for(const code of terminals){
    const cx=S.get(code).x;
-   addTrack("SR-"+code+"-D-loop2","loop",[...curve(cx-950,cx-300,0,-16),[cx+300,-16],...curve(cx+300,cx+950,-16,0).slice(1)]);
-   addTrack("SR-"+code+"-U-loop2","loop",[...curve(cx-950,cx-300,4.2,20.2),[cx+300,20.2],...curve(cx+300,cx+950,20.2,4.2).slice(1)]);
+   addTrack("SR-"+code+"-D-loop2","loop",yard.secondRefuge(cx,0,-8));
+   addTrack("SR-"+code+"-U-loop2","loop",yard.secondRefuge(cx,4.2,8));
   }
   for(const st of stations.slice(1,-1)){
    addTrack("SR-"+st.code+"-XW","crossover",[[st.x-720,0],[st.x-560,4.2]],{locked:true});
@@ -426,7 +429,7 @@ const SeranCorridor=(()=>{
    const originCode=run?.events?.[0]?.code,destCode=run?.events?.at(-1)?.code;
    for(const code of terminals){
     const st=S.get(code);if(st.code!==destCode&&st.code!==originCode)continue;
-    const d=Math.abs(x-st.x);if(d<950)f=Math.max(f,(st.code===originCode?2:1)*smooth((950-d)/650));
+    const d=Math.abs(x-st.x);if(d<950)f=Math.max(f,yard.refugeOffset(d,st.code===originCode&&terminals.includes(st.code)));
    }
    const seg=run?delaySegmentsOf(run):null;
    if(seg){
@@ -524,7 +527,7 @@ const SeranCorridor=(()=>{
     const cy=y+(laneY(cx,dir,"seran",run)-laneY(x,dir,"seran",run));
     const dy=(laneY(cx+1,dir,"seran",run)-laneY(cx-1,dir,"seran",run))/2,mag=Math.hypot(1,dy);
     out.push({id:unit+"-"+(i+1),p:[cx,cy],u:[1/mag,dy/mag],family:family.familyName,
-     type:family.types[i],panUp:!family.panCars.has(i+1)?null:(speed>0.1||!/留置|予備/.test(status||""))});
+     type:family.types[i],flip:i===family.cars-1,panUp:!family.panCars.has(i+1)?null:(speed>0.1||!/留置|予備/.test(status||""))});
    }
    return out;
   }
@@ -656,7 +659,7 @@ const SeranCorridor=(()=>{
   }
 
     const stationProfiles={"0E":{scale:"hub",kind:"urban"},"40":{scale:"town",kind:"farmland"},"42":{scale:"town",kind:"mountain"},"45":{scale:"town",kind:"steppe"},"27":{scale:"hub",kind:"urban"}};
-  return {spec,stations,stationProfiles,sharedPremises,signalBox,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
+  return {spec,stations,waterCrossings,stationProfiles,sharedPremises,signalBox,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,sectionIndex,runs,runById,tripLegs,roles,allUnits,reserves,
    family,unitCount,slotCount,slotRoadsNeeded,depotRoads,turnaround:TURNAROUND,unitCycles,
    frame,roster,mapPosition,actualTrip,actualAt,actualTimeAt,actualStart,actualEnd,

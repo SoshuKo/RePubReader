@@ -20,6 +20,9 @@ const KmrtCorridor=(()=>{
  ];
  const elevationKnots=[[0,110],[40000,128],[78960,150],[110000,182],[140010,220],[158000,292],[177100,380],[201000,512],[225680,650],[248000,812],[269920,980],[305000,918],[341570,860]];
 
+ // Blue river pixels in 地形図.PNG, registered to the station-to-station trace.
+ const waterCrossings=[[250800,256500,0.45],[290800,300000,-0.32]];
+
  function create(network,trips,kirtModel,klvDesign,f12Design){
   const line=network.lines.find(l=>l.name==="KMRTゴネイキ線");
   if(!line)throw Error("KMRT line is missing from rail-network.js");
@@ -416,7 +419,7 @@ const KmrtCorridor=(()=>{
     const cy=y+(laneY(cx,dir,service)-laneY(x,dir,service));
     const dy=(laneY(cx+1,dir,service)-laneY(cx-1,dir,service))/2,mag=Math.hypot(1,dy);
     out.push({id:unit+"-"+(i+1),p:[cx,cy],u:[1/mag,dy/mag],family:familyName,
-     type:fam.types[i],panUp:!fam.panCars.has(i+1)?null:(speed>0.1||!/留置|予備/.test(status||""))});
+     type:fam.types[i],flip:i===fam.cars-1,panUp:!fam.panCars.has(i+1)?null:(speed>0.1||!/留置|予備/.test(status||""))});
    }
    return out;
   }
@@ -587,7 +590,7 @@ const KmrtCorridor=(()=>{
   }
 
     const stationProfiles={"53":{scale:"city",kind:"town"},"42":{scale:"town",kind:"mountain"},"62":{scale:"town",kind:"mountain"},"63":{scale:"town",kind:"mountain"},"64":{scale:"city",kind:"mountain"}};
-  return {spec,stations,stationProfiles,sharedPremises,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
+  return {spec,stations,waterCrossings,stationProfiles,sharedPremises,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,runs,runById,roles,allUnits,reserves,
    families:{f12:family,klv:klvFamily},family,couplings,couplingByRun,
    effectiveStart,effectiveEnd,startTerminal,endTerminal,

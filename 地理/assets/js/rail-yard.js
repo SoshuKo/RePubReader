@@ -5,6 +5,15 @@ const RailYard=(()=>{
  const smooth=f=>f*f*(3-2*f);
  const spacing=65;
  const depotBase=(station,side,roads)=>station+side*(1420+(roads-1)*spacing);
+ const refugeOffset=(distance,second=false)=>{
+  const blend=(end,start)=>smooth(Math.max(0,Math.min(1,(end-distance)/(end-start))));
+  return blend(950,300)+(second?blend(625,300):0);
+ };
+ function secondRefuge(station,main,offset){
+  const marks=Array.from({length:37},(_,i)=>625-(625-300)*i/36);
+  return [...marks.map(d=>[station-d,main+offset*refugeOffset(d,true)]),
+   ...marks.toReversed().map(d=>[station+d,main+offset*refugeOffset(d,true)])];
+ }
 
  function layOut(add,curve,prefix,station,base,side,roads){
   const trunkX=station+side*975,stemY=roads[0].y;
@@ -120,6 +129,6 @@ const RailYard=(()=>{
    return {...car,p:sample.p,u:sample.u.map(v=>v*heading)};
   })};
  }
- return {layOut,depotBase,pathFinder,polyline,at};
+ return {layOut,depotBase,pathFinder,polyline,at,refugeOffset,secondRefuge};
 })();
 if(typeof module!=="undefined")module.exports=RailYard;

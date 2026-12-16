@@ -1,12 +1,20 @@
 // One persistent navigation surface for the Havareiki and metro detailed renderers.
 const SharedSceneNavigation=(()=>{
  const fields=["place","position","km","location","camera","zoom","follow","jump","caption","root"],cap=k=>k[0].toUpperCase()+k.slice(1);
+ const tsapaFields={place:"Scene",position:"Position",km:"Km",location:"PositionLabel",
+  camera:"Camera",zoom:"Zoom",follow:"Follow",jump:"Jump",caption:"Readout",root:""};
  function catalog(lines,views,legacy){
   const groups=[],seen=new Set();
   for(const [line,label] of [["ハヴァレイキ線","ハヴァレイキ線・旅客駅"],["湾岸線","湾岸線・旅客駅"],["KIRT貨物短絡線","KIRT旅客短絡線・旅客駅"],["KMRTゴネイキ線","KMRTゴネイキ線・旅客駅"],["セラン線","セラン線・旅客駅"],["地下鉄1号線","地下鉄1号線・旅客駅"],["地下鉄2号線","地下鉄2号線・旅客駅"]]){
    const key=line==="ハヴァレイキ線"?"border":line==="湾岸線"?"coast":line==="KIRT貨物短絡線"?"kirt":line==="KMRTゴネイキ線"?"kmrt":line==="セラン線"?"seran":line==="地下鉄1号線"?"metro1":"metro2";if(!views[key])continue;
    const items=(lines.find(l=>l.name===line)?.stations||[]).map(([name,,id])=>({value:(key==="kirt"||key==="kmrt"||key==="coast"||key==="seran"?key+":station:":"station:")+id,label:name+"駅"+(line==="ハヴァレイキ線"&&["20","05","27"].includes(id)?"（幹線）":line==="KIRT貨物短絡線"&&id==="05"?"（KIRT）":line==="KMRTゴネイキ線"&&id==="53"?"（KMRT）":line==="湾岸線"&&["05","0A","0E"].includes(id)?"（湾岸線）":line==="セラン線"&&["0E","42","27"].includes(id)?"（セラン線）":id==="M1-0"?"（地下鉄1号線）":""),key,code:id}));groups.push({label,items});
   }
+  if(views.rail)groups.push({label:"ツァパ線",items:[
+   ...lines.find(l=>l.name==="ツァパ線").stations.map(([name,,code])=>
+    ({value:"rail:station:"+code,label:name+"駅",key:"rail",code})),
+   ...[...legacy.rail.place.options].filter(o=>["D","N","B01"].includes(o.value)).map(o=>
+    ({value:"rail:"+o.value,label:o.textContent,key:"rail",code:o.value}))
+  ]});
   for(const [key,label] of [["metro1","都市圏・地下鉄1号線の施設"],["metro2","アーケイ・地下鉄2号線の施設"],["border","幹線・貨物駅・機関区・保線基地・車庫・支線など"],["kirt","KIRT・車両基地・待避線・KMRT接続など"],["kmrt","KMRT・車両基地・待避線・接続境界など"],["coast","湾岸線・車両基地・待避線・接続境界など"],["seran","セラン線・車両基地・信号場・接続境界など"]]){
    if(!views[key])continue;const items=[];
    for(const o of legacy[key].place.options){const id=o.value;if(!id||id==="free"||id==="overview"||id.startsWith("line:")||/^M[12]-\d+$/.test(id)||["triportMain","yila","maridia","gijeikini","arkei"].includes(id)||lines.some(l=>["ハヴァレイキ線","湾岸線","KIRT貨物短絡線","KMRTゴネイキ線","セラン線"].includes(l.name)&&l.stations.some(s=>s[2]===id)))continue;
@@ -20,7 +28,8 @@ const SharedSceneNavigation=(()=>{
  function mount(doc,host,views,lines,callbacks,gestures){
   const $=id=>doc.getElementById(id),legacy={},controls=Object.fromEntries(fields.filter(k=>k!=="root").map(k=>[k,$("sharedScene"+cap(k))])),surface=$("sharedSceneViewport"),available=Object.keys(views).filter(k=>views[k]);
   let active="",followKey="",editing=false,rangeActive=false,refreshQueued=false;
-  for(const key of available){const a=legacy[key]=Object.fromEntries(fields.map(k=>[k,$(key+cap(k))]));const old=a.root.closest(".op-diorama");old.hidden=true;old.classList.add("shared-scene-original");surface.append(a.root);a.root.hidden=true;a.root.style.display="none";}
+  for(const key of available){const a=legacy[key]=Object.fromEntries(fields.map(k=>
+   [k,$(key==="rail"?"railDiorama"+tsapaFields[k]:key+cap(k))]));const old=a.root.closest(".op-diorama");old.hidden=true;old.classList.add("shared-scene-original");surface.append(a.root);a.root.hidden=true;a.root.style.display="none";}
   const max=Math.round((lines.find(l=>l.name==="ハヴァレイキ線")?.segments||[]).reduce((s,p)=>s+p[0]*1000,0));
   const opt=(value,label)=>{const el=doc.createElement("option");el.value=value;el.textContent=label;return el};
   const groups=catalog(lines,views,legacy),items=new Map(groups.flatMap(g=>g.items).map(x=>[x.value,x]));

@@ -98,22 +98,33 @@ for(const day of [0,1])for(const t of [23040,23070,23100,43380,43500]){
   ok(Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1])>.1,"no exact car overlap "+a.id+"/"+b.id);
  }
 }
-// At the shared coast/KIRT terminals, through formations keep the
-// same occupied track across the boundary. The curved approach starts
-// at a real continuation of the corresponding running lane.
-for(const [code,station] of [["05",models.coast.stations.find(s=>s.code==="05")],
-                            ["0E",models.coast.stations.find(s=>s.code==="0E")]]){
+// Through paths share one set of platform and refuge roads, then split
+// past the station throat. The diverging approach clears the other main.
+for(const [code,side] of [["05",1],["0E",-1]]){
+ const station=models.coast.stations.find(s=>s.code===code);
  const route=installed.stationRoutes[code].find(r=>r.host==="coast"&&r.key==="kirt");
  for(const y of [0,4.2]){
   const mapped=route.projection.point([route.origin[0],y]);
   ok(mapped[0]===station.x&&mapped[1]===y,"common through stop at "+code);
  }
  const paths=models.coast.tracks.filter(t=>t.id.startsWith("SH-"+code+"-kirt-")&&t.kind==="main");
- ok(paths.length>=2,"imported through approaches at "+code);
+ ok(paths.length===2,"one pair of imported approaches at "+code);
  for(const path of paths){
-  const touches=path.points.some(p=>Math.abs(Math.abs(p[0]-station.x)-360)<.001&&(p[1]===0||p[1]===4.2));
+  const touches=path.points.some(p=>p[0]===station.x+side*950&&(p[1]===0||p[1]===4.2)&&p[2]===0);
   ok(touches,"foreign approach joins the running rail at "+path.id);
+  for(const y of [0,4.2])for(let i=1;i<path.points.length;i++){
+   const a=path.points[i-1],b=path.points[i];
+   if((a[1]-y)*(b[1]-y)>=0)continue;
+   const fraction=(y-a[1])/(b[1]-a[1]);
+   ok(a[2]+fraction*(b[2]-a[2])>6.5,"crossing clears the lower train and contact wire at "+code);
+  }
  }
+ ok(!models.coast.tracks.some(t=>t.id.startsWith("SH-"+code+"-kirt-")&&t.kind==="loop"),
+  "no duplicate refuge roads at "+code);
+ const pose=[route.origin[0]+side*1842.37,route.origin[1]+8.73];
+ const mapped=route.projection.point(pose);
+ const inverse=installed.inverse(route,...mapped).p;
+ ok(Math.hypot(inverse[0]-pose[0],inverse[1]-pose[1])<.001,"seam preserves the lateral camera coordinate");
 }
 
 const link=installed.stationRoutes["0E"].find(r=>r.host==="kirt"&&r.key==="seran");

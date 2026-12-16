@@ -95,6 +95,7 @@ try{
   if(borderModel){
    const origin=borderModel.spec.chainageKm*1000;
    const x=code=>borderModel.stations.find(s=>s.code===code).x-origin;
+   borderModel.allUnits=(borderModel.dispatch?.roster?.(0,0)||[]).map(s=>s.unit);
    borderModel.sharedPremises=[
     {code:"05",other:"coast",cx:x("05"),yDown:54,relDeg:117.3},
     {code:"05",other:"kirt",cx:x("05"),yDown:-51,relDeg:37},
@@ -199,40 +200,45 @@ let sharedSwitching=false,sharedPending=null;
 function transferSharedRail(from,view,state){
  if(!sharedRail||sharedSwitching||selectedDetail!==view)return false;
  const views={kirt:kirtView,kmrt:kmrtView,coast:coastView,seran:seranView,trunk:borderView};
- const {x,y,unit,camera,zoom,t}=state;
+ const {x,y,unit,camera,zoom,t,screen,width=460,elevation=0}=state;
+ const routeView=key=>key==="trunk"?"border":key==="tsapa"?"rail":key;
+ const transfer=(key,p,screenMap,code=null)=>switchShared(view,routeView(key),()=>{
+  if(code)bindSharedRoute(code,from,key);
+  else sharedRouteNavigation=null;
+  if(key==="tsapa")operationView.focus(p[0],p[1],unit,zoom*operationView.location().width/width,camera,screenMap);
+  else views[key].focus(p[0],p[1],unit,zoom*460/width,camera,screen&&screenMap);
+ });
  for(const [code,routes] of Object.entries(sharedRail.stationRoutes)){
   const host=StationScene.sharedStations[code],entry=routes.find(r=>r.host===host&&r.key===from);
-  if(!entry||!views[host]||Math.abs(x-entry.origin[0])>760)continue;
-  if(unit){
-   const active=sharedRail.raw[host]?.(t,railDay).find(s=>s.unit===unit);
-   if(active&&Math.abs(active.p[0]-entry.geometry.cx)>1700)continue;
-  }
+  if(!entry||!views[host]||Math.abs(x-entry.origin[0])>760||Math.abs(y-entry.origin[1])>105)continue;
+  if(unit&&!state.state&&!state.lastState)continue;
   const p=entry.projection.point([x,y]);
-  return switchShared(view,host,()=>{
-   bindSharedRoute(code,from,host);
-   views[host].focus(p[0],p[1],unit,zoom,camera);
-  });
+  const reference=screen&&{point:q=>screen(sharedRail.inverse(entry,q[0],q[1]).p),
+   center:state.center||screen([x,y,elevation]),height:unit?0:p[2]};
+  return transfer(host,p,reference,code);
  }
- // Dragging out onto a foreign approach and following departing units both
- // transfer to the owner of that track, retaining chainage, zoom and time.
- const transfer=(key,p)=>switchShared(view,key==="trunk"?"border":key==="tsapa"?"rail":key,()=>{
-  if(key==="tsapa")operationView.focus(p[0],p[1],unit,zoom,camera);
-  else views[key].focus(p[0],p[1],unit,zoom,camera);
- });
  if(!unit){
-  if(sharedRouteNavigation?.host===from&&Math.abs(x-sharedRouteNavigation.link.geometry.cx)>2050)
-   sharedRouteNavigation=null;
   const exit=sharedRail.exit(from,x,y);
-  return exit?transfer(exit.key,exit.p):false;
+  if(!exit)return false;
+  return transfer(exit.key,exit.p,screen&&{point:p=>screen(exit.link.projection.point(p)),center:state.center||screen([x,y,elevation])});
  }
- if(state.state&&!state.state.sharedPremise)return false;
- for(const [key,source] of Object.entries(sharedRail.raw)){
-  if(key===from||key!=="tsapa"&&!views[key])continue;
-  const direct=source(t,key==="trunk"?metro1Day:key==="tsapa"?operationDay:railDay).find(s=>s.unit===unit);
-  if(!direct)continue;
-  if(state.state&&Object.values(sharedRail.stationRoutes).flat().some(r=>r.host===from&&r.key===key&&
-     Math.abs(direct.p[0]-r.origin[0])<1150))continue;
-  return transfer(key,direct.p);
+ // Foreign stock is handed to the owner only while it is on the same
+ // shared approach. A stabled unit or a later trip cannot pull the camera
+ // to a distant scene when a train reaches its destination.
+ const current=state.state||state.lastState;
+ if(!current)return false;
+ const links=Object.values(sharedRail.stationRoutes).flat().filter(r=>r.host===from);
+ for(const link of links){
+  const key=link.key;
+  if(key!=="tsapa"&&!views[key])continue;
+  const last=sharedRail.inverse(link,x,y);
+  if(last.gap>65||Math.abs(last.p[0]-link.origin[0])>3550)continue;
+  const direct=sharedRail.raw[key](t,key==="trunk"?metro1Day:key==="tsapa"?operationDay:railDay).find(s=>
+   s.unit===unit&&s.tripId===current.tripId);
+  if(!direct||Math.abs(direct.p[0]-last.p[0])>120||Math.abs(direct.p[1]-last.p[1])>14)continue;
+  if(state.state&&(!state.state.sharedPremise||state.state.sharedPremise!==key||
+     Math.abs(direct.p[0]-link.origin[0])<1750))continue;
+  return transfer(key,direct.p,screen&&{point:p=>screen(link.projection.point(p)),center:state.center||screen([x,y,elevation])});
  }
  return false;
 }
@@ -246,7 +252,7 @@ if(sharedUrban||sharedArkei){
  const byCode=new Map(borderModel.stations.map(s=>[s.code,s]));
  borderView.setSharedFocus(q=>{
   if(transferSharedRail("trunk","border",q))return true;
-  if(sharedArkei?.owns(q.x)){const [x,y]=sharedArkei.toDetail(q.x,q.y);return switchShared("border","metro2",()=>{metroView.normal();if(q.place==="27"&&!q.unit)metroView.selectPlace("arkei");else metroView.focus(x,y,q.unit,Math.max(1,q.zoom*(960/4.15)/460),q.camera)})}
+  if(!sharedRail?.stationRoutes["27"]&&sharedArkei?.owns(q.x)){const [x,y]=sharedArkei.toDetail(q.x,q.y);return switchShared("border","metro2",()=>{metroView.normal();if(q.place==="27"&&!q.unit)metroView.selectPlace("arkei");else metroView.focus(x,y,q.unit,Math.max(1,q.zoom*(960/4.15)/460),q.camera)})}
   if(!sharedUrban?.owns(q.x))return false;
   const [x,y]=sharedUrban.toDetail(q.x,q.y),place=sharedUrban.places[q.place];
   return switchShared("border","metro1",()=>{metro1View.normal();if(place&&!q.unit){metro1View.selectPlace(place,"mainline")}else metro1View.focus(x,y,q.unit,Math.max(1,q.zoom*(960/4.15)/460),q.camera)});
@@ -295,7 +301,7 @@ function selectedMetroEngine(){return metroDispatch[$("metro2Scenario")?.value]|
 function actualTrain(t){if(t.line==="Á-Lĭnar"&&railCoordination?.assembleAlinar){const assembled=railCoordination.assembleAlinar(t);if(assembled)return assembled}if(seranModel?.hasTrip(t.id))return seranModel.actualTrip(t);if(kmrtModel?.hasTrip(t.id))return kmrtModel.actualTrip(t);if(coastModel?.hasTrip(t.id)&&(t.line==="湾岸線"||coastModel.delayOf(t.id)>0))return coastModel.actualTrip(t);if(kirtModel?.hasTrip(t.id)&&(t.line!=="Á-Lĭnar"||kirtModel.delayOf(t.id)>0))return kirtModel.actualTrip(t);if(borderModel?.dispatch&&["ハヴァレイキ線","Á-Lĭnar"].includes(t.line))return borderModel.actualTrip(t);if(metroEngine&&t.line==="地下鉄2号線")return selectedMetroEngine().actualTrip(t);return operationEngine&&t.line==="ツァパ線"?operationEngine.actualTrip(operationDay,t):t;}
 function position(t,m){if(metro1Engine&&t.line==="地下鉄1号線")return metro1Engine.position(metro1Day,m*60,t);if(metroEngine&&t.line==="地下鉄2号線")return selectedMetroEngine().position(metroDay,m*60,t);if(operationEngine&&t.line==="ツァパ線"){const p=operationEngine.mapPosition(operationDay,m*60,t);if(p?.at==="キラゴー"&&operationEngine.frame(operationDay,m*60).filter(s=>s.kind==="dwell"&&s.station==="71").length===2)p.x+=t.service==="tsapa-down"?-8:8;return p;}if(seranModel?.hasTrip(t.id)){const q=seranModel.mapPosition(railDay,m*60,t);if(q)return q}if(kmrtModel?.hasTrip(t.id)){const q=kmrtModel.mapPosition(railDay,m*60,t);if(q)return q}if(coastModel?.hasTrip(t.id)){const q=coastModel.mapPosition(railDay,m*60,t);if(q)return q}if(kirtModel?.hasTrip(t.id)){const q=kirtModel.mapPosition(railDay,m*60,t);if(q)return q}if(borderModel&&["ハヴァレイキ線","Á-Lĭnar"].includes(t.line)){const q=borderModel.mapPosition(metro1Day,m*60,t);if(q)return q;if(borderModel.dispatch?.plan?.())m=borderModel.dispatch.referenceTime(t.id,m*60)/60;if(borderModel.operatingDelay)m-=borderModel.operatingDelay(t)/60;t=borderModel.maridiaArrival?.(t)||t}const e=t.events;if(m<e[0].dep||m>=e.at(-1).arr)return null;for(let i=0;i<e.length-1;i++){const a=e[i],b=e[i+1];if(m>=a.arr&&m<a.dep)return {x:a.xy[0],y:a.xy[1],at:a.name,next:e.slice(i+1).find(x=>x.stop)?.name};if(m>=a.dep&&m<b.arr){let f=(m-a.dep)/(b.arr-a.dep),u=a.xy,v=b.xy,mid=t.segments[i].mid;if(mid){if(f<.5){v=mid;f*=2}else{u=mid;f=(f-.5)*2}}return {x:u[0]+(v[0]-u[0])*f,y:u[1]+(v[1]-u[1])*f,from:a.name,to:b.name,next:e.slice(i+1).find(x=>x.stop)?.name}}}return null}
 function clearSelection(){selectedReturn=false;lcd.close();selectedStation=null;selectedTrain=null;following=false;$("followTools").hidden=true;$("announce").checked=false;$("announcement").hidden=true;$("details").innerHTML="<p>地図上の駅または列車を選択してください。</p>"}
-function showStation(code,name){if(typeof ensureRailLines==="function")ensureRailLines();if(typeof sharedPending!=="undefined")sharedPending=null;clearSelection();selectedStation={code,name};stationInfo();const s=StationScene.select(code,mode,{shared:true,rail:!!operationView,metro1:!!metro1View,metro2:!!metroView,radeiki:!!radeikiView,havareiki:!!havareikiView,yashaan:!!yashaanView,darfley:!!darfleyView,border:!!borderView,kirt:typeof kirtView!=="undefined"&&!!kirtView,kirtPreferred:typeof document!=="undefined"&&document.getElementById?.("line")?.value==="KIRT貨物短絡線",kmrt:typeof kmrtView!=="undefined"&&!!kmrtView,kmrtPreferred:typeof document!=="undefined"&&document.getElementById?.("line")?.value==="KMRTゴネイキ線",coast:typeof coastView!=="undefined"&&!!coastView,coastPreferred:typeof document!=="undefined"&&document.getElementById?.("line")?.value==="湾岸線",seran:typeof seranView!=="undefined"&&!!seranView,seranPreferred:typeof document!=="undefined"&&document.getElementById?.("line")?.value==="セラン線",trunkPreferred:typeof document!=="undefined"&&document.getElementById?.("line")?.value==="ハヴァレイキ線",tsapaPreferred:typeof document!=="undefined"&&document.getElementById?.("line")?.value==="ツァパ線",mountain:!!borderModel?.west,central:!!borderModel?.central,urban:!!borderModel?.urban,arkei:typeof sharedArkei!=="undefined"&&!!sharedArkei,gij:typeof sharedUrban!=="undefined"&&!!sharedUrban?.extension});selectedDetail=s?.key||null;if(s){bindSharedRoute(code,branchRoute[$("line").value],s.key);const id={rail:"railOperation",metro1:"metro1Panel",metro2:"metro2Panel",radeiki:"radeikiPanel",havareiki:"havareikiPanel",yashaan:"yashaanPanel",darfley:"darfleyPanel",border:"borderPanel",kirt:"kirtPanel",kmrt:"kmrtPanel",coast:"coastPanel",seran:"seranPanel"}[s.key],panel=$(id);panel.hidden=false;if(s.key==="metro1"){if(mode==="rail")metro1View.normal?.();metro1View.selectPlace(s.place,s.mainline||mode==="rail"?"mainline":"metro");tick(false)}else if(s.key==="border"){borderView.place(s.place);tick(false)}else if(s.key==="kirt"&&typeof kirtView!=="undefined"&&kirtView){kirtView.place(s.place);tick(false)}else if(s.key==="kmrt"&&typeof kmrtView!=="undefined"&&kmrtView){kmrtView.place(s.place);tick(false)}else if(s.key==="coast"&&typeof coastView!=="undefined"&&coastView){coastView.place(s.place);tick(false)}else if(s.key==="seran"&&typeof seranView!=="undefined"&&seranView){seranView.place(s.place);tick(false)}else if(s.key==="metro2"){if(mode==="rail")metroView.normal?.();metroView.selectPlace(s.place);tick(false)}else{tick(false);if(s.key==="rail")operationView.selectPlace(s.place);else ({radeiki:radeikiView,havareiki:havareikiView,yashaan:yashaanView,darfley:darfleyView})[s.key].place(s.place)}}else tick(false)}
+function showStation(code,name){if(typeof ensureRailLines==="function")ensureRailLines();if(typeof sharedPending!=="undefined")sharedPending=null;clearSelection();selectedStation={code,name};stationInfo();const s=StationScene.select(code,mode,{shared:true,rail:!!operationView,metro1:!!metro1View,metro2:!!metroView,radeiki:!!radeikiView,havareiki:!!havareikiView,yashaan:!!yashaanView,darfley:!!darfleyView,border:!!borderView,kirt:typeof kirtView!=="undefined"&&!!kirtView,kirtPreferred:typeof document!=="undefined"&&document.getElementById?.("line")?.value==="KIRT貨物短絡線",kmrt:typeof kmrtView!=="undefined"&&!!kmrtView,kmrtPreferred:typeof document!=="undefined"&&document.getElementById?.("line")?.value==="KMRTゴネイキ線",coast:typeof coastView!=="undefined"&&!!coastView,coastPreferred:typeof document!=="undefined"&&document.getElementById?.("line")?.value==="湾岸線",seran:typeof seranView!=="undefined"&&!!seranView,seranPreferred:typeof document!=="undefined"&&document.getElementById?.("line")?.value==="セラン線",trunkPreferred:typeof document!=="undefined"&&document.getElementById?.("line")?.value==="ハヴァレイキ線",tsapaPreferred:typeof document!=="undefined"&&document.getElementById?.("line")?.value==="ツァパ線",mountain:!!borderModel?.west,central:!!borderModel?.central,urban:!!borderModel?.urban,arkei:typeof sharedArkei!=="undefined"&&!!sharedArkei,gij:typeof sharedUrban!=="undefined"&&!!sharedUrban?.extension});selectedDetail=s?.key||null;if(s){if(typeof bindSharedRoute==="function")bindSharedRoute(code,branchRoute[$("line").value],s.key);const id={rail:"railOperation",metro1:"metro1Panel",metro2:"metro2Panel",radeiki:"radeikiPanel",havareiki:"havareikiPanel",yashaan:"yashaanPanel",darfley:"darfleyPanel",border:"borderPanel",kirt:"kirtPanel",kmrt:"kmrtPanel",coast:"coastPanel",seran:"seranPanel"}[s.key],panel=$(id);panel.hidden=false;if(s.key==="metro1"){if(mode==="rail")metro1View.normal?.();metro1View.selectPlace(s.place,s.mainline||mode==="rail"?"mainline":"metro");tick(false)}else if(s.key==="border"){borderView.place(s.place);tick(false)}else if(s.key==="kirt"&&typeof kirtView!=="undefined"&&kirtView){kirtView.place(s.place);tick(false)}else if(s.key==="kmrt"&&typeof kmrtView!=="undefined"&&kmrtView){kmrtView.place(s.place);tick(false)}else if(s.key==="coast"&&typeof coastView!=="undefined"&&coastView){coastView.place(s.place);tick(false)}else if(s.key==="seran"&&typeof seranView!=="undefined"&&seranView){seranView.place(s.place);tick(false)}else if(s.key==="metro2"){if(mode==="rail")metroView.normal?.();metroView.selectPlace(s.place);tick(false)}else{tick(false);if(s.key==="rail")operationView.selectPlace(s.place);else ({radeiki:radeikiView,havareiki:havareikiView,yashaan:yashaanView,darfley:darfleyView})[s.key].place(s.place)}}else tick(false)}
 function stationInfo(){if(!selectedStation)return;const {code,name}=selectedStation,pair=StationScene.stationLabel(code,lines);const departures=trains.filter(visible).filter(t=>t.type!=="freight").map(actualTrain).flatMap(t=>t.events.slice(0,-1).filter(e=>e.code===code&&e.stop&&e.dep>=minute).map(e=>({t,e}))).sort((a,b)=>a.e.dep-b.e.dep).slice(0,7);$("details").innerHTML="<strong>"+(pair?pair.own.name+"（"+pair.own.line+"）":name)+"</strong>"+(pair?"<p class=\"fine\">乗換："+pair.other.line+" "+pair.other.name+"駅</p>":"")+"<p>次の発車</p>"+(departures.length?'<ul class="departures">'+departures.map(({t,e})=>"<li><time>"+fmt(e.dep)+"</time><span>"+title(t)+"<br>"+terminal(t)+" 行</span></li>").join("")+"</ul>":"<p>本日の運行は終了しました。</p>")+"<button id='stationRoute'>この駅から検索</button>";$("stationRoute").onclick=()=>{$("from").value=name;location.hash="route"};addInterchangeControls(selectedStation)}
 function addInterchangeControls(station){
  const pair=StationScene.interchanges.find(ids=>ids.includes(station.code));
@@ -446,8 +452,9 @@ function switchTab(){sharedPending=null;const key=location.hash.slice(1),article
 // Global chainage remains independent of the renderer's local coordinate system.
 function initUnifiedNav(){if(unifiedNav)return;
 if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
+ operationView?.setWorldView();
  const mainlineUnits=new Set((borderModel.dispatch?.roster?.(0,0)||[]).map(row=>row.unit).filter(id=>!id.startsWith("AL-")));
- const views={border:borderView,metro1:metro1View,metro2:metroView,kirt:kirtView,kmrt:kmrtView,coast:coastView,seran:seranView},base=Math.round(borderModel.spec.chainageKm*1000);
+ const views={border:borderView,metro1:metro1View,metro2:metroView,kirt:kirtView,kmrt:kmrtView,coast:coastView,seran:seranView,rail:operationView},base=Math.round(borderModel.spec.chainageKm*1000);
  function navigate(key,action){sharedPending=null;const old=selectedDetail;sharedSwitching=true;try{selectedDetail=key;unifiedNav?.activate(key);action(old);tick(false)}finally{sharedSwitching=false}}
  function navigation(active,state){
   const link=sharedRouteNavigation;
@@ -460,6 +467,10 @@ if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
    locationLabel:route.lineLabel+" ｜ "+station+"構内 ｜ "+(meters/1000).toFixed(3)+" km"};
  }
  function seek(m,active){
+  if(active==="rail"){
+   const q=operationView.location();
+   navigate("rail",()=>operationView.focus(m,undefined,"",q.zoom,q.camera));return;
+  }
   const route=sharedRouteNavigation;
   if(route&&route.host===active){
    const current=views[active].navState(),camera=$(active+"Camera").value;
@@ -482,12 +493,12 @@ if(borderView&&borderModel?.urban&&typeof SharedSceneNavigation!=="undefined"){
  }
  function place(item){
   if(item.value.includes("station:")){
-   const code=item.code,rail=!code.startsWith("M"),s=StationScene.select(code,rail?"rail":"metro",{shared:true,metro1:!!metro1View,metro2:!!metroView,border:!!borderView,kirt:!!kirtView,kmrt:!!kmrtView,coast:!!coastView,seran:!!seranView,kirtPreferred:item.key==="kirt",kmrtPreferred:item.key==="kmrt",coastPreferred:item.key==="coast",seranPreferred:item.key==="seran",trunkPreferred:item.key==="border",tsapaPreferred:item.key==="rail",central:!!borderModel.central,urban:!!borderModel.urban,mountain:!!borderModel.west,arkei:!!sharedArkei,gij:!!sharedUrban?.extension});
+   const code=item.code,rail=!code.startsWith("M"),s=StationScene.select(code,rail?"rail":"metro",{shared:true,rail:!!operationView,metro1:!!metro1View,metro2:!!metroView,border:!!borderView,kirt:!!kirtView,kmrt:!!kmrtView,coast:!!coastView,seran:!!seranView,kirtPreferred:item.key==="kirt",kmrtPreferred:item.key==="kmrt",coastPreferred:item.key==="coast",seranPreferred:item.key==="seran",trunkPreferred:item.key==="border",tsapaPreferred:item.key==="rail",central:!!borderModel.central,urban:!!borderModel.urban,mountain:!!borderModel.west,arkei:!!sharedArkei,gij:!!sharedUrban?.extension});
    if(!s)return;bindSharedRoute(code,item.key,s.key);clearSelection();const line=lines.find(l=>l.stations.some(st=>st[2]===code));if((rail&&mode==="rail")||(!rail&&mode==="metro")){selectedStation={code,name:line.stations.find(st=>st[2]===code)[0]};stationInfo()}
-   navigate(s.key,()=>{if(s.key==="border")borderView.place(s.place);else if(s.key==="kirt")kirtView.place(s.place);else if(s.key==="kmrt")kmrtView.place(s.place);else if(s.key==="coast")coastView.place(s.place);else if(s.key==="seran")seranView.place(s.place);else{views[s.key].normal?.();views[s.key].selectPlace(s.place,s.mainline||rail?"mainline":"metro")}});return
+   navigate(s.key,()=>{if(s.key==="border")borderView.place(s.place);else if(s.key==="kirt")kirtView.place(s.place);else if(s.key==="kmrt")kmrtView.place(s.place);else if(s.key==="coast")coastView.place(s.place);else if(s.key==="seran")seranView.place(s.place);else if(s.key==="rail")operationView.selectPlace(s.place);else{views[s.key].normal?.();views[s.key].selectPlace(s.place,s.mainline||rail?"mainline":"metro")}});return
   }
   sharedRouteNavigation=null;
-  const p=item.key==="border"?borderModel.nodes[item.code]:null;if(p&&(sharedUrban?.owns(p[0])||sharedArkei?.owns(p[0]))){const key=sharedArkei?.owns(p[0])?"metro2":"metro1",a=key==="metro2"?sharedArkei:sharedUrban,[x,y]=a.toDetail(...p);navigate(key,()=>{views[key].normal?.();views[key].focus(x,y,"",1,$(key+"Camera").value||"oblique")});return}navigate(item.key,()=>{if(item.key==="border")borderView.place(item.code);else if(item.key==="kirt")kirtView.place(item.code);else if(item.key==="kmrt")kmrtView.place(item.code);else if(item.key==="coast")coastView.place(item.code);else if(item.key==="seran")seranView.place(item.code);else{if(item.code.startsWith("TF-")||item.code.startsWith("MWB-"))views[item.key].normal?.();views[item.key].selectPlace(item.code)}})
+  const p=item.key==="border"?borderModel.nodes[item.code]:null;if(p&&(sharedUrban?.owns(p[0])||sharedArkei?.owns(p[0]))){const key=sharedArkei?.owns(p[0])?"metro2":"metro1",a=key==="metro2"?sharedArkei:sharedUrban,[x,y]=a.toDetail(...p);navigate(key,()=>{views[key].normal?.();views[key].focus(x,y,"",1,$(key+"Camera").value||"oblique")});return}navigate(item.key,()=>{if(item.key==="border")borderView.place(item.code);else if(item.key==="kirt")kirtView.place(item.code);else if(item.key==="kmrt")kmrtView.place(item.code);else if(item.key==="coast")coastView.place(item.code);else if(item.key==="seran")seranView.place(item.code);else if(item.key==="rail")operationView.selectPlace(item.code);else{if(item.code.startsWith("TF-")||item.code.startsWith("MWB-"))views[item.key].normal?.();views[item.key].selectPlace(item.code)}})
  }
  followHvFleetUnit=(unit,active)=>{
   if(active==="kirt"||active==="kmrt"||active==="coast"||active==="seran")return false;

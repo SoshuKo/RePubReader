@@ -36,6 +36,9 @@ const CoastCorridor=(()=>{
   [362300,14],[398400,20],[424900,16],[452000,15],[482800,12],[528500,10],
   [568800,8]];
 
+ // Blue river pixels in 地形図.PNG, registered to the station-to-station trace.
+ const waterCrossings=[[144800,148600,-0.4],[456900,460600,0.16]];
+
  function create(network,trips,kirtModel,klvDesign,klv7Design){
   const line=network.lines.find(l=>l.name==="湾岸線");
   if(!line)throw Error("Coast line is missing from rail-network.js");
@@ -80,7 +83,6 @@ const CoastCorridor=(()=>{
   const gradeAt=x=>(elevation(x+50)-elevation(x-50))/100;
   function landscape(x){
    if(stations.some(s=>Math.abs(x-s.x)<1200))return "station";
-   if(Math.abs(x-S.get("0E").x)<2600)return "bridge"; // Seritin river mouth
    if(x<70000)return "coast";
    if(x<142300)return "farmland";
    if(x<260000)return "woodland";
@@ -386,8 +388,8 @@ const CoastCorridor=(()=>{
   // direction arrival and departure never need the same track.
   for(const code of terminals){
    const cx=S.get(code).x;
-   addTrack("CB-"+code+"-D-loop2","loop",[...curve(cx-950,cx-300,0,-16),[cx+300,-16],...curve(cx+300,cx+950,-16,0).slice(1)]);
-   addTrack("CB-"+code+"-U-loop2","loop",[...curve(cx-950,cx-300,4.2,20.2),[cx+300,20.2],...curve(cx+300,cx+950,20.2,4.2).slice(1)]);
+   addTrack("CB-"+code+"-D-loop2","loop",yard.secondRefuge(cx,0,-8));
+   addTrack("CB-"+code+"-U-loop2","loop",yard.secondRefuge(cx,4.2,8));
   }
   for(const st of stations.slice(1,-1)){
    addTrack("CB-"+st.code+"-XW","crossover",[[st.x-720,0],[st.x-560,4.2]],{locked:true});
@@ -523,11 +525,11 @@ const CoastCorridor=(()=>{
    // terminating trains arrive into the first loop.
    const originCode=run?.events?.[0]?.code,destCode=run?.events?.at(-1)?.code;
    if(localServices.has(service)){
-    for(const st of stations){const d=Math.abs(x-st.x);if(d<950)f=Math.max(f,(st.code===originCode?2:1)*smooth((950-d)/650))}
+    for(const st of stations){const d=Math.abs(x-st.x);if(d<950)f=Math.max(f,yard.refugeOffset(d,st.code===originCode&&terminals.includes(st.code)))}
    }else{
     if(service==="rapid")for(const st of stations){
      if(st.code!==destCode&&st.code!==originCode)continue;
-     const d=Math.abs(x-st.x);if(d<950)f=Math.max(f,(st.code===originCode?2:1)*smooth((950-d)/650))}
+     const d=Math.abs(x-st.x);if(d<950)f=Math.max(f,yard.refugeOffset(d,st.code===originCode&&terminals.includes(st.code)))}
     const seg=run?delaySegmentsOf(run):null;
     if(seg)for(const st of stations){
      const d=Math.abs(x-st.x);if(d>=950)continue;
@@ -630,7 +632,7 @@ const CoastCorridor=(()=>{
     const cy=y+(laneY(cx,dir,service,run)-laneY(x,dir,service,run));
     const dy=(laneY(cx+1,dir,service,run)-laneY(cx-1,dir,service,run))/2,mag=Math.hypot(1,dy);
     out.push({id:unit+"-"+(i+1),p:[cx,cy],u:[1/mag,dy/mag],family:family.familyName,
-     type:family.types[i],panUp:!family.panCars.has(i+1)?null:(speed>0.1||!/留置|予備/.test(status||""))});
+     type:family.types[i],flip:i===family.cars-1,panUp:!family.panCars.has(i+1)?null:(speed>0.1||!/留置|予備/.test(status||""))});
    }
    return out;
   }
@@ -790,7 +792,7 @@ const CoastCorridor=(()=>{
   }
 
     const stationProfiles={"00":{scale:"hub",kind:"port"},"05":{scale:"hub",kind:"urban"},"0A":{scale:"city",kind:"coastal"},"0B":{scale:"city",kind:"coastal"},"0E":{scale:"hub",kind:"port"},"11":{scale:"hub",kind:"port"}};
-  return {spec,stations,stationProfiles,sharedPremises,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
+  return {spec,stations,waterCrossings,stationProfiles,sharedPremises,tracks,platforms,roads,nodes,stationPositions,observations,facilities,
    alignment,elevation,gradeAt,landscape,laneY,trackIdAt,sectionIndex,runs,runById,tripLegs,roles,allUnits,reserves,
    families,family:families.klv,coastUnitCount,slotCount,depotRoads,turnaround:TURNAROUND,balancingLinks,unitCycles,
    frame,roster,mapPosition,actualTrip,actualAt,actualTimeAt,actualStart,actualEnd,
