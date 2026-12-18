@@ -43,9 +43,11 @@
   const yen = n => n.toLocaleString('ja-JP') + '円';
   let summary = '';
   function render() {
+    fontGlyphs.disabled = count(form.elements.namedItem('fonts').value) === 0;
+    discount.disabled = form.elements.namedItem('free').checked;
     const data = Object.fromEntries(new FormData(form));
-    fontGlyphs.disabled = count(data.fonts) === 0;
-    discount.disabled = !!data.free;
+    document.getElementById('estimate-copy-fallback').hidden = true;
+    copyStatus.textContent = '';
     if (!form.checkValidity()) {
       total.textContent = '—';
       tbody.replaceChildren();
