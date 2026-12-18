@@ -31,7 +31,23 @@
 .profile-page .price-table th:first-child{width:60%}
 .profile-page .profile-index{margin:1.3rem 0;padding:.65rem 0;border-block:1px solid var(--line)}
 @media(max-width:420px){.profile-page .price-table{font-size:.82rem}.profile-page .price-table th,.profile-page .price-table td{padding:.4rem .25rem}.profile-page .price-table td:last-child{white-space:normal}}
+
+.estimate-form{margin:1rem 0}
+.estimate-field{display:flex;flex-direction:column;gap:.3rem;margin:.55rem 0;min-width:0}
+.estimate-field label{font-size:.9rem}
+.estimate-field input,.estimate-field select{width:100%;min-width:0;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:.5rem .65rem}
+.estimate-field select{padding-right:2rem}
+.estimate-field input:disabled{opacity:.5}
+.estimate-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1rem}
+.estimate-options{border-top:1px solid var(--line);padding:.7rem 0}
+.estimate-options summary{font-weight:600}
+.estimate-check{display:block;margin:.6rem 0;font-size:.9rem}
+.estimate-total{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-block:1px solid var(--ink);padding:.7rem 0;font-weight:600}
+.estimate-total output{font-size:1.65rem;font-variant-numeric:tabular-nums}
+#estimate-copy-fallback{width:100%;font:inherit;background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+@media(max-width:540px){.estimate-fields{grid-template-columns:1fr}}
 </style>
+<script defer src="estimate.js?v=1"></script>
 </head>
 <body class="atlas-page">
 <a class="skip-link" href="#main">本文へ移動</a>
@@ -44,7 +60,7 @@
 <p>協同創作機構「亜空世界」の総監です。小説を書いたり、人工言語を作ったり、架空の鉄道を作ったりしています。</p>
 <ul class="profile-links"><li><a href="https://twitter.com/PubRe26174">X（@PubRe26174）</a></li><li><a href="https://note.com/love_phonetics">note</a></li><li><a href="https://www.youtube.com/@repubs_soshu">YouTube</a></li></ul>
 </header>
-<nav class="profile-index" aria-label="このページの目次"><ul class="profile-links"><li><a href="#works">創作活動</a></li><li><a href="#commission">人工言語制作依頼</a></li><li><a href="#prices">料金表</a></li><li><a href="#request">依頼方法</a></li><li><a href="#license">利用条件</a></li></ul></nav>
+<nav class="profile-index" aria-label="このページの目次"><ul class="profile-links"><li><a href="#works">創作活動</a></li><li><a href="#commission">人工言語制作依頼</a></li><li><a href="#prices">料金表</a></li><li><a href="#estimate">料金計算</a></li><li><a href="#request">依頼方法</a></li><li><a href="#license">利用条件</a></li></ul></nav>
 <section id="works" aria-labelledby="works-title">
 <h2 class="toc-heading" id="works-title">創作活動</h2>
 <ul class="episode-list">
@@ -64,7 +80,7 @@
 <h3>制作にあたって</h3>
 <p>話者がホモ・サピエンスか否か、民族・文化・地理・歴史の設定が既にあるかを確認します。人類とは異なる話者の場合は発声器官や伝達手段等についてもお知らせください。言語集団の設定そのものを制作する場合は、創作形態や団体の方針に応じて別途相談となります。</p>
 <p>制作例は<a href="../languages/index.html">亜空世界の言語案内</a>をご覧ください。</p>
-<div class="atlas-buttons"><a class="primary-link" href="#request">依頼方法</a><a class="primary-link" href="#prices">料金表</a></div>
+<div class="atlas-buttons"><a class="primary-link" href="#request">依頼方法</a><a class="primary-link" href="#prices">料金表</a><a class="primary-link" href="#estimate">料金計算</a></div>
 </section>
 <section id="prices" aria-labelledby="prices-title">
 <h2 class="toc-heading" id="prices-title">料金表</h2>
@@ -102,6 +118,59 @@
 </tbody></table></div>
 <p>希望に応じてRePubSに辞書・文法資料を掲載できます。掲載は原則無料です。特注機能や公開後の追加更新は別途相談となります。依頼言語は亜空世界の公式言語とは区別して掲載します。</p>
 <p class="small">複雑な仕様・大規模な制作は個別見積もりとなります。納品後も語彙の追加や文法の拡張などを別料金でお引き受けします。</p>
+</section>
+<section id="estimate" aria-labelledby="estimate-title">
+<h2 class="toc-heading" id="estimate-title">料金計算</h2>
+<p>制作内容と数量を入力すると概算料金が表示されます。語彙数・字形数は依頼全体の合計を入力してください。</p>
+<noscript><p>料金計算にはJavaScriptが必要です。上の料金表をご参照ください。</p></noscript>
+<form id="estimate-form" class="estimate-form" hidden>
+<div class="estimate-field"><label for="estimate-plan">基本プラン</label><select id="estimate-plan" name="plan"><option value="vocabulary">プラン1：語彙・命名（300円／言語）</option><option value="full" selected>プラン2：音韻・文法・語彙（1,000円／言語）</option><option value="compilation">既存言語の編纂・改訂（500円～）</option></select></div>
+<div class="estimate-fields">
+<div class="estimate-field"><label for="estimate-languages">基本言語数</label><input id="estimate-languages" name="languages" type="number" min="1" max="1000000" step="1" value="1" required></div>
+<div class="estimate-field"><label for="estimate-words">新規語彙・祖形の総数（3円／語）</label><input id="estimate-words" name="words" type="number" min="0" max="1000000" step="1" value="300" required></div>
+</div>
+<details class="estimate-options" open><summary>追加制作</summary>
+<div class="estimate-fields">
+<div class="estimate-field"><label for="estimate-dialects">方言数（300円～）</label><input id="estimate-dialects" name="dialects" type="number" min="0" max="1000000" step="1" value="0" required></div>
+<div class="estimate-field"><label for="estimate-sisters">姉妹言語数（500円～）</label><input id="estimate-sisters" name="sisters" type="number" min="0" max="1000000" step="1" value="0" required></div>
+<div class="estimate-field"><label for="estimate-protos">祖語数（500円～）</label><input id="estimate-protos" name="protos" type="number" min="0" max="1000000" step="1" value="0" required></div>
+</div>
+<p class="muted small">追加言語の新規語彙・祖形も、上の語彙総数に含めてください。</p>
+</details>
+<details class="estimate-options" open><summary>独自文字・フォント</summary>
+<div class="estimate-fields">
+<div class="estimate-field"><label for="estimate-glyphs">新規設計する字形数（10円／字形）</label><input id="estimate-glyphs" name="glyphs" type="number" min="0" max="1000000" step="1" value="0" required></div>
+<div class="estimate-field"><label for="estimate-fonts">フォントの書体数（500円／書体）</label><input id="estimate-fonts" name="fonts" type="number" min="0" max="1000000" step="1" value="0" required></div>
+<div class="estimate-field"><label for="estimate-font-glyphs">フォント化する全字形数（30円／字形）</label><input id="estimate-font-glyphs" name="fontGlyphs" type="number" min="0" max="1000000" step="1" value="0" required disabled></div>
+</div>
+<p class="muted small">既存文字による代替表記は無料です。独自文字の設計とフォント化を同時に依頼する場合は両方に字形数を入力してください。</p>
+</details>
+<details class="estimate-options" open><summary>Web辞書・文法サイト</summary>
+<div class="estimate-fields">
+<div class="estimate-field"><label for="estimate-dictionaries">辞書のみ（500円）</label><input id="estimate-dictionaries" name="dictionaries" type="number" min="0" max="1000000" step="1" value="0" required></div>
+<div class="estimate-field"><label for="estimate-grammars">文法書のみ（500円）</label><input id="estimate-grammars" name="grammars" type="number" min="0" max="1000000" step="1" value="0" required></div>
+<div class="estimate-field"><label for="estimate-websets">辞書・文法書セット（800円）</label><input id="estimate-websets" name="webSets" type="number" min="0" max="1000000" step="1" value="0" required></div>
+</div>
+<p class="muted small">同じ言語の辞書と文法書を両方作る場合はセットの欄に入力してください。</p>
+</details>
+<details class="estimate-options"><summary>割引・個別相談</summary>
+<div class="estimate-field"><label for="estimate-discount">割引率（%）</label><input id="estimate-discount" name="discount" type="number" min="0" max="99" step="1" value="0" required></div>
+<label class="estimate-check"><input type="checkbox" name="free">無償制作（合意済みの場合）</label>
+<label class="estimate-check"><input type="checkbox" name="consultation">表語文字・複雑な文字体系・世界設定・特殊な仕様等の要相談項目を含む</label>
+<p class="muted small">割引・無償制作は制作者との合意が必要です。個別相談項目の追加料金は計算に含まれません。</p>
+</details>
+<button type="reset">入力をリセット</button>
+</form>
+<div id="estimate-result" hidden>
+<h3>見積もり内訳</h3>
+<div class="atlas-table-wrap"><table class="atlas-table price-table"><thead><tr><th scope="col">内容</th><th scope="col">金額</th></tr></thead><tbody id="estimate-breakdown"></tbody></table></div>
+<p class="estimate-total">概算合計 <output id="estimate-total" aria-live="polite" aria-atomic="true">—</output></p>
+<p id="estimate-note" class="muted small"></p>
+<div class="atlas-buttons"><button type="button" id="estimate-copy">見積もりをコピー</button><a class="primary-link" href="#request">依頼方法へ</a></div>
+<p id="estimate-copy-status" class="small" role="status"></p>
+<textarea id="estimate-copy-fallback" aria-label="コピー用見積もり" rows="8" readonly hidden></textarea>
+<p class="muted small">入力内容はこのページ内で計算するだけで、送信されません。</p>
+</div>
 </section>
 <section id="request" aria-labelledby="request-title">
 <h2 class="toc-heading" id="request-title">依頼方法</h2>
