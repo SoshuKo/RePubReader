@@ -1,0 +1,91 @@
+.home.subspace-portal {
+  max-width: 57rem;
+}
+
+.subspace-portal .subspace-back {
+  color: var(--muted);
+  margin-bottom: 1.5rem;
+}
+
+.subspace-heading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.subspace-heading img {
+  flex: none;
+}
+
+.subspace-heading h1,
+.subspace-heading p {
+  margin: 0;
+}
+
+.subspace-heading h1 {
+  font-size: clamp(1.35rem, 4.75vw, 2rem);
+  line-height: 1.35;
+}
+
+.subspace-portal section > p {
+  max-width: 43em;
+  line-height: 1.9;
+}
+
+.subspace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.subspace-actions .community-discord {
+  border-color: var(--community-accent);
+  background: var(--community-accent);
+  color: white;
+  border-radius: 3px;
+}
+
+.subspace-actions .community-discord:hover {
+  text-decoration: underline;
+}
+
+.subspace-section {
+  margin-top: 2.25rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.subspace-works {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.75rem;
+}
+
+.subspace-works article {
+  border-bottom: 1px solid var(--line);
+  padding: 0.85rem 0;
+}
+
+.subspace-works h3 {
+  margin: 0 0 0.3rem;
+}
+
+.subspace-works p {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+@media (max-width: 650px) {
+  .subspace-works {
+    grid-template-columns: 1fr;
+  }
+
+  .subspace-heading img {
+    width: 48px;
+    height: 48px;
+  }
+}
