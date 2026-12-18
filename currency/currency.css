@@ -1,0 +1,13 @@
+/* 通貨資料ページ。色と書体は reader.css を使用する。 */
+.currency-page{max-width:980px}
+.currency-entry{padding:1rem 0 1.35rem;border-bottom:1px solid var(--line)}
+.currency-entry h3{margin:0 0 .55rem}
+.currency-entry>p{margin:0 0 .55rem}
+.currency-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}
+.currency-pair figure{margin:0;min-width:0}
+.currency-pair img{width:100%;height:auto;display:block}
+.currency-pair figcaption{font-size:.875rem;color:var(--muted);margin-top:.35rem}
+.coin-pair{max-width:460px;gap:1.25rem}
+.currency-coins{margin-top:2.4rem}
+.currency-notice{margin:1.5rem 0}
+@media(max-width:560px){.currency-pair:not(.coin-pair){grid-template-columns:1fr;gap:.9rem}.coin-pair{gap:.6rem}.currency-entry{padding:.85rem 0 1.1rem}}

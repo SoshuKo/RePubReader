@@ -15,6 +15,7 @@
 | [登場人物一覧](https://soshuko.github.io/RePubReader/characters.html) | 登場人物の名前・肩書き・概要などの検索 |
 | [カラベイ地理・交通案内](https://soshuko.github.io/RePubReader/地理/realtimemap.html) | 鉄道・BRT、地下鉄、乗換案内、地理アーカイブ |
 | [亜空世界の言語案内](https://soshuko.github.io/RePubReader/languages/index.html) | 創作言語の紹介と文法 |
+| [カラベイの通貨](https://soshuko.github.io/RePubReader/currency/index.html) | ドルマルト・クーケイの紙幣とチュイ硬貨 |
 | [言語横断辞書](https://soshuko.github.io/RePubReader/languages/dictionary/) | 言語別検索、日本語語義による比較 |
 | [Alpess](https://soshuko.github.io/RePubReader/alpess/) | アルディア語で書くプログラミング言語の入門・仕様・教材 |
 | [Alpess プレイグラウンド](https://soshuko.github.io/RePubReader/alpess/playground/) | ブラウザ内でコードを編集・実行 |
