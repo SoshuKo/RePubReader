@@ -1,13 +1,20 @@
 {
   "name": "RePubS",
   "short_name": "RePubS",
-  "description": "Soshu_Kの小説と創作まとめページ",
+  "description": "Soshu_Kの小説・音楽と亜空世界の創作サイト",
   "lang": "ja",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f7f7f5",
   "theme_color": "#f7f7f5",
+  "shortcuts": [
+    {
+      "name": "音楽",
+      "description": "アルモナとウォールの音楽史",
+      "url": "./music/index.html"
+    }
+  ],
   "icons": [
     {
       "src": "assets/images/アイコン.png",

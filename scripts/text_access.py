@@ -107,6 +107,7 @@ def build_text_access(books, write, base):
 - [相州の個人ページ・人工言語制作依頼]({base}soshu/index.html): 制作活動、料金、相談窓口。
 - [作品一覧]({base}reader.html)
 - [カラベイの通貨]({base}currency/index.html): ドルマルト・クーケイの紙幣とチュイ硬貨。
+- [音楽]({base}music/index.html): アルモナとウォールの音楽史の全11曲と同期歌詞。
 - [登場人物一覧]({base}characters.html): 名前・肩書き・概要から検索できます。
 - [推奨読書順]({base}reading-order.html): 本編のみ／外伝を含む。順番は強制しません。
 - [サイトの更新情報]({base}site-status.html)
